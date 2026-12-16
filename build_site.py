@@ -19,12 +19,12 @@ OUT = ROOT.parent / "ootrando-site"
 ENGINE_MODULES = ["game", "nup", "sarc", "byml", "msbt", "bntx", "texcodec", "cosmetics", "hints", "logic", "logo",
                   "maps", "mod", "npcs", "pickups", "places", "randomizer", "songs", "starting", "options",
                   "webentry", "folder", "formats", "keys", "skips", "models", "bfres", "lab_export", "lab_web",
-                  "progressive", "unstuck", "scrubs", "rupoor", "standins", "tracker_pack", "gametext"]
+                  "progressive", "unstuck", "scrubs", "rupoor", "standins", "tracker_pack", "gametext", "story"]
 VENDOR_PACKAGES = ["ainb"]
 VENDOR_SKIP = {"graph", "__main__.py"}
 ENGINE_DATA = ["data/isget.json", "data/locations.json", "data/logic_data.json", "data/places.json", "data/landmarks.json",
                "data/romfs_needed.json", "data/map_masks.json", "data/underwater.json", "data/gated.json",
-               "data/game_text.json",
+               "data/game_text.json", "data/one_spot.json",
                "fonts/texgyrepagella-bold.otf", "fonts/GUST-FONT-LICENSE.txt"]
 FOLDER_DIRS = ["Event/EventFlow", "Pack/Actor", "Mals", "UI/Tex/Icon", "UI/CustomTex/Map/Field",
                "UI/CustomTex/Map/Dungeon", "Game/MapCaptureInfo", "Game/MapMenuInfo", "UI/Layout2Archive"]

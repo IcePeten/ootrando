@@ -28,7 +28,7 @@ ITEMS = {
     "wallet": {"label": "Adult's Wallet", "pouch": {"Item_Wallet_Medium": 1}, "logic": []},
 }
 SKIP_ZELDA = {"pouch": {"Item_ZeldaLetter": 1}, "songs": ["Item_Melody_ZeldaLullaby"],
-              "logic": ["ZeldasLullaby", "ZeldasLetter"]}
+              "logic": ["ZeldasLullaby", "ZeldasLetter", "TalonHome"]}
 
 
 def collect(settings):

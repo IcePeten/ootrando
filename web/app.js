@@ -192,7 +192,7 @@ const SETTINGS = [
   { key: "skip_owls", group: "time", label: "Skip Owls", type: "toggle", desc: "Kaepora Gaebora no longer stops you in Hyrule Field, the Lost Woods or Zora's River. His rides at Lake Hylia and Death Mountain still work." },
   { key: "skip_saria_gift", group: "time", label: "Skip Saria's Farewell", type: "toggle", desc: "Saria's bridge goodbye is skipped. You hold up her randomized gift right away instead of watching the full scene." },
   { key: "skip_tutorials", group: "time", label: "Skip Kokiri Tutorials", type: "toggle", desc: "The targeting lesson above the Kokiri Shop no longer stops you." },
-  { key: "skip_zelda", group: "time", label: "Skip Child Zelda", type: "toggle", desc: "Begin with Zelda's Letter and her lullaby, skipping the castle visit." },
+  { key: "skip_zelda", group: "time", label: "Skip Child Zelda", type: "toggle", desc: "Begin with Zelda's Letter and her lullaby, as if you've already been to the castle. Talon and Malon are back at the ranch." },
   { key: "free_scarecrow", group: "time", label: "Free Scarecrow", type: "toggle", desc: "The scarecrow's song is already learned. Still experimental." },
   { key: "chest_size", group: "time", label: "Chest Size", type: "choice",
     options: [["match", "Matches Contents"], ["small", "All Small"], ["vanilla", "Original"]],

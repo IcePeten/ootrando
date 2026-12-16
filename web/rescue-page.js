@@ -45,7 +45,7 @@
     for (const text of plan.gives) line("plan-list", T("You get: {0}", text));
     for (const e of plan.empties) line("plan-list", T("Emptied, so you don't get it twice: {0} ({1})", e.spot, e.item));
     $("mod").hidden = $("mod-fixes").hidden = !ENGINE || !plan.settings;
-    $("old-crater").hidden = !(plan.settings && plan.settings.old_crater);
+    $("old-rules").hidden = !(plan.settings && (plan.settings.old_crater || plan.settings.old_spots));
     $("rescue").hidden = false;
   }
 

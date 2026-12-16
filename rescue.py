@@ -6,7 +6,8 @@
 item the player can't get to, as the randomizer names it; its spot is marked as taken, so it can't be had twice. The
 values to write are saved in web/rescue/<random number>.json. After the next deploy_site.py the link works.
 --number <n> writes a link you already gave out again, under the same number.
---old-crater is for seeds made before the Death Mountain Crater fix of December 15, 2026, which moved items in every seed.
+--old-spots is for seeds made before the spots and rules fixed on December 16, 2026, which moved items in every seed.
+--old-crater is for seeds made before the Death Mountain Crater fix of the day before, and takes the old spots with it.
 Compare the verification code it prints with the one in the player's log.
 
 The plan also holds the settings and the verification code, so the page can make the player's mod again from their own
@@ -67,8 +68,24 @@ def proof_flags(result, known):
     return flags[::step][:PROOF]
 
 
-def make(options, seed, gives, empties, why=""):
+def judge_by_today(result):
+    """An old seed keeps its items, but whether it can be finished is asked of today's rules, and of what the game really
+    puts in its shops: every copy of a shelf sells what the one with the lowest hash holds."""
     import logic
+    import randomizer
+    logic.set_events({name: logic.BASE_EVENTS[name] for name in logic.OLD_EVENTS})
+    spots = {l.data["hash"]: l for l in result.locations if l.data["kind"] != "npc"}
+    for l in spots.values():
+        l.rule = logic.location_rule(l.data, result.settings.logic)
+        if logic.check_key(l.data) in logic.GONE_SPOTS:
+            l.item = None
+    for group in randomizer.ONE_SPOT:
+        shelves = [spots[h] for h in sorted(group, key=int) if h in spots and spots[h].data["kind"] == "shop"]
+        for l in shelves[1:]:
+            l.item = shelves[0].item
+
+
+def make(options, seed, gives, empties, why=""):
     import options as opts
     import places
     import randomizer
@@ -96,12 +113,9 @@ def make(options, seed, gives, empties, why=""):
             "have": [g["bools"][0] for g in gifts], "settings": {**options, "seed": str(seed)}, "code": code,
             "ints": {str(h): n for g in gifts for h, n in g["ints"].items()}, "bools": list(dict.fromkeys(bools))}
 
-    # Whether they can finish is always asked of today's rules, also when the items were placed by the old ones.
     start = result.settings.start_state() | {t for g in gifts for t in g["logic"]}
-    if result.settings.old_crater:
-        for l in result.locations:
-            if l.data["kind"] != "npc":
-                l.rule = logic.location_rule(l.data, result.settings.logic)
+    if result.settings.spots_before_fix:
+        judge_by_today(result)
     for l in spots:
         l.item = None
     state, _ = randomizer.collect(result.locations, start)
@@ -128,9 +142,11 @@ def main():
     p.add_argument("--why", default="")
     p.add_argument("--number")
     p.add_argument("--old-crater", action="store_true")
+    p.add_argument("--old-spots", action="store_true")
     a = p.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
-    options = {**read_settings(a.settings), **({"old_crater": True} if a.old_crater else {})}
+    options = {**read_settings(a.settings), **({"old_crater": True} if a.old_crater else {}),
+               **({"old_spots": True} if a.old_spots else {})}
     plan, finishable, code = make(options, a.seed, a.give, a.empty, a.why)
     print(f"seed {a.seed}, verification code: {', '.join(code)}")
     print("gives:", "; ".join(plan["gives"]))

@@ -79,7 +79,7 @@ def _redirect(fc, old, new):
         d = ev.data
         if isinstance(d, (ActionEvent, SubFlowEvent, JoinEvent)) and d.nxt.v is old:
             d.nxt = make_index(new)
-        elif isinstance(d, SwitchEvent):
+        elif hasattr(d, "cases"):  # a check, or a call to another conversation that goes on by its answer
             for case, target in list(d.cases.items()):
                 if target.v is old:
                     d.cases[case] = make_index(new)
@@ -109,7 +109,7 @@ def _next(ev):
     out = []
     if isinstance(d, (ActionEvent, SubFlowEvent, JoinEvent)) and d.nxt.v is not None:
         out.append(d.nxt.v)
-    elif isinstance(d, SwitchEvent):
+    elif hasattr(d, "cases"):
         out += [c.v for c in d.cases.values() if c.v is not None]
     elif isinstance(d, ForkEvent):
         out += [b.v for b in d.forks if b.v is not None]

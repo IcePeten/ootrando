@@ -76,7 +76,7 @@ NPC_GIFTS = [
     {
         "id": "FrogBugs", "name": "Frogs' Bug Game", "area": "ZoraRiver", "item": "Obj_Heart_Piece",
         "flow": "MiniGame_FrogTenors", "events": {"Event161": ["ActorName"], "Event75": ["ActorName"]},
-        "rule": "C_ZR & Ocarina", "accepts": "chest", "setting": "shuffle_frogs",
+        "rule": "C_ZR & FrogsReady", "accepts": "chest", "setting": "shuffle_frogs",
     },
     {
         "id": "FrogSongs", "name": "Frogs' Song Reward", "area": "ZoraRiver", "item": "Obj_Heart_Piece",
@@ -137,12 +137,12 @@ NPC_GIFTS = [
     {
         "id": "TalonCuccos", "name": "Talon's Cucco Game", "area": "LonLonRanch", "item": "Item_Bottle_Milk",
         "flow": "Minigame_FindOutCucco", "events": {"Event23": ["ReveiveItem"]},
-        "rule": "C_Field & ZeldasLetter", "accepts": "chest", "setting": "shuffle_sidequests",
+        "rule": "C_Field & TalonHome", "accepts": "chest", "setting": "shuffle_sidequests",
     },
     {
         "id": "DogLady", "name": "Dog Lady (Find Richard)", "area": "Market", "item": "Obj_Heart_Piece",
         "flow": "SubEvent_FindRichard", "events": {"Event16": ["ReveiveItem"]},
-        "rule": "C_Market", "accepts": "chest", "setting": "shuffle_sidequests",
+        "rule": "C_Market & RichardLost", "accepts": "chest", "setting": "shuffle_sidequests",
     },
     {
         "id": "KokiriRocks", "name": "Kokiri Yard (Throw the Rocks)", "area": "KokiriForest", "item": "Obj_Rupee_Blue",

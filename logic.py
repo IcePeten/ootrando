@@ -53,7 +53,7 @@ EVENTS = {
 
     "ZeldasLullaby": "C_HC & WeirdEgg",
     "SariasSong": "C_SFM & ZeldasLetter",
-    "EponasSong": "C_Field & ZeldasLetter & Ocarina",
+    "EponasSong": "C_Field & TalonHome & Ocarina",
     "SunsSong": "(C_Graveyard | A_Graveyard) & Lullaby",
     "SongOfTime": "StonesAtMoat",
     "SongOfStorms": "A_Kak & Ocarina",
@@ -91,6 +91,12 @@ EVENTS = {
     "Tunic_Goron": "GoronTunic | GoronTunicNpc",
     "Tunic_Zora": "ZoraTunic | ZoraTunicNpc",
     "GerudoCard": "OpenFortress",
+    # Talon and Malon only go home to the ranch after you wake him at the castle, which takes the cucco.
+    "TalonHome": "C_HC & WeirdEgg",
+    # The Dog Lady loses Richard once the gate to Death Mountain is open.
+    "RichardLost": "GateOpen",
+    # The frogs only play their bug game after hearing all six songs.
+    "FrogsReady": "Lullaby & Saria & Sun & Time & Storms & EponasSong",
 
     "C_Field": "OpenExit | DekuTreeBeaten",
     "C_LW": "true",
@@ -346,6 +352,16 @@ CHECKS = {
     "DesertColossus:17210": "A_Colossus",
     "DesertColossus:12936": "A_Colossus & Longshot",
 }
+# Rocks in Kokiri Forest that are only there for adult Link once the Forest Temple is done.
+NEW_CHECKS = {f"KokiriForest:{spot}": "A_KF & ForestMedallion"
+              for spot in "74159 39212 53879 39196 49371 65988 53270 00407".split()}
+CHECKS.update(NEW_CHECKS)
+# These are gone for good at some point: four Kokiri Forest rocks once the Forest Temple is done, and the pots in the
+# castle's grounds are only there while you run from its collapse. Nothing is hidden in them.
+GONE_SPOTS = {f"KokiriForest:{spot}" for spot in "00238 76374 65646 16369".split()} | \
+    {f"GanonCastle:{spot}" for spot in "38362 95685 72668 18652 34021 14230 15754".split()}
+# What these events took before December 16, 2026, for rescue links to seeds made until then: see Settings.old_spots.
+OLD_EVENTS = {"TalonHome": "ZeldasLetter", "RichardLost": "true", "FrogsReady": "Ocarina"}
 # What these needed before December 15, 2026, for rescue links to seeds made until then: see location_rule.
 OLD_CRATER_CHECKS = {
     "DeathMountainCrater:32045": "A_DMCCentral & HoverBoots",
@@ -522,11 +538,12 @@ def configure(overrides=None, bridge="vanilla", trials=6, small_keys=None, boss_
 
 
 def extend_events(extra):
-    for name, text in extra.items():
-        if name in EVENTS:
-            text = _any(EVENTS[name], text)
-        EVENTS[name] = text
-        _EVENT_RULES[name] = Rule(text)
+    set_events({name: _any(EVENTS[name], text) if name in EVENTS else text for name, text in extra.items()})
+
+
+def set_events(texts):
+    EVENTS.update(texts)
+    _EVENT_RULES.update({name: Rule(text) for name, text in texts.items()})
 
 
 def rule(text):
@@ -559,16 +576,15 @@ def ages(loc):
     return child, adult
 
 
-def location_rule(loc, level="safe", old_crater=False):
-    """What it takes to reach a spot. old_crater is for seeds made before the Crater and Trail rules were corrected: the
-    right rules move their items, so the mod wouldn't match the player's save anymore."""
+def location_rule(loc, level="safe", old_crater=False, old_spots=False):
+    """What it takes to reach a spot. old_crater and old_spots are for seeds made before those rules were corrected: the
+    right rules move their items, so the mod wouldn't match the player's save anymore. A spot the game holds more than
+    once, like a shop's shelf, is in reach as soon as one of its copies is."""
     if level == "none":
         return rule("true")
-    if loc["area"] in DUNGEONS:
-        text = _dungeon_rule(loc, level)
-    else:
-        text = _overworld_rule(loc, old_crater)
-    return rule(text)
+    texts = [_dungeon_rule(d, level) if d["area"] in DUNGEONS else _overworld_rule(d, old_crater, old_spots)
+             for d in [loc, *loc.get("copies", [])]]
+    return rule(texts[0] if len(texts) == 1 else _any(*dict.fromkeys(texts)))
 
 
 def _dungeon_rule(loc, level):
@@ -587,12 +603,12 @@ def _dungeon_rule(loc, level):
     return _all(*parts)
 
 
-def _overworld_rule(loc, old_crater):
+def _overworld_rule(loc, old_crater, old_spots=False):
     key = check_key(loc)
     area = AREAS.get(loc["area"]) if old_crater else SPOT_AREAS.get(key) or AREAS.get(loc["area"])
     if area is None:
         return "false"
-    if key in CHECKS:
+    if key in CHECKS and not (old_spots and key in NEW_CHECKS):
         check = OLD_CRATER_CHECKS.get(key, CHECKS[key]) if old_crater else CHECKS[key]
         return _all(check, *SMALL_KEYS.get(CHECK_KEYS.get(key), []))
     child_ok, adult_ok = ages(loc)

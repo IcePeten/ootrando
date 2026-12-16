@@ -14,7 +14,7 @@ SPOTS = {
     "Saria": {"song": "Item_Melody_SariaSong", "type": 2, "event": "SariasSong",
               "rule": "C_SFM & ZeldasLetter", "where": "Saria in Sacred Forest Meadow"},
     "Epona": {"song": "Item_Melody_EponaSong", "type": 1, "event": "EponasSong",
-              "rule": "C_Field & ZeldasLetter & Ocarina", "where": "Malon at Lon Lon Ranch"},
+              "rule": "C_Field & TalonHome & Ocarina", "where": "Malon at Lon Lon Ranch"},
     "Storm": {"song": "Item_Melody_StormSong", "type": 5, "event": "SongOfStorms",
               "rule": "A_Kak & Ocarina", "where": "the Windmill in Kakariko"},
     "Sun": {"song": "Item_Melody_SunSong", "type": 3, "event": "SunsSong",

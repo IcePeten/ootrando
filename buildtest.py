@@ -1,0 +1,149 @@
+"""Builds whole mods with random settings and reads them back. Needs the game's .nup next to this folder.
+
+    py buildtest.py         3 mods (a few minutes)
+    py buildtest.py 10      more mods
+
+selftest.py checks where items go. This one checks what ends up in the mod: that every shelf sells what the spoiler log
+says, that every formula asks about flags that exist, that every event lists the flows it calls (the game freezes when
+one is missing), and that the website's folder route asks for every game file the mod is made from. Exits with 1 if
+anything is wrong."""
+import json
+import random
+import sys
+import traceback
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT / "vendor"))
+sys.path.insert(0, str(ROOT))
+
+import evfl
+from evfl.event import ForkEvent, SubFlowEvent
+
+import build_site
+import byml
+import game
+import keys
+import options as opts
+import randomizer
+import selftest
+
+# What a formula's step does with its number, when that number is a flag's name.
+NAMES_A_FLAG = (0, 1, 8, 10, 11, 12, 15, 18, 19)
+
+
+class Recorder(game.Game):
+    """The game, remembering which files were read."""
+
+    def __init__(self):
+        super().__init__()
+        self.seen = set()
+
+    def raw(self, path):
+        self.seen.add(path)
+        return super().raw(path)
+
+
+def flowchart(data):
+    f = evfl.EventFlow()
+    f.read(bytes(data))
+    return f.flowchart
+
+
+def following(event):
+    d = event.data
+    out = [getattr(d, "nxt", None), getattr(d, "join", None), *getattr(d, "forks", []), *getattr(d, "cases", {}).values()]
+    return [x.v for x in out if x is not None and x.v is not None]
+
+
+def calls(fc, entry, done=None):
+    """The other flows an entry point can end up calling."""
+    done = set() if done is None else done
+    if entry in done:
+        return set()
+    done.add(entry)
+    start = next((e.main_event.v for e in fc.entry_points if e.name == entry), None)
+    out, seen, stack = set(), set(), [start] if start else []
+    while stack:
+        ev = stack.pop()
+        if ev.name in seen:
+            continue
+        seen.add(ev.name)
+        name = getattr(ev.data, "res_flowchart_name", None)
+        if name:
+            out.add(name)
+        elif name is not None:
+            out |= calls(fc, ev.data.entry_point_name, done)
+        stack += following(ev)
+    return out
+
+
+def shelf_problems(g, plain, result):
+    sells = {int(h): l.item for l in result.locations if l.data["kind"] == "shop" and not l.fixed
+             for h in l.data.get("hashes", [l.data["hash"]])}
+    found = {int(a["Hash"]): a["Gyaml"] for p in plain if p.endswith(".bcett.byml.zs")
+             for a in byml.loads(bytes(plain[p]))[0].get("Actors", []) if int(a.get("Hash", 0)) in sells}
+    return [f"shelf {h} holds {found.get(h)} and the log says {item}" for h, item in sells.items() if found.get(h) != item]
+
+
+def formula_problems(plain):
+    data = byml.loads(bytes(plain[randomizer.GAMEDATA]))[0]["Data"]
+    known = {int(e["Hash"]) for rows in data.values() for e in rows}
+    return [f"formula {int(e['Hash'])} asks about {int(v[1])}, which isn't a flag" for e in data["BoolExp"]
+            for v in e["Values"] if int(v[0]) in NAMES_A_FLAG and int(v[1]) not in known]
+
+
+def event_problems(g, plain):
+    def read(path):
+        return plain.get(path) or g.read(path)
+
+    listed = {r["__RowId"]: set(map(str, r.get("SubFlowList") or [])) for r in byml.loads(bytes(read(keys.ANALYZED_TABLE)))[0]}
+    flows = {p.rsplit("/", 1)[1].removesuffix(".bfevfl.zs"): flowchart(d) for p, d in plain.items()
+             if p.startswith("Event/EventFlow/")}
+    out = []
+    for r in byml.loads(bytes(read(keys.EVENT_TABLE)))[0]:
+        name = (r.get("FlowchartFileName") or "").rsplit("/", 1)[-1].removesuffix(".evfc")
+        fc = flows.get(name)
+        if fc is None or not r.get("EntryPointName") or r["__RowId"] not in listed:
+            continue
+        missing = calls(fc, r["EntryPointName"]) - listed[r["__RowId"]]
+        if missing:
+            out.append(f"event {r['__RowId']} doesn't list {', '.join(sorted(missing))}")
+    return out
+
+
+def folder_problems(g):
+    needed = set(json.loads((ROOT / "data" / "romfs_needed.json").read_text())["files"])
+    dirs = {*build_site.FOLDER_DIRS}
+    return [f"the folder route doesn't ask for {p}" for p in sorted(g.seen)
+            if p not in needed and p.rsplit("/", 1)[0] not in dirs]
+
+
+def main():
+    count = int(next((a for a in sys.argv[1:] if a.isdigit()), 3))
+    rng = random.Random(20261216)
+    g = Recorder()
+    failures = 0
+    for n in range(count):
+        o = opts.defaults() if n == 0 else selftest.random_options(rng)
+        o["seed"] = o.get("seed") or "1"
+        try:
+            result = randomizer.generate(opts.settings_from(o))
+            builder = randomizer.build_mod(g, result, lambda text: None)
+            builder.finish()
+            wrong = folder_problems(g)  # before the checks below read files of their own
+            wrong += shelf_problems(g, builder.plain, result) + formula_problems(builder.plain)
+            wrong += event_problems(g, builder.plain)
+            g.seen.clear()
+        except Exception:
+            wrong = ["crashed: " + traceback.format_exc(limit=-3)]
+        failures += bool(wrong)
+        print(f"mod {n + 1}/{count}, seed {o['seed']}: {'fine' if not wrong else f'{len(wrong)} problem(s)'}", flush=True)
+        for text in wrong[:10]:
+            print(f"  {text}")
+    print("All good." if not failures else f"{failures} mod(s) with problems.")
+    return 1 if failures else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -37,6 +37,7 @@ import skips
 import songs
 import standins
 import starting
+import story
 import unstuck
 from msbt import Msbt
 from game import ROOT, Game
@@ -47,6 +48,10 @@ FAILURES = collections.Counter()
 FLAGGED = set(json.loads((ROOT / "data" / "isget.json").read_text()))
 UNDERWATER = set(json.loads((ROOT / "data" / "underwater.json").read_text()))
 GATED = set(json.loads((ROOT / "data" / "gated.json").read_text()))
+# Spots the game's files hold more than once, the one that names it first. A shop sells the same goods in all of its
+# versions, some shops share their goods as child and adult, and some places have their own copy of a thing for after a
+# point in the story.
+ONE_SPOT = json.loads((ROOT / "data" / "one_spot.json").read_text())
 NO_PICKUP = standins.GIVEN
 REPEATABLE = ("Item_Bottle", "Item_Bomb", "Item_Deku", "Item_Arrow_Normal", "Item_Dungeon_", "Item_Token_")
 TRACKED = {i for i in FLAGGED if i.startswith("Item_") and not i.startswith(REPEATABLE)} | \
@@ -119,9 +124,9 @@ WEIRD_EGG = "Item_WeirdEgg"
 WAKE_UP_CUCCO = "Item_AlarmCucco"
 EGG_FLOW = "Event/EventFlow/Goto_HyruleCastle.bfevfl.zs"
 CARPENTERS = ["013", "014", "015", "016"]
-MASKS = ["Keaton", "Skull", "Spooky", "Bunny", "Truth", "Goron", "Zora", "Gerudo"]
 TRIALS = ["Forest", "Fire", "Water", "Shadow", "Spirit", "Light"]
-STORY_ENUMS = {"water": 1539965606, "scarecrow": 2490511403, "door_of_time": 931730378}
+STORY_ENUMS = {"water": 1539965606, "scarecrow": 2490511403, "door_of_time": 931730378, "castle": 3683238313,
+               "sages": 3577013, "spirit": 421043869}
 FOREST_MODES = {
     "open": {"open": ("OpenDeku", "OpenExit"), "flags": (MIDO_BLOCKER, EXIT_BLOCKER)},
     "closed_deku": {"open": ("OpenExit",), "flags": (EXIT_BLOCKER,)},
@@ -235,9 +240,19 @@ class Settings:
     shop_bombs_with_bag: bool = True
     logic: str = "relaxed"
     old_crater: bool = False  # only in rescue links, see logic.location_rule
+    old_spots: bool = False  # only in rescue links: the spots and rules from before December 16, 2026
     mod_name: str = "OoT Randomizer"
     navi_controller: bool = False
     cosmetics: dict = field(default_factory=dict)
+
+    @property
+    def spots_before_fix(self):
+        return self.old_spots or self.old_crater
+
+    @property
+    def met_zelda(self):
+        """Skip Zelda starts you after the whole castle visit. It used to only hand over the letter and the lullaby."""
+        return self.skip_zelda and not self.spots_before_fix
 
     def start_state(self):
         state = set(FOREST_MODES.get(self.open_forest, FOREST_MODES["closed"])["open"]) | starting.collect(self)[2]
@@ -295,9 +310,9 @@ CODE_WORDS = ["Deku Stick", "Deku Nut", "Slingshot", "Boomerang", "Bomb", "Bombc
               "Din's Fire", "Farore's Wind", "Nayru's Love", "Fire Arrow", "Ice Arrow", "Light Arrow",
               "Heart Container", "Skulltula Token", "Magic Bean"]
 COSMETIC_SETTINGS = ("cosmetics", "mod_name", "navi_controller")
-NOT_IN_CODE = (*COSMETIC_SETTINGS, "old_crater")  # a rescued seed keeps the code it was made with
+NOT_IN_CODE = (*COSMETIC_SETTINGS, "old_crater", "old_spots")  # a rescued seed keeps the code it was made with
 INTERNAL_SETTINGS = ("seed", "cosmetics", "mod_name", "lost_spots", "spot_flags", "navi_controller", "safe_breakables",
-                     "old_crater")
+                     "old_crater", "old_spots")
 
 
 def verification_code(result):
@@ -425,13 +440,33 @@ def key_spots(settings):
     return keys.spots(settings, load_locations(), enabled)
 
 
+CASTLE_GIFTS = ("MalonEgg", "ZeldaLetter")
+
+
+def _one_spot(dicts):
+    """Each spot the game holds more than once as a single one, with every copy's hash so all of them get its item."""
+    by_hash = {d["hash"]: d for d in dicts}
+    merged, extra = {}, set()
+    for group in ONE_SPOT:
+        copies = [by_hash[h] for h in group if h in by_hash]
+        if len(copies) > 1:
+            variants = sorted({v for d in copies for v in d["variants"]})
+            merged[copies[0]["hash"]] = {**copies[0], "hashes": [d["hash"] for d in copies], "variants": variants,
+                                         "copies": copies[1:]}
+            extra |= {d["hash"] for d in copies[1:]}
+    return [merged.get(d["hash"], d) for d in dicts if d["hash"] not in extra]
+
+
 def build_locations(settings):
     out = []
+    old = settings.spots_before_fix
     key_hashes = {d["hash"] for d in key_spots(settings)}
     blockers = {str(h) for hashes in FOUNTAIN_BLOCKERS.values() for h in hashes} \
         if settings.open_fairy_fountains else set()
     kept = [d for d in load_locations() if logic.is_shuffled(d, d["hash"] in key_hashes)
             and str(d["hash"]) not in blockers and str(d["hash"]) not in ROCK_YARD]
+    if not old:
+        kept = _one_spot([d for d in kept if logic.check_key(d) not in logic.GONE_SPOTS])
     for d in _merge_age_twins(kept) if settings.merge_age_twins else kept:
         if d["kind"] == "floor":
             if d["actor"] not in FLOOR_ACTORS:
@@ -444,7 +479,7 @@ def build_locations(settings):
         safe = settings.safe_breakables and d["kind"] in BREAK_KINDS
         if settings.big_anywhere:
             safe = safe and d["actor"].startswith(BREAKABLE_DROP_ONLY)
-        loc = Location(d, logic.location_rule(d, settings.logic, settings.old_crater), accepts, safe=safe)
+        loc = Location(d, logic.location_rule(d, settings.logic, settings.old_crater, old), accepts, safe=safe)
         loc.lift_guard = not settings.big_anywhere
         loc.takes_standins = accepts == "floor_any" and not safe and _takes_standins(settings, d)
         if not enabled(settings, d):
@@ -453,6 +488,8 @@ def build_locations(settings):
             loc.fixed, loc.item = True, d["item"]
         out.append(loc)
     for npc in NPC_GIFTS + (songs.gift_npcs() if settings.songs_anywhere else []):
+        if settings.met_zelda and npc["id"] in CASTLE_GIFTS:
+            continue
         d = {"kind": "npc", "area": npc["area"], "item": npc["item"], "npc": npc, "variants": [], "room": None}
         rule = OPEN_FOUNTAIN_RULES.get(npc["id"], npc["rule"]) if settings.open_fairy_fountains else npc["rule"]
         loc = Location(d, logic.rule("true" if settings.logic == "none" else rule), npc["accepts"])
@@ -490,8 +527,8 @@ def _merge_age_twins(dicts):
         age = _age_of(d) if d["kind"] in BREAK_KINDS and d["hash"] not in UNDERWATER | GATED else None
         key = (d["area"], d["kind"], d["actor"], d["item"], tuple(d["pos"]))
         other = twins.get(key)
-        if age and other and _age_of(other) not in (None, age) and "hashes" not in other:
-            other["hashes"] = [other["hash"], d["hash"]]
+        if age and other and _age_of(other) not in (None, age):
+            other["hashes"] = other.get("hashes", [other["hash"]]) + d.get("hashes", [d["hash"]])
             other["variants"] = sorted(set(other["variants"]) | set(d["variants"]))
             continue
         if age:
@@ -661,6 +698,8 @@ def generate(settings, attempts=200):
         else:
             song_map = songs.shuffle(rng) if settings.shuffle_songs else {}
             overrides = songs.event_rules(song_map)
+        if settings.spots_before_fix:
+            overrides.update(logic.OLD_EVENTS)
         trials = [t for t in TRIALS if t not in cleared_trials(settings)]
         logic.configure(overrides, settings.bridge, trials, small_keys, boss_keys)
         locations = build_locations(settings)
@@ -1029,7 +1068,12 @@ def world_flags(settings):
             bools[f"HavePlayedEvent.{name}"] = True
     if settings.door_of_time == "open":
         bools[DOOR_OF_TIME] = True
-        enums[STORY_ENUMS["door_of_time"]] = "Step06"
+        enums[STORY_ENUMS["sages"]] = "Ready"  # the Master Sword waits for this, see story._open_door
+    if settings.met_zelda:
+        enums[STORY_ENUMS["castle"]] = "Complete"
+        enums[STORY_ENUMS["door_of_time"]] = "Step02"
+        for event in ("Dm_HrlCastle_0020", "HyruleCastle_Goto_HyruleCastle_MeetZelda"):
+            bools[f"HavePlayedEvent.{event}"] = True
     if settings.kakariko_gate == "open":
         bools[KAKARIKO_GATE] = True
         bools[GATE_OPEN_FLAG] = True
@@ -1044,6 +1088,10 @@ def world_flags(settings):
     if settings.gerudo_fortress == "open":
         bools["IsGet.Item_Token_Gerudo"] = True
         ints["PouchData.Item_Token_Gerudo.StockNum"] = 1
+        enums[STORY_ENUMS["spirit"]] = "Step02"
+        bools["GerudoValley_Npc_Hylia_012_Adult_GarudoIntroduce"] = True
+        for n in CARPENTERS:
+            bools[f"GerudoFortress_Saved_Npc_Hylia_{n}_Adult"] = True
     if settings.bridge == "open":
         bools["HavePlayedEvent.GanonCastle_Adult_Field_Rainbow"] = True
     cleared = cleared_trials(settings)
@@ -1065,9 +1113,6 @@ def world_flags(settings):
             ints[f"DungeonInfo.{d}.SmallKeyNum"] = KEYSY_COUNT
     for d, n in keys.bonus(key_spots(settings)).items():
         ints[f"DungeonInfo.{d}.SmallKeyNum"] = n
-    if settings.mask_quest:
-        for mask in MASKS:
-            bools[f"HappyMaskShop_HasMask_{mask}"] = True
     if settings.free_scarecrow:
         enums[STORY_ENUMS["scarecrow"]] = "Complete"
         bools["IsGet.Item_Melody_ScarecrowSong"] = True
@@ -1600,6 +1645,14 @@ def _rehash(actor, gilded):
         gilded.add(h)
 
 
+def _same_chest(actor, hash_):
+    """Makes a chest the same one as its copy in the area's other version. The game remembers opened chests by hash, and
+    uses one hash for both versions itself where it wants one chest."""
+    actor["Hash"] = byml.U64(int(hash_))
+    if "Phive" in actor:
+        actor["Phive"] = {"Placement": {"ID": byml.U64(int(hash_))}}
+
+
 def _plain_copy(actor, item):
     plain = copy.deepcopy(actor)
     plain.get("Dynamic", {}).pop("Drop__DropActor", None)
@@ -1717,6 +1770,8 @@ def build_mod(game, result, progress=None):
             dyn = actor.setdefault("Dynamic", {})
             kind = loc.data["kind"]
             ungated = "Presence" not in actor
+            if kind == "chest" and int(actor["Hash"]) != int(loc.data["hash"]):
+                _same_chest(actor, loc.data["hash"])
             linked_hash = int(actor["Hash"])
             if kind == "chest" and progressive.is_prog(loc.item):
                 actor["Gyaml"] = chest_model(actor.get("Gyaml", ""), loc.item, settings.chest_size)
@@ -1895,8 +1950,9 @@ def build_mod(game, result, progress=None):
     pickups.shop_stock(game, builder, shelf_items)
     gate_shop_ammo(builder, game)
     if settings.shop_bombs_with_bag:
-        add_bool_exps(builder, {SHOP_BOMBS_FLAG: [[BOOL_EXP_PUSH, mmh3.hash(_got_flag(t), signed=False)]
-                                                  for t in progressive.CHAINS["Bombs"][:1]]})
+        add_bool_exps(builder, {SHOP_BOMBS_FLAG: [
+            op for n, t in enumerate(progressive.CHAINS["Bombs"])
+            for op in ([[BOOL_EXP_PUSH, mmh3.hash(_got_flag(t), signed=False)]] + ([[BOOL_EXP_OR]] if n else []))]})
         pickups.shop_bombs_need_bag(game, builder, SHOP_BOMBS_FLAG)
     pickups.magic_only_from_meter(game, builder)
     keys.build(game, builder, key_events | mark_events | prog_events, spot_links)
@@ -1988,6 +2044,7 @@ def build_mod(game, result, progress=None):
     saria_waits_for_deku(game, builder, settings.skip_saria_gift and saria is not None)
     saria_follows_letter(game, builder)
     water_story_forward_only(game, builder)
+    story.build(game, builder, settings)
     if settings.skulltulas_anytime:
         skulltulas_anytime(game, builder)
     if settings.open_fairy_fountains:

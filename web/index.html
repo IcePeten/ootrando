@@ -373,6 +373,26 @@
       <p class="fixes-intro"><b>Needs testing</b> means the fix is in the randomizer now, but nobody has confirmed it in the game yet. If you try one, <a href="#" data-open-feedback>tell me how it went</a>.</p>
       <h3 class="fix-section">Fixes</h3>
       <ul class="fix-list">
+        <li class="fix" data-summary="Shops sell what the spoiler log says now. This moves items in every seed, so keep your current mod if you're mid-game.">
+          <div class="fix-head"><span class="fix-date" translate="no">Dec 16, 2026</span><span class="fix-tag testing">Needs testing</span></div>
+          <p><b>Issue:</b> The game holds some shops more than once, like one for young Link and one for adult Link, and they all share the same stock. The randomizer filled each copy on its own, so more than half of the shelves I checked didn't sell what the spoiler log said. In some seeds that meant an item like the Goron Tunic couldn't be found anywhere.</p>
+          <p><b>Fix:</b> Every shelf is one spot now, and every copy of the shop sells the same item. <b>This moves items in every seed, even with the same seed and settings string.</b> If you're in the middle of a game, keep the mod you have. If you're stuck because an item isn't where your spoiler log says, <a href="#" data-open-feedback>send me</a> your seed and settings string. It hasn't been tested in the game yet.</p>
+        </li>
+        <li class="fix" data-summary="Playing the story out of order can't lock you out of Zelda, her Light Arrows or Darunia's gift anymore.">
+          <div class="fix-head"><span class="fix-date" translate="no">Dec 16, 2026</span><span class="fix-tag testing">Needs testing</span></div>
+          <p><b>Issue:</b> The game expects you to play its story in order, and in a randomizer you never do. Some scenes set a quest back, and some gifts only waited at one exact point, so you could lose them for good. Doing the Forest Temple last could cost you the Light Arrows. Waking Talon before you left the Deku Tree could keep you from meeting Zelda. Getting the stones from Dodongo's Cavern and Jabu-Jabu before you met her closed the drawbridge to the Market for good. Darunia, the windmill man, Sheik in the Crater, Malon and two Kokiri could also stop offering what they had for you.</p>
+          <p><b>Fix:</b> These scenes now check what you've already done, so nothing gets lost. You get this with a new seed. If it already happened in your game, drop your save in the <a href="savefix.html">Save Fixer</a>. With the mod you already have, it can bring back Zelda, her Light Arrows, her escape and the drawbridge.</p>
+        </li>
+        <li class="fix" data-summary="Seeds no longer count on spots that are gone by the time you need them, or that take more than the randomizer thought.">
+          <div class="fix-head"><span class="fix-date" translate="no">Dec 16, 2026</span><span class="fix-tag testing">Needs testing</span></div>
+          <p><b>Issue:</b> I checked every spot against the game's own files. Some are only there for part of the game, like a few rocks in Kokiri Forest, and the pots outside Ganon's Castle that only appear while you run from its collapse. Items you needed could end up there. A few gifts also took more than the randomizer thought. Talon and Malon only go home to the ranch once you've woken Talon at the castle, the dog lady waits for the gate to Death Mountain to open, and the frogs only play their bug game once you know all six songs they like.</p>
+          <p><b>Fix:</b> Nothing is hidden in spots that go away, and the others now need what they really take. Spots that come in two versions, like a chest in Kakariko, count as one, so you get the item in either version. This moves items too.</p>
+        </li>
+        <li class="fix" data-summary="Gerudo Fortress, Door of Time, Skip Child Zelda and Complete Mask Quest do what they say now.">
+          <div class="fix-head"><span class="fix-date" translate="no">Dec 16, 2026</span><span class="fix-tag testing">Needs testing</span></div>
+          <p><b>Issue:</b> Four settings only did part of their job. With Gerudo Fortress on Open, the game still acted as if the carpenters weren't home yet. With the Door of Time open, meeting Zelda locked the Master Sword away, and pulling the sword first meant her escape never came. Skip Child Zelda gave you the letter and the song, but Talon and Malon were still waiting at the castle. And Complete Mask Quest did nothing at all.</p>
+          <p><b>Fix:</b> All four now start your game the way they should. You get this with a new seed.</p>
+        </li>
         <li class="fix request" data-summary="Reported by BZ: seeds no longer count on Death Mountain Crater spots you can't reach yet. This moves items, so keep your current mod if you're mid-game. It hasn't been tested in the game yet.">
           <div class="fix-head"><span class="fix-date" translate="no">Dec 15, 2026</span><span class="fix-tag testing">Needs testing</span></div>
           <p class="request-from">Reported by <b>BZ</b>, seed 491041409</p>

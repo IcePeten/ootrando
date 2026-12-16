@@ -4,11 +4,13 @@
     py selftest.py 300      more combos
 
 For each combo it checks that the seed generates, can be beaten (unless No Logic), comes out the same twice, has
-working hints, a spoiler log with its verification code, and no starting item also lying around the world. It also
-feeds in damaged settings strings, and compares seeds made under two different Python hash seeds, because players
-on different machines must get the same game from the same seed. Exits with 1 if anything is wrong.
+working hints, a spoiler log with its verification code, no starting item also lying around the world, and no spot that
+the game holds twice or takes away. It also feeds in damaged settings strings, and compares seeds made under two
+different Python hash seeds, because players on different machines must get the same game from the same seed. Exits
+with 1 if anything is wrong.
 
-research/fuzz_settings.py goes wider on generation alone. This one covers what happens after it.
+research/fuzz_settings.py goes wider on generation alone. This one covers what happens after it. buildtest.py makes whole
+mods and reads them back, which needs the game.
 """
 import hashlib
 import json
@@ -24,6 +26,7 @@ sys.path.insert(0, str(ROOT / "vendor"))
 sys.path.insert(0, str(ROOT))
 
 import hints
+import logic
 import options as opts
 import randomizer
 import starting
@@ -45,7 +48,8 @@ DAMAGED = [
 ]
 
 
-TOGGLES = sorted(k for k, v in opts.defaults().items() if isinstance(v, bool))
+OLD_SEEDS = ("old_crater", "old_spots")  # what rescue links use to make an older seed again
+TOGGLES = sorted(k for k, v in opts.defaults().items() if isinstance(v, bool) and k not in OLD_SEEDS)
 
 
 def random_options(rng):
@@ -53,6 +57,7 @@ def random_options(rng):
     o.update({k: rng.random() < 0.5 for k in TOGGLES})
     o["shuffle_chests"] = True  # with chests off a few rare combos can't place everything; the site says so
     o["starting_items"] = [k for k in starting.ITEMS if rng.random() < 0.15]
+    o.update({k: rng.random() < 0.05 for k in OLD_SEEDS})
     o["seed"] = str(rng.randrange(10**9))
     return o
 
@@ -65,6 +70,27 @@ def placement(result):
     return [(l.data.get("hash") or l.data.get("npc", {}).get("id"), l.item) for l in result.locations]
 
 
+def spot_problems(result):
+    """One spot per thing in the game: a shelf that several versions of a shop share can't hold two items, and nothing
+    may be hidden where the story takes it away."""
+    if result.settings.spots_before_fix:
+        return []
+    spots = [l.data for l in result.locations if l.data["kind"] != "npc"]
+    held = [h for d in spots for h in d.get("hashes", [d["hash"]])]
+    owner = {h: d["hash"] for d in spots for h in d.get("hashes", [d["hash"]])}
+    problems = []
+    if len(held) != len(set(held)):
+        problems.append("two spots share a hash")
+    if any(len({owner[h] for h in group if h in owner}) > 1 for group in randomizer.ONE_SPOT):
+        problems.append("a spot the game holds twice counts as two")
+    if any(logic.check_key(d) in logic.GONE_SPOTS for d in spots):
+        problems.append("a spot that goes away is in the seed")
+    gifts = {l.data["npc"]["id"] for l in result.locations if l.data["kind"] == "npc"}
+    if result.settings.skip_zelda and gifts & set(randomizer.CASTLE_GIFTS):
+        problems.append("the castle's gifts are in a seed that skips the castle")
+    return problems
+
+
 def check(o):
     problems = []
     settings = opts.settings_from(o)
@@ -73,6 +99,7 @@ def check(o):
         state, _ = randomizer.collect(result.locations, settings.start_state())
         if "Ganon" not in state:
             problems.append("can't be beaten")
+    problems += spot_problems(result)
     again = randomizer.generate(opts.settings_from(o))
     if placement(again) != placement(result):
         problems.append("different placement the second time")

@@ -34,13 +34,61 @@
     },
   ];
 
-  // Single flags that should be on once another one is.
+  // Quests that only go wrong when you play them out of order: the steps each one can be stuck on.
+  const SAGES = 3577013; // AllSage
+  const SAGES_OPEN = [3949112793, 223777310, 2943821963, 1414068128, 735969869, 2481051607, 1439316577]; // Step01 to Step01_02
+  const SAGES_LAST = 240843480; // Step02: Zelda waits in the Temple of Time
+  const AWAKE_SPIRIT = 4173156483, AWAKE_SHADOW = 3190121437; // HavePlayedEvent.Dm_Awake_...
+  const CASTLE = 3683238313; // Goto_HyruleCastle
+  const TALON_WOKE = 3117930249; // HavePlayedEvent.Dm_HrlCastle_0020
+  const TALON_GONE = 670458110; // Step04: the way to Zelda is free
+  const ZELDA = 931730378; // DoorOfTime
+  const ZELDA_UNMET = [1471695344, 398436934, 3949112793]; // NotReady, Ready, Step01
+  const ZELDA_WAITS = [240843480, 3649348702, 941032022, 3039382493]; // Step02 to Step2_2: she waits for the stones
+  const ZELDA_FLEES = 1871805950; // Step03
+  const GOT_SONG = 1558058783, DOOR_OPENED = 567736888; // Step05, Step06
+  const ESCAPED = 3764822180; // HavePlayedEvent.HyruleField_DoorOfTime_Escape
+  const STONES = [268612710, 1539965606]; // Get_StoneOfFire, Get_StoneOfWater
+  const BRIDGE_SHUT = 1732231306; // IsHyruleFieldBridgeClose
+  const TIME_DOOR = 1920740541; // Market_Child_TimeTempleDoor_Opened
+  const COMPLETE = 1275749364;
+
+  // What a save can be stuck on: when that's so, what to write (flags and quest steps), and why.
   const REPAIRS = [
     {
       // Market_Item_Bottle_TutorialEvent: _Cleared is on, but not the two flags that keep the shop owner calm.
-      when: 1298325109,
-      set: [1619593462, 2432472193],
+      when: (s) => s.boolValue(1298325109) === true,
+      flags: { 1619593462: true, 2432472193: true },
       why: "The potion shop owner in the Market already gave you his item, so he's calm now and you can shop there.",
+    },
+    {
+      // The Forest Temple or the Prelude of Light, done last, set the sages' quest back.
+      when: (s) => SAGES_OPEN.includes(s.enumValue(SAGES)) && s.boolValue(AWAKE_SPIRIT) === true && s.boolValue(AWAKE_SHADOW) === true,
+      steps: { [SAGES]: SAGES_LAST },
+      why: "You've finished the Shadow and Spirit Temples, so Zelda waits in the Temple of Time again to give you her gift.",
+    },
+    {
+      // Leaving the Deku Tree after waking Talon set the castle quest back.
+      when: (s) => s.boolValue(TALON_WOKE) === true && ![TALON_GONE, COMPLETE].includes(s.enumValue(CASTLE)),
+      steps: { [CASTLE]: TALON_GONE },
+      why: "Talon already woke up and left the castle, so you can get to Zelda again.",
+    },
+    {
+      // Both stones before meeting Zelda: the drawbridge shut, and only her escape opens it.
+      when: (s) => s.boolValue(BRIDGE_SHUT) === true && ZELDA_UNMET.includes(s.enumValue(ZELDA)),
+      flags: { [BRIDGE_SHUT]: false },
+      why: "The drawbridge to the Market had closed for good because you got the stones before you met Zelda. It's open again. After you've met her, run your save through here once more, so her escape can happen.",
+    },
+    {
+      when: (s) => ZELDA_WAITS.includes(s.enumValue(ZELDA)) && STONES.every((q) => s.enumValue(q) === COMPLETE),
+      steps: { [ZELDA]: ZELDA_FLEES },
+      why: "You have the stones and you've met Zelda, so her escape now waits for you at the drawbridge in Hyrule Field.",
+    },
+    {
+      // The Door of Time was open from the start, so there was no song to play at it, and the sword waited for that.
+      when: (s) => s.enumValue(ZELDA) === GOT_SONG && s.boolValue(TIME_DOOR) === true,
+      steps: { [ZELDA]: DOOR_OPENED },
+      why: "The Door of Time is already open, so you can pull the Master Sword now.",
     },
   ];
 
@@ -60,6 +108,10 @@
     {
       when: (s) => s.enumValue(DEKU_STORY) === DEKU_DONE && s.boolValue(SARIA_FAREWELL) === false,
       text: "The Deku Tree is done, but Saria hasn't given you her gift yet. If you play with Skip Saria's Farewell off, that's normal: she's waiting on the bridge to Hyrule Field. If you play with it on and your game froze in the blue warp out of the Deku Tree, the gift never reached you. Make your seed again with the same seed and settings string, but turn Skip Saria's Farewell off. Saria will wait on the bridge and give it to you there. Making your seed again now also moves items you haven't found, so you could miss one you need. A new seed is safer.",
+    },
+    {
+      when: (s) => s.enumValue(ZELDA) === COMPLETE && s.boolValue(ESCAPED) === false,
+      text: "You pulled the Master Sword before Zelda fled from the castle, so her escape never came and you can't get the two gifts in the moat. That's fixed in new seeds. If one of those gifts holds something you still need, let us know with your seed and settings string.",
     },
   ];
 
@@ -139,9 +191,12 @@
       }
     }
     for (const r of REPAIRS) {
-      const off = r.set.filter((h) => save.boolValue(h) === false);
-      if (save.boolValue(r.when) !== true || !off.length) continue;
-      for (const h of off) save.view.setUint32(save.bools.get(h), 1, true);
+      if (!r.when(save)) continue;
+      const flags = Object.entries(r.flags || {}).filter(([h, on]) => save.boolValue(Number(h)) === !on);
+      const steps = Object.entries(r.steps || {}).filter(([h]) => save.enums.has(Number(h)));
+      if (!flags.length && !steps.length) continue;
+      for (const [h, on] of flags) save.view.setUint32(save.bools.get(Number(h)), on ? 1 : 0, true);
+      for (const [h, step] of steps) save.view.setUint32(save.enums.get(Number(h)), step, true);
       changes.push({ why: r.why });
     }
     return changes;
