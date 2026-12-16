@@ -278,6 +278,20 @@ AREAS = {
     "GanonCastle": (None, "adult"),
 }
 
+# Places in an area that its entrances don't all lead to. In the Crater, the Trail entrance opens on the upper ledges
+# and Goron City's door on the lower ones, with no way between them on foot. The middle, by the Fire Temple, needs the
+# Bolero or a Goron Tunic. Rocks that child and adult Link each have their own copy of are in here twice.
+SPOT_AREAS = {f"{area}:{spot}": ways for area, ways, spots in (
+    ("DeathMountainCrater", ("C_DMCUpper", "A_DMCUpper"),
+     "48969 59917 35962 37583 50469 63605 96445 05765 33208 56692 97436 24143 02353 71732 15143 36735 52220 30073 "
+     "43910 47608 14559 27238 33052 77552 32827 76809 47838 87273 75498 88380 38160 40100 01603"),
+    ("DeathMountainCrater", ("Bolero", "A_DMCCentral"),
+     "99972 40295 04200 66226 13863 15210 92135 87510 98561"),
+    ("DeathMountainCrater", (None, "A_DMCUpper & A_DMCCentral & HoverBoots"),
+     "37922 29814 22823 75366 80694 51672 87002"),
+    ("DeathMountainTrail", ("C_DMTSummit", "A_DMTSummit"), "54752 42065"),
+) for spot in spots.split()}
+
 CHECKS = {
     "KokiriForest:87229": "C_Field | A_KF",
     "KokiriForest:31424": "C_Field | A_KF",
@@ -306,10 +320,10 @@ CHECKS = {
     "GoronCity:55120": "(C_GC & BombBag) | (A_GC & (BombBag | Hammer | SilverGauntlets))",
     "GoronCity:13434": "(C_GC & BombBag) | (A_GC & (BombBag | Hammer | SilverGauntlets))",
     "GoronCity:55163": "C_GC & BombBag",
-    "DeathMountainCrater:32045": "A_DMCCentral & HoverBoots",
-    "DeathMountainCrater:86545": "C_DMCUpper | A_DMCUpper",
-    "DeathMountainCrater:11695": "C_DMCLower",
-    "DeathMountainCrater:65076": "C_DMCLower & Bottle",
+    "DeathMountainCrater:32045": "C_DMCUpper | A_DMCUpper",
+    "DeathMountainCrater:86545": "C_ZR & Bolero & A_DMCUpper & A_DMCCentral & HoverBoots",
+    "DeathMountainCrater:11695": "C_DMCUpper",
+    "DeathMountainCrater:65076": "Bolero & Bottle",
     "DeathMountainCrater:54574": "C_DMCUpper & ChildAttack",
     "ZoraRiver:08272": "C_ZR | (A_ZR & HoverBoots)",
     "ZoraRiver:29345": "C_ZR | (A_ZR & HoverBoots)",
@@ -331,6 +345,13 @@ CHECKS = {
     "DesertColossus:34681": "A_Colossus & Requiem",
     "DesertColossus:17210": "A_Colossus",
     "DesertColossus:12936": "A_Colossus & Longshot",
+}
+# What these needed before December 15, 2026, for rescue links to seeds made until then: see location_rule.
+OLD_CRATER_CHECKS = {
+    "DeathMountainCrater:32045": "A_DMCCentral & HoverBoots",
+    "DeathMountainCrater:86545": "C_DMCUpper | A_DMCUpper",
+    "DeathMountainCrater:11695": "C_DMCLower",
+    "DeathMountainCrater:65076": "C_DMCLower & Bottle",
 }
 CHECK_KEYS = {"DesertColossus:05179": "SpiritTemple", "DesertColossus:63548": "SpiritTemple"}
 
@@ -538,13 +559,15 @@ def ages(loc):
     return child, adult
 
 
-def location_rule(loc, level="safe"):
+def location_rule(loc, level="safe", old_crater=False):
+    """What it takes to reach a spot. old_crater is for seeds made before the Crater and Trail rules were corrected: the
+    right rules move their items, so the mod wouldn't match the player's save anymore."""
     if level == "none":
         return rule("true")
     if loc["area"] in DUNGEONS:
         text = _dungeon_rule(loc, level)
     else:
-        text = _overworld_rule(loc)
+        text = _overworld_rule(loc, old_crater)
     return rule(text)
 
 
@@ -564,13 +587,14 @@ def _dungeon_rule(loc, level):
     return _all(*parts)
 
 
-def _overworld_rule(loc):
+def _overworld_rule(loc, old_crater):
     key = check_key(loc)
-    area = AREAS.get(loc["area"])
+    area = AREAS.get(loc["area"]) if old_crater else SPOT_AREAS.get(key) or AREAS.get(loc["area"])
     if area is None:
         return "false"
     if key in CHECKS:
-        return _all(CHECKS[key], *SMALL_KEYS.get(CHECK_KEYS.get(key), []))
+        check = OLD_CRATER_CHECKS.get(key, CHECKS[key]) if old_crater else CHECKS[key]
+        return _all(check, *SMALL_KEYS.get(CHECK_KEYS.get(key), []))
     child_ok, adult_ok = ages(loc)
     child = area[0] if child_ok else None
     adult = area[1] if adult_ok else None

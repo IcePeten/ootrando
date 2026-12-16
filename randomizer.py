@@ -234,6 +234,7 @@ class Settings:
     merge_age_twins: bool = True
     shop_bombs_with_bag: bool = True
     logic: str = "relaxed"
+    old_crater: bool = False  # only in rescue links, see logic.location_rule
     mod_name: str = "OoT Randomizer"
     navi_controller: bool = False
     cosmetics: dict = field(default_factory=dict)
@@ -294,14 +295,16 @@ CODE_WORDS = ["Deku Stick", "Deku Nut", "Slingshot", "Boomerang", "Bomb", "Bombc
               "Din's Fire", "Farore's Wind", "Nayru's Love", "Fire Arrow", "Ice Arrow", "Light Arrow",
               "Heart Container", "Skulltula Token", "Magic Bean"]
 COSMETIC_SETTINGS = ("cosmetics", "mod_name", "navi_controller")
-INTERNAL_SETTINGS = ("seed", "cosmetics", "mod_name", "lost_spots", "spot_flags", "navi_controller", "safe_breakables")
+NOT_IN_CODE = (*COSMETIC_SETTINGS, "old_crater")  # a rescued seed keeps the code it was made with
+INTERNAL_SETTINGS = ("seed", "cosmetics", "mod_name", "lost_spots", "spot_flags", "navi_controller", "safe_breakables",
+                     "old_crater")
 
 
 def verification_code(result):
     """Five item names that only match when two seeds put every item in the same place under the same rules.
 
     Cosmetics are left out, so friends with different tunic colors still see the same code."""
-    rules = {k: v for k, v in asdict(result.settings).items() if k not in COSMETIC_SETTINGS}
+    rules = {k: v for k, v in asdict(result.settings).items() if k not in NOT_IN_CODE}
     placed = sorted((str(l.data.get("hash") or l.data.get("npc", {}).get("id")), str(l.item)) for l in result.locations)
     digest = hashlib.sha256(json.dumps([rules, placed], sort_keys=True, default=str).encode()).digest()
     n = int.from_bytes(digest[:8], "big")
@@ -441,7 +444,7 @@ def build_locations(settings):
         safe = settings.safe_breakables and d["kind"] in BREAK_KINDS
         if settings.big_anywhere:
             safe = safe and d["actor"].startswith(BREAKABLE_DROP_ONLY)
-        loc = Location(d, logic.location_rule(d, settings.logic), accepts, safe=safe)
+        loc = Location(d, logic.location_rule(d, settings.logic, settings.old_crater), accepts, safe=safe)
         loc.lift_guard = not settings.big_anywhere
         loc.takes_standins = accepts == "floor_any" and not safe and _takes_standins(settings, d)
         if not enabled(settings, d):

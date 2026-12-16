@@ -14,6 +14,9 @@
 .sync label { display: block; margin: 6px 0; }
 .sync select { font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--rule); border-radius: 4px; padding: 6px 10px; max-width: 100%; }
 #plan { margin: 0 0 22px; }
+#plan h3 { margin: 18px 0 8px; font-size: 17px; text-align: left; }
+#plan .note { margin: 10px 0 0; text-align: left; }
+#plan .untested { margin: 18px 0 0; padding-top: 14px; border-top: 1px solid var(--rule); color: var(--red); text-align: left; }
 .fixer .step { margin-top: 34px; font-size: 26px; }
 #mod { border-top: 1px solid var(--rule); margin-top: 34px; }
 #mod .step { margin-top: 26px; }

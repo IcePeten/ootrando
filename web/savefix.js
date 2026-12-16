@@ -55,11 +55,11 @@
   const NOTES = [
     {
       when: (s) => s.enumValue(DEKU_STORY) === DEKU_WARP_NEXT,
-      text: "You've beaten Gohma, but the blue warp out of the Deku Tree hasn't finished. If the game froze when you stepped into it, that was a bug in the mod, fixed on December 12, 2026. Your save doesn't need changing. Make your seed again on the randomizer page with the same seed and settings string, put the new mod in place of the old one, and step into the blue warp in Gohma's room. Your items stay in the same places.",
+      text: "You've beaten Gohma, but the blue warp out of the Deku Tree hasn't finished. If the game froze when you stepped into it, that was a bug in the mod, fixed on December 12, 2026. Your save doesn't need changing. Make your seed again on the randomizer page with the same seed and settings string, put the new mod in place of the old one, and step into the blue warp in Gohma's room. Making your seed again now also moves items you haven't found, so you could miss one you need. A new seed is safer.",
     },
     {
       when: (s) => s.enumValue(DEKU_STORY) === DEKU_DONE && s.boolValue(SARIA_FAREWELL) === false,
-      text: "The Deku Tree is done, but Saria hasn't given you her gift yet. If you play with Skip Saria's Farewell off, that's normal: she's waiting on the bridge to Hyrule Field. If you play with it on and your game froze in the blue warp out of the Deku Tree, the gift never reached you. Make your seed again with the same seed and settings string, but turn Skip Saria's Farewell off. Saria will wait on the bridge and give it to you there, and everything else stays in the same place.",
+      text: "The Deku Tree is done, but Saria hasn't given you her gift yet. If you play with Skip Saria's Farewell off, that's normal: she's waiting on the bridge to Hyrule Field. If you play with it on and your game froze in the blue warp out of the Deku Tree, the gift never reached you. Make your seed again with the same seed and settings string, but turn Skip Saria's Farewell off. Saria will wait on the bridge and give it to you there. Making your seed again now also moves items you haven't found, so you could miss one you need. A new seed is safer.",
     },
   ];
 

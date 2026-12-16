@@ -137,6 +137,7 @@ def settings_from(options):
         shop_bombs_with_bag=bool(options.get("shop_bombs_with_bag", True)),
         traps=pick(options, "traps", ("5", *randomizer.TRAP_RATES)),
         logic=pick(options, "logic", ("relaxed", "safe", "none")),
+        old_crater=options.get("old_crater") is True,
         cosmetics={k: v for k, v in (options.get("cosmetics") or {}).items()
                    if k in cosmetics.SLOTS or (k in models.SLOTS and v in models.CHOICES)},
     )
