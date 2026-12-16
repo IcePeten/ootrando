@@ -546,7 +546,11 @@
   "Reported by <b>jose</b>": "<b>jose</b> 님의 제보",
   "<b>Issue:</b> The randomizer didn't seem to work in Fritchii, a version of Lichii made for this game. Since version 5.8 it has its own mod folder, and the install steps only listed Lichii's. A mod in Lichii's folder does nothing in Fritchii.": "<b>문제:</b> 이 게임용으로 만든 Lichii 파생 버전인 Fritchii에서 랜덤마이저가 작동하지 않는 것 같았어요. Fritchii는 5.8 버전부터 자체 모드 폴더를 쓰는데, 설치 방법에는 Lichii 폴더만 있었어요. Lichii 폴더에 모드를 넣어도 Fritchii에서는 아무 일도 일어나지 않아요.",
   "<b>Fix:</b> Fritchii's folder is in the install steps now. You can also right-click the game in Fritchii and choose <b>Open Mod Data Location</b>. If the mod is in the right place, the title screen says Randomizer. Thanks for the report, jose!": "<b>수정:</b> 이제 설치 방법에 Fritchii 폴더도 있어요. Fritchii에서 게임을 우클릭하고 <b>Open Mod Data Location</b>을 골라도 돼요. 모드가 맞는 곳에 있으면 타이틀 화면에 Randomizer라고 나와요. 제보 고마워요, jose 님!",
-  "Reported by jose: the install steps list the mod folder for the Fritchii emulator now.": "jose 님의 제보: 이제 설치 방법에 Fritchii 에뮬레이터의 모드 폴더도 있어요."
+  "Reported by jose: the install steps list the mod folder for the Fritchii emulator now.": "jose 님의 제보: 이제 설치 방법에 Fritchii 에뮬레이터의 모드 폴더도 있어요.",
+  "Reported by BZ: bombs, arrows and other ammo you start with don't drop to 0 anymore.": "BZ 님의 제보: 처음부터 가지고 시작하는 폭탄, 화살 같은 탄약이 더 이상 0이 되지 않아요.",
+  "<b>Issue:</b> BZ got a Bomb Bag from their rescue link, but their bombs and Bombchus kept dropping to 0. The game remembers how much a bag holds separately from the bag itself, and the randomizer never filled that in. The bag had room for 0, so the first bomb you used took all the others with it. The same thing happened if you picked the Bomb Bag, Fairy Bow, Fairy Slingshot, Deku Sticks or Deku Nuts as a starting item. A starting Adult's Wallet only held 200 rupees, like the small one.": "<b>문제:</b> BZ 님은 구제 링크로 폭탄주머니를 받았는데, 폭탄과 찍폭탄이 자꾸 0이 됐어요. 게임은 주머니에 들어가는 개수를 주머니와 따로 기억하는데, 랜덤마이저가 그 값을 채우지 않았어요. 들어가는 개수가 0이라서 폭탄을 하나만 써도 나머지가 모두 사라졌어요. 시작 아이템으로 폭탄주머니, 요정의 활, 요정의 새총, 데크의 가지, 데크의 열매를 골랐을 때도 똑같았어요. 시작 아이템으로 받은 어른의 지갑에는 작은 지갑처럼 200루피만 들어갔어요.",
+  "<b>Fix:</b> Starting items and rescue links come with the right amount of room now. You get this with a new seed. If your ammo keeps dropping to 0, drop your save in the <a href=\"savefix.html\">Save Fixer</a>. It gives your bags their normal size and fills them up, with the mod you already have. Thanks for the report, BZ!": "<b>수정:</b> 이제 시작 아이템과 구제 링크에 맞는 용량이 들어 있어요. 새 시드부터 적용돼요. 탄약이 자꾸 0이 된다면 세이브를 <a href=\"savefix.html\">세이브 복구 도구</a>에 넣으세요. 지금 쓰는 모드 그대로 주머니를 원래 크기로 되돌리고 가득 채워 줘요. 제보 고마워요, BZ 님!",
+  "Your bombs, Bombchus, arrows, Deku Seeds, Deku Sticks or Deku Nuts dropping to 0 as soon as you use one, or a bigger wallet that still only holds 200 rupees. This happened with starting items and rescue links.": "폭탄, 찍폭탄, 화살, 데크의 씨앗, 데크의 가지, 데크의 열매가 하나만 써도 0이 되는 문제, 또는 더 큰 지갑인데도 200루피만 들어가는 문제. 시작 아이템과 구제 링크에서 생겼어요."
  },
  "ui": {
   "Unknown error": "알 수 없는 오류",
@@ -1150,6 +1154,8 @@
   "The Door of Time is already open, so you can pull the Master Sword now.": "시간의 문이 이미 열려 있으니, 이제 마스터 소드를 뽑을 수 있어요.",
   "You pulled the Master Sword before Zelda fled from the castle, so her escape never came and you can't get the two gifts in the moat. That's fixed in new seeds. If one of those gifts holds something you still need, let us know with your seed and settings string.": "젤다가 성에서 달아나기 전에 마스터 소드를 뽑아서, 탈출 장면이 나오지 않았고 해자의 선물 두 개를 받을 수 없어요. 새 시드에서는 고쳐졌어요. 그 선물 중 하나에 아직 필요한 것이 들어 있다면 시드와 설정 코드를 함께 알려 주세요.",
   "You've already met Zelda, so Mido and the guard at the bridge let you through. The invisible walls in Kokiri Forest are gone.": "이미 젤다를 만났으니 미도와 다리 앞 코키리가 지나가게 해 줘요. 코키리의 숲에 있던 보이지 않는 벽이 사라졌어요.",
-  "Fritchii": "Fritchii"
+  "Fritchii": "Fritchii",
+  "One of your bags had no room in it, so your ammo dropped to 0 as soon as you used any. It holds the normal amount now, and it's full again.": "주머니 하나에 아무것도 들어가지 않아서, 하나만 써도 탄약이 0이 됐어요. 이제 원래 개수만큼 들어가고 다시 가득 찼어요.",
+  "Your bigger wallet only held as much as the small one. It holds the normal amount now.": "더 큰 지갑인데도 작은 지갑만큼만 들어갔어요. 이제 원래 금액만큼 들어가요."
  }
 }

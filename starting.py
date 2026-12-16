@@ -27,6 +27,11 @@ ITEMS = {
     "silver_scale": {"label": "Silver Scale", "pouch": {"Item_Scale_Silver": 1}, "logic": ["SilverScale"]},
     "wallet": {"label": "Adult's Wallet", "pouch": {"Item_Wallet_Medium": 1}, "logic": []},
 }
+# How much each bag and the wallet hold (their ExpansionMaxNumActor). The game sets this when you pick one up, so it has
+# to come along when one is given any other way: with a maximum of 0 the ammo drops to 0 the first time it changes.
+ROOM = {"Item_StickBag_Small": ("DekuStick", 10), "Item_NutBag_Small": ("DekuNut", 20),
+        "Item_BulletBag_Small": ("DekuSeed", 30), "Item_BombBag_Small": ("Bomb", 20),
+        "Item_Quiver_Small": ("Arrow", 30), "Item_Wallet_Medium": ("Rupee", 500)}
 SKIP_ZELDA = {"pouch": {"Item_ZeldaLetter": 1}, "songs": ["Item_Melody_ZeldaLullaby"],
               "logic": ["ZeldasLullaby", "ZeldasLetter", "TalonHome"]}
 
@@ -49,8 +54,14 @@ def pool_items(settings):
     return [ITEMS[k]["pool"] for k in dict.fromkeys(settings.starting_items) if k in ITEMS and "pool" in ITEMS[k]]
 
 
+def pouch_ints(pouch):
+    """The numbers in the save for what is in the pouch: how many of each, and how many of them fit."""
+    return {**{f"PouchData.{name}.StockNum": count for name, count in pouch.items()},
+            **{f"PouchContentMaxNum.{ammo}": most for name, (ammo, most) in ROOM.items() if name in pouch}}
+
+
 def save_defaults(settings):
     pouch, songs, _ = collect(settings)
-    ints = {f"PouchData.{name}.StockNum": count for name, count in pouch.items()}
+    ints = pouch_ints(pouch)
     bools = {f"IsGet.{name}": True for name in list(pouch) + songs}
     return ints, bools

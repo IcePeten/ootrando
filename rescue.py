@@ -47,7 +47,7 @@ def gift(key):
     item = starting.ITEMS[key]
     ammo = [f"{n} {AMMO[name]}" for name, n in item["pouch"].items() if name in AMMO]
     return {"text": " and ".join([item["label"], *ammo]),
-            "ints": {_h(f"PouchData.{name}.StockNum"): n for name, n in item["pouch"].items()},
+            "ints": {_h(name): n for name, n in starting.pouch_ints(item["pouch"]).items()},
             "bools": [_h(f"IsGet.{name}") for name in item["pouch"]],
             "logic": item["logic"]}
 

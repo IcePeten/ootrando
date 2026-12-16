@@ -546,7 +546,11 @@
   "Reported by <b>jose</b>": "<b>jose</b>さんからの報告",
   "<b>Issue:</b> The randomizer didn't seem to work in Fritchii, a version of Lichii made for this game. Since version 5.8 it has its own mod folder, and the install steps only listed Lichii's. A mod in Lichii's folder does nothing in Fritchii.": "<b>問題:</b> このゲーム向けに作られたLichiiの派生版、Fritchiiでランダマイザーが動かないようでした。Fritchiiはバージョン5.8から専用のMODフォルダーを使いますが、インストール手順にはLichiiのフォルダーしか載っていませんでした。LichiiのフォルダーにMODを入れても、Fritchiiでは何も起きません。",
   "<b>Fix:</b> Fritchii's folder is in the install steps now. You can also right-click the game in Fritchii and choose <b>Open Mod Data Location</b>. If the mod is in the right place, the title screen says Randomizer. Thanks for the report, jose!": "<b>修正:</b> インストール手順にFritchiiのフォルダーを追加しました。Fritchiiでゲームを右クリックして<b>Open Mod Data Location</b>を選ぶ方法でも開けます。MODが正しい場所にあれば、タイトル画面にRandomizerと表示されます。joseさん、報告ありがとうございました！",
-  "Reported by jose: the install steps list the mod folder for the Fritchii emulator now.": "joseさんからの報告：インストール手順に、エミュレーターFritchiiのMODフォルダーを追加しました。"
+  "Reported by jose: the install steps list the mod folder for the Fritchii emulator now.": "joseさんからの報告：インストール手順に、エミュレーターFritchiiのMODフォルダーを追加しました。",
+  "Reported by BZ: bombs, arrows and other ammo you start with don't drop to 0 anymore.": "BZさんからの報告：最初から持っているバクダンや矢などが、0になってしまうことはなくなりました。",
+  "<b>Issue:</b> BZ got a Bomb Bag from their rescue link, but their bombs and Bombchus kept dropping to 0. The game remembers how much a bag holds separately from the bag itself, and the randomizer never filled that in. The bag had room for 0, so the first bomb you used took all the others with it. The same thing happened if you picked the Bomb Bag, Fairy Bow, Fairy Slingshot, Deku Sticks or Deku Nuts as a starting item. A starting Adult's Wallet only held 200 rupees, like the small one.": "<b>問題:</b> BZさんは救済リンクでバクダン袋を受け取りましたが、バクダンとボムチュウが何度も0になってしまいました。ゲームは袋に入る数を袋とは別に記録していて、ランダマイザーはそれを書き込んでいませんでした。入る数が0だったため、バクダンを1つ使うと残りもすべて消えていたのです。初期アイテムにバクダン袋、妖精の弓、妖精のパチンコ、デクの棒、デクの実を選んだ場合も同じでした。初期アイテムの大人のサイフには、小さいサイフと同じ200ルピーしか入りませんでした。",
+  "<b>Fix:</b> Starting items and rescue links come with the right amount of room now. You get this with a new seed. If your ammo keeps dropping to 0, drop your save in the <a href=\"savefix.html\">Save Fixer</a>. It gives your bags their normal size and fills them up, with the mod you already have. Thanks for the report, BZ!": "<b>修正:</b> 初期アイテムと救済リンクに、正しい数が入るようになりました。新しいシードから反映されます。弾がいつも0になってしまう場合は、セーブデータを<a href=\"savefix.html\">セーブ修復ツール</a>に入れてください。今のMODのままで、袋に入る数を元どおりにして満タンにします。BZさん、報告ありがとうございました！",
+  "Your bombs, Bombchus, arrows, Deku Seeds, Deku Sticks or Deku Nuts dropping to 0 as soon as you use one, or a bigger wallet that still only holds 200 rupees. This happened with starting items and rescue links.": "バクダン、ボムチュウ、矢、デクのタネ、デクの棒、デクの実が、1つ使っただけで0になる。または、大きいサイフなのに200ルピーしか入らない。初期アイテムと救済リンクで起きていました。"
  },
  "ui": {
   "Unknown error": "不明なエラー",
@@ -1150,6 +1154,8 @@
   "The Door of Time is already open, so you can pull the Master Sword now.": "時の扉はもう開いているので、マスターソードを抜けるようになりました。",
   "You pulled the Master Sword before Zelda fled from the castle, so her escape never came and you can't get the two gifts in the moat. That's fixed in new seeds. If one of those gifts holds something you still need, let us know with your seed and settings string.": "ゼルダがお城から逃げる前にマスターソードを抜いたため、脱出の場面が起きず、お堀の2つの贈り物を受け取れません。新しいシードでは修正済みです。どちらかに、まだ必要なものが入っている場合は、シードと設定コードを添えてお知らせください。",
   "You've already met Zelda, so Mido and the guard at the bridge let you through. The invisible walls in Kokiri Forest are gone.": "もうゼルダに会っているので、ミドも橋のところの番人も通してくれます。コキリの森の見えない壁はなくなりました。",
-  "Fritchii": "Fritchii"
+  "Fritchii": "Fritchii",
+  "One of your bags had no room in it, so your ammo dropped to 0 as soon as you used any. It holds the normal amount now, and it's full again.": "袋の1つに入る数が0だったため、使うとすぐに残りも0になっていました。普通の数が入るようになり、満タンに戻りました。",
+  "Your bigger wallet only held as much as the small one. It holds the normal amount now.": "大きいサイフなのに、小さいサイフと同じ額しか入りませんでした。普通の額が入るようになりました。"
  }
 }

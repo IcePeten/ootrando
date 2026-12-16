@@ -546,7 +546,11 @@
   "Reported by <b>jose</b>": "<b>jose</b> 回報",
   "<b>Issue:</b> The randomizer didn't seem to work in Fritchii, a version of Lichii made for this game. Since version 5.8 it has its own mod folder, and the install steps only listed Lichii's. A mod in Lichii's folder does nothing in Fritchii.": "<b>問題：</b>隨機器在 Fritchii 裡好像沒有作用。Fritchii 是專門為這款遊戲做的 Lichii 版本，從 5.8 版開始有自己的模組資料夾，而安裝步驟裡只寫了 Lichii 的。放在 Lichii 資料夾裡的模組在 Fritchii 裡不會有任何效果。",
   "<b>Fix:</b> Fritchii's folder is in the install steps now. You can also right-click the game in Fritchii and choose <b>Open Mod Data Location</b>. If the mod is in the right place, the title screen says Randomizer. Thanks for the report, jose!": "<b>修正：</b>安裝步驟裡現在有 Fritchii 的資料夾了。你也可以在 Fritchii 裡對遊戲按右鍵，選擇 <b>Open Mod Data Location</b>。如果模組放對了地方，標題畫面上會顯示 Randomizer。謝謝你的回報，jose！",
-  "Reported by jose: the install steps list the mod folder for the Fritchii emulator now.": "jose 回報：安裝步驟裡現在有 Fritchii 模擬器的模組資料夾了。"
+  "Reported by jose: the install steps list the mod folder for the Fritchii emulator now.": "jose 回報：安裝步驟裡現在有 Fritchii 模擬器的模組資料夾了。",
+  "Reported by BZ: bombs, arrows and other ammo you start with don't drop to 0 anymore.": "BZ 回報：初始自帶的炸彈、箭等彈藥不會再掉到 0 了。",
+  "<b>Issue:</b> BZ got a Bomb Bag from their rescue link, but their bombs and Bombchus kept dropping to 0. The game remembers how much a bag holds separately from the bag itself, and the randomizer never filled that in. The bag had room for 0, so the first bomb you used took all the others with it. The same thing happened if you picked the Bomb Bag, Fairy Bow, Fairy Slingshot, Deku Sticks or Deku Nuts as a starting item. A starting Adult's Wallet only held 200 rupees, like the small one.": "<b>問題：</b>BZ 透過救援連結拿到了炸彈袋，可是炸彈和炸彈鼠總是掉到 0。遊戲會把袋子能裝多少和袋子本身分開記錄，而隨機器一直沒有填上這個數字。袋子只能裝 0 個，所以用掉第一顆炸彈時，其餘的也跟著沒了。如果你把炸彈袋、妖精之弓、妖精彈弓、德庫木棒或德庫堅果選為初始道具，也會這樣。作為初始道具的大人錢包也只能裝 200 盧比，和小錢包一樣。",
+  "<b>Fix:</b> Starting items and rescue links come with the right amount of room now. You get this with a new seed. If your ammo keeps dropping to 0, drop your save in the <a href=\"savefix.html\">Save Fixer</a>. It gives your bags their normal size and fills them up, with the mod you already have. Thanks for the report, BZ!": "<b>修正：</b>初始道具和救援連結現在都帶有正確的容量。用新種子就會生效。如果你的彈藥總是掉到 0，把存檔拖進 <a href=\"savefix.html\">存檔修復工具</a>。用你現在的模組，它就能把袋子恢復到正常大小並裝滿。謝謝你的回報，BZ！",
+  "Your bombs, Bombchus, arrows, Deku Seeds, Deku Sticks or Deku Nuts dropping to 0 as soon as you use one, or a bigger wallet that still only holds 200 rupees. This happened with starting items and rescue links.": "炸彈、炸彈鼠、箭、德庫種子、德庫木棒或德庫堅果只要用掉一個就全部掉到 0，或者更大的錢包仍然只能裝 200 盧比。這個問題出現在初始道具和救援連結上。"
  },
  "ui": {
   "Unknown error": "未知的錯誤",
@@ -1150,6 +1154,8 @@
   "The Door of Time is already open, so you can pull the Master Sword now.": "時之門已經打開了，所以你現在可以拔出大師之劍。",
   "You pulled the Master Sword before Zelda fled from the castle, so her escape never came and you can't get the two gifts in the moat. That's fixed in new seeds. If one of those gifts holds something you still need, let us know with your seed and settings string.": "你在薩爾達逃離城堡之前就拔出了大師之劍，所以她的逃離場景一直沒有出現，你也拿不到護城河裡的兩件禮物。新種子裡已經修正。如果其中一件禮物裡有你還需要的東西，請附上你的種子和設定代碼告訴我們。",
   "You've already met Zelda, so Mido and the guard at the bridge let you through. The invisible walls in Kokiri Forest are gone.": "你已經見過薩爾達了，所以米德和守橋的人會讓你通過。科奇里森林裡看不見的牆已經消失了。",
-  "Fritchii": "Fritchii"
+  "Fritchii": "Fritchii",
+  "One of your bags had no room in it, so your ammo dropped to 0 as soon as you used any. It holds the normal amount now, and it's full again.": "你有一個袋子什麼都裝不下，所以彈藥一用就掉到 0。現在它能裝正常的數量，而且已經重新裝滿了。",
+  "Your bigger wallet only held as much as the small one. It holds the normal amount now.": "你更大的錢包只能裝和小錢包一樣多的盧比。現在它能裝正常的數量了。"
  }
 }

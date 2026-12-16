@@ -99,6 +99,20 @@
     },
   ];
 
+  // Each bag holds so much ammo (PouchContentMaxNum), which the game only sets when you pick the bag up. A bag that a
+  // rescue or the starting items put in the save came without it, and the first time the ammo changed, it dropped to 0.
+  // bags: IsGet flag and size. ammo: how many you have, and the flag it needs to be filled up again.
+  const ROOMS = [
+    { max: 3880997003, bags: [[2789154349, 20], [2999220442, 30], [2525649529, 40]], ammo: [[3676032335], [3749466490, 1521785998]] }, // bombs, Bombchus
+    { max: 2928461634, bags: [[1217175998, 30], [3872216530, 40], [3060396069, 50]], ammo: [[1605236732]] }, // Deku Seeds
+    { max: 1099806609, bags: [[173344049, 30], [2642878978, 40], [563632905, 50]], ammo: [[1368311627]] }, // arrows
+    { max: 1165366960, bags: [[3726870996, 10], [3421504640, 20], [2702126543, 30]], ammo: [[3108586513]] }, // Deku Sticks
+    { max: 1935343863, bags: [[737007662, 20], [2517115099, 30], [2589831350, 40]], ammo: [[4077756244]] }, // Deku Nuts
+  ];
+  const ROOM_WHY = "One of your bags had no room in it, so your ammo dropped to 0 as soon as you used any. It holds the normal amount now, and it's full again.";
+  const WALLET = { max: 3758164560, bags: [[3509980648, 500], [3036877200, 1000]], ammo: [] };
+  const WALLET_WHY = "Your bigger wallet only held as much as the small one. It holds the normal amount now.";
+
   // The Deku Tree story (Get_StoneOfForest) and Saria's farewell (HavePlayedEvent.Dm_Kokiri_0155).
   const DEKU_STORY = 2104978273;
   const DEKU_WARP_NEXT = 3576369172; // GoToWarpPoint: Gohma is beaten and the blue warp hasn't finished
@@ -206,7 +220,20 @@
       for (const [h, step] of steps) save.view.setUint32(save.enums.get(Number(h)), step, true);
       changes.push({ why: r.why });
     }
+    if (ROOMS.filter((room) => makeRoom(save, room)).length) changes.push({ why: ROOM_WHY });
+    if (makeRoom(save, WALLET)) changes.push({ why: WALLET_WHY });
     return changes;
+  }
+
+  function makeRoom(save, { max, bags, ammo }) {
+    const at = save.ints.get(max);
+    const size = Math.max(0, ...bags.filter(([got]) => save.boolValue(got)).map(([, n]) => n));
+    if (at === undefined || save.view.getInt32(at, true) >= size) return false;
+    save.view.setInt32(at, size, true);
+    for (const [count, got] of ammo) {
+      if (save.ints.has(count) && (!got || save.boolValue(got))) save.view.setInt32(save.ints.get(count), size, true);
+    }
+    return true;
   }
 
   const notesFor = (save) => NOTES.filter((n) => n.when(save)).map((n) => n.text);
