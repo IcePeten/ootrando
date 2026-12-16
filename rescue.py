@@ -2,10 +2,11 @@
 
     py rescue.py --settings settings.txt --seed 491041409 --give bombs --empty Rando_Prog_Bombs_3 --why "..."
 
---settings is the player's settings string, or a file holding it. --give is an item from starting.ITEMS. --empty is the
-item the player can't get to, as the randomizer names it; its spot is marked as taken, so it can't be had twice. The
+--settings is the player's settings string, or a file holding it. --give is an item from starting.ITEMS, or a small key as
+the randomizer names it, like Rando_SmallKey_ShadowTemple_2. --empty is the item the player can't get to, as the randomizer names it; its spot is marked as taken, so it can't be had twice. The
 values to write are saved in web/rescue/<random number>.json. After the next deploy_site.py the link works.
 --number <n> writes a link you already gave out again, under the same number.
+--old-ledges is for seeds made before the Magic Bean, scarecrow and Gerudo Valley rules fixed later that same day.
 --old-spots is for seeds made before the spots and rules fixed on December 16, 2026, which moved items in every seed.
 --old-crater is for seeds made before the Death Mountain Crater fix of the day before, and takes the old spots with it.
 Compare the verification code it prints with the one in the player's log.
@@ -43,7 +44,14 @@ def read_settings(text):
 
 def gift(key):
     """What a starting item puts in the save: its counts and its "you have this" flags, as the game itself writes them."""
+    import keys
     import starting
+    if keys.is_key(key):
+        small, area = keys.parse(key)
+        if not small:
+            raise SystemExit("only small keys can be given, not boss keys")
+        return {"text": keys.name(key), "ints": {}, "bools": [], "logic": [keys.token(key)],
+                "adds": {_h(f"DungeonInfo.{area}.SmallKeyNum"): 1}}
     item = starting.ITEMS[key]
     ammo = [f"{n} {AMMO[name]}" for name, n in item["pouch"].items() if name in AMMO]
     return {"text": " and ".join([item["label"], *ammo]),
@@ -101,6 +109,12 @@ def make(options, seed, gives, empties, why=""):
         raise SystemExit(f"not in this seed: {', '.join(sorted(missing))}")
     gifts = [gift(k) for k in gives]
     bools = [h for g in gifts for h in g["bools"]]
+    if not bools:
+        raise SystemExit("give at least one item that isn't a key, so the page can tell whether a save has been rescued")
+    adds = {}
+    for g in gifts:
+        for h, n in g.get("adds", {}).items():
+            adds[h] = adds.get(h, 0) + n
     emptied = []
     for l in spots:
         flags = [h for h in savefix_data._flags(l.data) if h in known]
@@ -110,11 +124,13 @@ def make(options, seed, gives, empties, why=""):
         emptied.append({"item": places.item_name(l.item), "spot": l.name})
     plan = {"seed": str(seed), "why": why, "gives": [g["text"] for g in gifts], "empties": emptied,
             "proof": proof_flags(result, known),
-            "have": [g["bools"][0] for g in gifts], "settings": {**options, "seed": str(seed)}, "code": code,
+            "have": [g["bools"][0] for g in gifts if g["bools"]], "settings": {**options, "seed": str(seed)}, "code": code,
             "ints": {str(h): n for g in gifts for h, n in g["ints"].items()}, "bools": list(dict.fromkeys(bools))}
+    if adds:
+        plan["adds"] = {str(h): n for h, n in adds.items()}
 
     start = result.settings.start_state() | {t for g in gifts for t in g["logic"]}
-    if result.settings.spots_before_fix:
+    if result.settings.spots_before_fix or result.settings.old_ledges:
         judge_by_today(result)
     for l in spots:
         l.item = None
@@ -143,10 +159,11 @@ def main():
     p.add_argument("--number")
     p.add_argument("--old-crater", action="store_true")
     p.add_argument("--old-spots", action="store_true")
+    p.add_argument("--old-ledges", action="store_true")
     a = p.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
     options = {**read_settings(a.settings), **({"old_crater": True} if a.old_crater else {}),
-               **({"old_spots": True} if a.old_spots else {})}
+               **({"old_spots": True} if a.old_spots else {}), **({"old_ledges": True} if a.old_ledges else {})}
     plan, finishable, code = make(options, a.seed, a.give, a.empty, a.why)
     print(f"seed {a.seed}, verification code: {', '.join(code)}")
     print("gives:", "; ".join(plan["gives"]))

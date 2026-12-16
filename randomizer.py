@@ -241,6 +241,7 @@ class Settings:
     logic: str = "relaxed"
     old_crater: bool = False  # only in rescue links, see logic.location_rule
     old_spots: bool = False  # only in rescue links: the spots and rules from before December 16, 2026
+    old_ledges: bool = False  # only in rescue links: the rules from before logic.LEDGE_AREAS and LEDGE_CHECKS
     mod_name: str = "OoT Randomizer"
     navi_controller: bool = False
     cosmetics: dict = field(default_factory=dict)
@@ -310,9 +311,9 @@ CODE_WORDS = ["Deku Stick", "Deku Nut", "Slingshot", "Boomerang", "Bomb", "Bombc
               "Din's Fire", "Farore's Wind", "Nayru's Love", "Fire Arrow", "Ice Arrow", "Light Arrow",
               "Heart Container", "Skulltula Token", "Magic Bean"]
 COSMETIC_SETTINGS = ("cosmetics", "mod_name", "navi_controller")
-NOT_IN_CODE = (*COSMETIC_SETTINGS, "old_crater", "old_spots")  # a rescued seed keeps the code it was made with
+NOT_IN_CODE = (*COSMETIC_SETTINGS, "old_crater", "old_spots", "old_ledges")  # a rescued seed keeps the code it was made with
 INTERNAL_SETTINGS = ("seed", "cosmetics", "mod_name", "lost_spots", "spot_flags", "navi_controller", "safe_breakables",
-                     "old_crater", "old_spots")
+                     "old_crater", "old_spots", "old_ledges")
 
 
 def verification_code(result):
@@ -479,7 +480,7 @@ def build_locations(settings):
         safe = settings.safe_breakables and d["kind"] in BREAK_KINDS
         if settings.big_anywhere:
             safe = safe and d["actor"].startswith(BREAKABLE_DROP_ONLY)
-        loc = Location(d, logic.location_rule(d, settings.logic, settings.old_crater, old), accepts, safe=safe)
+        loc = Location(d, logic.location_rule(d, settings.logic, settings.old_crater, old, settings.old_ledges), accepts, safe=safe)
         loc.lift_guard = not settings.big_anywhere
         loc.takes_standins = accepts == "floor_any" and not safe and _takes_standins(settings, d)
         if not enabled(settings, d):

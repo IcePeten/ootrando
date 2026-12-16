@@ -360,6 +360,28 @@ CHECKS.update(NEW_CHECKS)
 # castle's grounds are only there while you run from its collapse. Nothing is hidden in them.
 GONE_SPOTS = {f"KokiriForest:{spot}" for spot in "00238 76374 65646 16369".split()} | \
     {f"GanonCastle:{spot}" for spot in "38362 95685 72668 18652 34021 14230 15754".split()}
+# Corrected on December 16, 2026, after the spots above; Settings.old_ledges leaves them out. They stand on ledges that only
+# a Magic Bean or the scarecrow takes you to, down holes, or across the broken bridge in Gerudo Valley. The bean comes from
+# Zora's River, child Link plants it and adult Link rides it. Child Link can see the rocks on the Colossus ledge, but not
+# get there.
+LEDGE_AREAS = {f"{area}:{spot}": ways for area, ways, spots in (
+    ("KokiriForest", (None, "A_KF & C_ZR"), "06174 24835 75366 88043 69244 45514 02538 12709 08115"),
+    ("GoronCity", (None, "A_GC & Tunic_Goron"), "16662 52230"),
+    ("GerudoValley", ("C_GV & Storms", "A_GF & Storms"), "77403 70510 68351 45114 33762 62657 15422 69852"),
+    ("GerudoValley", ("C_GV", "A_GF"),
+     "80973 92596 00269 00001 57520 61540 09937 92194 86599 23141 48394 28789 41352 61370 91464 66308"),
+    ("DesertColossus", (None, "A_Colossus & Requiem & C_ZR"),
+     "42969 74839 43681 07938 28505 49070 10682 51857 78483 05208 30312 70117 89437 32812"),
+) for spot in spots.split()}
+LEDGE_CHECKS = {
+    "LostWood:89279": "A_LW & C_ZR",
+    "HyruleField:92415": "A_LH & Ocarina & Longshot",
+    "DeathMountainTrail:54487": "C_ZR & C_DMT & A_DMT & (BombBag | GoronBracelet)",
+    "ZoraFountain:40138": "A_ZF & Ocarina & Longshot",
+    "GerudoValley:87133": "(C_GV | A_GF) & Storms & LensUse",
+    "GerudoValley:55604": "A_GF & Storms",
+    "DesertColossus:34681": "A_Colossus & Requiem & C_ZR",
+}
 # What these events took before December 16, 2026, for rescue links to seeds made until then: see Settings.old_spots.
 OLD_EVENTS = {"TalonHome": "ZeldasLetter", "RichardLost": "true", "FrogsReady": "Ocarina"}
 # What these needed before December 15, 2026, for rescue links to seeds made until then: see location_rule.
@@ -576,13 +598,13 @@ def ages(loc):
     return child, adult
 
 
-def location_rule(loc, level="safe", old_crater=False, old_spots=False):
-    """What it takes to reach a spot. old_crater and old_spots are for seeds made before those rules were corrected: the
+def location_rule(loc, level="safe", old_crater=False, old_spots=False, old_ledges=False):
+    """What it takes to reach a spot. The old_ switches are for seeds made before those rules were corrected: the
     right rules move their items, so the mod wouldn't match the player's save anymore. A spot the game holds more than
     once, like a shop's shelf, is in reach as soon as one of its copies is."""
     if level == "none":
         return rule("true")
-    texts = [_dungeon_rule(d, level) if d["area"] in DUNGEONS else _overworld_rule(d, old_crater, old_spots)
+    texts = [_dungeon_rule(d, level) if d["area"] in DUNGEONS else _overworld_rule(d, old_crater, old_spots, old_ledges)
              for d in [loc, *loc.get("copies", [])]]
     return rule(texts[0] if len(texts) == 1 else _any(*dict.fromkeys(texts)))
 
@@ -603,9 +625,13 @@ def _dungeon_rule(loc, level):
     return _all(*parts)
 
 
-def _overworld_rule(loc, old_crater, old_spots=False):
+def _overworld_rule(loc, old_crater=False, old_spots=False, old_ledges=False):
     key = check_key(loc)
     area = AREAS.get(loc["area"]) if old_crater else SPOT_AREAS.get(key) or AREAS.get(loc["area"])
+    if not (old_crater or old_spots or old_ledges):
+        if key in LEDGE_CHECKS:
+            return LEDGE_CHECKS[key]
+        area = LEDGE_AREAS.get(key) or area
     if area is None:
         return "false"
     if key in CHECKS and not (old_spots and key in NEW_CHECKS):

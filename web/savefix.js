@@ -250,16 +250,22 @@
   function rescue(input, plan) {
     const bytes = new Uint8Array(input).slice();
     const save = parse(bytes);
-    const ints = Object.entries(plan.ints).map(([h, n]) => [Number(h), n]);
+    const numbers = (table) => Object.entries(table || {}).map(([h, n]) => [Number(h), n]);
+    const ints = numbers(plan.ints);
+    const adds = numbers(plan.adds);
     const match = plan.proof.filter((h) => save.bools.has(h)).length;
     const known = match >= plan.proof.length * 0.75 && plan.bools.every((h) => save.bools.has(h))
-      && ints.every(([h]) => save.ints.has(h));
+      && [...ints, ...adds].every(([h]) => save.ints.has(h));
     if (!known) return { status: "other-seed" };
     const changes = repair(save);
     if (plan.have.some((h) => save.boolValue(h))) return { status: "has-it", bytes, changes };
     for (const [h, n] of ints) {
       const at = save.ints.get(h);
       save.view.setInt32(at, Math.max(n, save.view.getInt32(at, true)), true);
+    }
+    for (const [h, n] of adds) {
+      const at = save.ints.get(h);
+      save.view.setInt32(at, save.view.getInt32(at, true) + n, true);
     }
     for (const h of plan.bools) save.view.setUint32(save.bools.get(h), 1, true);
     return { status: "fixed", bytes, changes };
