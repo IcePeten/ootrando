@@ -23,12 +23,15 @@ PROGRESSION = {
     "Shop_Armor_Zora": "ZoraTunic",
     "Item_Gauntlet_Goron": "GoronBracelet",
     "Item_Ocarina_Fairy": "FairyOcarina",
+    "Item_Ocarina_Time": "OcarinaOfTime",
     "Item_Token_Gerudo": "GerudoCard",
     "Item_WeirdEgg": "WeirdEgg",
+    "Item_AlarmCucco": "WeirdEgg",
     "Item_ZeldaLetter": "ZeldasLetter",
     "Item_Arrow_Light": "LightArrows",
     "Item_Arrow_Fire": "FireArrows",
-    "Item_FairyBless_MP": "Magic",
+    "Item_FairyBless_MP": "MagicMeter",
+    "Item_FairyBless_MPDouble": "MagicMeter",
     "Item_DinFire": "DinsFire",
     "Item_Scale_Silver": "SilverScale",
     "Item_Scale_Gold": "GoldScale",
@@ -38,9 +41,9 @@ PROGRESSION = {
 }
 
 EVENTS = {
-    "Ocarina": "FairyOcarina | StonesAtMoat",
+    "Ocarina": "FairyOcarina | OcarinaOfTime",
     "StonesAtMoat": "C_Field & DekuTreeBeaten & DodongosBeaten & JabuBeaten",
-    "adult": "C_Field & (OpenDoorOfTime | StonesAtMoat)",
+    "adult": "C_Field & (OpenDoorOfTime | (StonesAtMoat & Ocarina))",
     "Hookshot": "adult",
     "GateOpen": "ZeldasLetter | OpenKakarikoGate",
     "Dive": "SilverScale | GoldScale",
@@ -81,6 +84,7 @@ EVENTS = {
     "FireArrowsMagic": "adult & Bow & FireArrows & Magic",
     "ChildFire": "Sticks | DinsMagic",
     "AdultFire": "DinsMagic | FireArrowsMagic",
+    "Magic": "MagicMeter",
     "LensUse": "Lens & Magic",
     "GoronTunicNpc": "A_GC & (BombBag | Bow | GoronBracelet)",
     "ZoraTunicNpc": "A_ZF & Bottle",
@@ -246,6 +250,8 @@ DUNGEON_CHECKS = {
     "SpiritTemple:00600": "SpiritAdult",
     "SpiritTemple:95114": "SpiritAdult & Time",
     "SpiritTemple:14969": "SpiritAdult & MirrorShield",
+    "BottomOfTheWell:28345": "Lullaby",
+    "BottomOfTheWell:97760": "Lullaby",
     "GerudoTrainingGround:25188": "true",
     "InsideGanonCastle:76550": "GanonTower",
 }
@@ -313,6 +319,7 @@ CHECKS = {
     "GerudoValley:87133": "(C_GV | A_GV) & Storms & LensUse",
     "GerudoValley:55604": "A_GV & Storms",
     "GerudoValley:63865": "C_GV & Storms",
+    "GerudoValley:90922": "C_GV | (A_GV & Longshot)",
     "GerudoValley:11229": "A_GF & Hammer",
     "GerudoValley:61465": "A_GF",
     "GerudoValley:53934": "A_GF",
@@ -332,7 +339,6 @@ SHOP_RULES = {
 }
 
 OBJECT_RULES = {
-    "Obj_LiftRock_A_01": ("GoronBracelet", "true"),
     "Obj_BrokenRock_A_01": ("BombBag", "BombBag | Hammer"),
     "Obj_BrokenRock_A_02": ("false", "Hammer"),
     "Obj_Kokiri_Beehive_A_01": ("Slingshot | Boomerang | BombBag", "true"),
@@ -398,9 +404,9 @@ SAFE_DUNGEON_ITEMS = {
 EXCLUDED_EVENTS = ("MiniGame_",)
 EXCLUDED_AREAS = {"DreamWorld"}
 EXCLUDED_ITEMS = {"Item_Dungeon_SmallKey", "Item_Dungeon_BossKey", "Obj_MiniGame_SmallKey",
-                  "Item_ScrubBusinessSeed", "Obj_Heart_Container"}
-EXCLUDED_ACTORS = ("Obj_HrlCity_Shop_TBox", "Obj_Dungeon_SmallKey", "Shop_Mask_", "Obj_GerudoValley_Heart_Piece",
-                   "Item_OrnamentalBottle_Milk")
+                  "Item_ScrubBusinessSeed"}
+EXCLUDED_ACTORS = ("Obj_HrlCity_Shop_TBox", "Obj_Dungeon_SmallKey", "Shop_Mask_", "Item_OrnamentalBottle_Milk")
+TREASURE_PRIZE = "16881481538337649070"
 
 _DATA = json.loads((Path(__file__).resolve().parent / "data" / "logic_data.json").read_text())
 GROTTO_MEMBERS = _DATA["grotto_members"]
@@ -494,6 +500,14 @@ def configure(overrides=None, bridge="vanilla", trials=6, small_keys=None, boss_
     _EVENT_RULES = {name: Rule(text) for name, text in events.items()}
 
 
+def extend_events(extra):
+    for name, text in extra.items():
+        if name in EVENTS:
+            text = _any(EVENTS[name], text)
+        EVENTS[name] = text
+        _EVENT_RULES[name] = Rule(text)
+
+
 def rule(text):
     if text not in _CACHE:
         _CACHE[text] = Rule(text)
@@ -536,7 +550,9 @@ def location_rule(loc, level="safe"):
 
 def _dungeon_rule(loc, level):
     area = loc["area"]
-    _, entry, _ = DUNGEONS[area]
+    beaten, entry, _ = DUNGEONS[area]
+    if loc.get("actor") == "Obj_Heart_Container":
+        return beaten
     parts = [entry, ROOM_RULES.get((area, loc["room"])), DUNGEON_CHECKS.get(check_key(loc))]
     if loc["kind"] == "skulltula" and check_key(loc) not in DUNGEON_CHECKS:
         parts.append("Boomerang" if area in CHILD_DUNGEONS else "true")
@@ -581,6 +597,8 @@ def _overworld_rule(loc):
 
 
 def is_shuffled(loc, keys=False):
+    if loc["hash"] == TREASURE_PRIZE:
+        return True
     if loc["area"] in EXCLUDED_AREAS or (loc["item"] in EXCLUDED_ITEMS and not keys):
         return False
     if loc["actor"].startswith(EXCLUDED_ACTORS):

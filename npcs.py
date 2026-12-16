@@ -62,6 +62,13 @@ NPC_GIFTS = [
         "rule": "DekuTreeBeaten", "accepts": "pouch",
     },
     {
+        "id": "MoatOcarina", "name": "Ocarina of Time (Castle Moat)", "area": "HyruleField",
+        "item": "Item_Ocarina_Time", "flow": "Dm_MelodyGet_Time",
+        "events": {"Event70": ["Actor"], "Event229": ["ActorName"]},
+        "rule": "StonesAtMoat", "accepts": "pouch", "setting": "shuffle_ocarinas",
+        "marker_when": "DoorOfTime_IsAfter_Step03_Exp",
+    },
+    {
         "id": "GerudoCard", "name": "Gerudo Membership Card", "area": "GerudoFortress",
         "item": "Item_Token_Gerudo", "flow": "Dm_Gerudo_0025", "events": {"Event294": ["ActorName"]},
         "rule": "A_GF", "accepts": "chest", "setting": "shuffle_gerudo_card",
@@ -109,18 +116,18 @@ NPC_GIFTS = [
     {
         "id": "BowlingBombBag", "name": "Bombchu Bowling (Bomb Bag)", "area": "Market", "item": "Item_BombBag_Large",
         "flow": "MiniGame_BombchuBowling", "events": {"Event304": ["ReveiveItem"], "Event306": ["ReveiveItem"]},
-        "rule": "C_Market & BombBag", "accepts": "chest", "setting": "shuffle_minigames",
+        "rule": "C_Market & BombBag & DodongosBeaten", "accepts": "chest", "setting": "shuffle_minigames",
     },
     {
         "id": "BowlingHeart", "name": "Bombchu Bowling (Piece of Heart)", "area": "Market",
         "item": "Obj_Heart_Piece", "flow": "MiniGame_BombchuBowling", "events": {"Event143": ["ReveiveItem"]},
-        "rule": "C_Market & BombBag", "accepts": "chest", "setting": "shuffle_minigames",
+        "rule": "C_Market & BombBag & DodongosBeaten", "accepts": "chest", "setting": "shuffle_minigames",
     },
     {
         "id": "BowlingBombchus", "name": "Bombchu Bowling (Bombchus)", "area": "Market",
         "item": "Item_BombchuBundle_Medium", "flow": "MiniGame_BombchuBowling",
         "events": {"Event309": ["ReveiveItem"]},
-        "rule": "C_Market & BombBag", "accepts": "chest", "setting": "shuffle_minigames",
+        "rule": "C_Market & BombBag & DodongosBeaten", "accepts": "chest", "setting": "shuffle_minigames",
     },
     {
         "id": "CuccoLady", "name": "Cucco Lady (Return the Cuccos)", "area": "KakarikoVillage",
@@ -136,6 +143,26 @@ NPC_GIFTS = [
         "id": "DogLady", "name": "Dog Lady (Find Richard)", "area": "Market", "item": "Obj_Heart_Piece",
         "flow": "SubEvent_FindRichard", "events": {"Event16": ["ReveiveItem"]},
         "rule": "C_Market", "accepts": "chest", "setting": "shuffle_sidequests",
+    },
+    {
+        "id": "KokiriRocks", "name": "Kokiri Yard (Throw the Rocks)", "area": "KokiriForest", "item": "Obj_Rupee_Blue",
+        "flow": "Npc_Kokiri_008_Child", "events": {"Event224": ["ActorName"]},
+        "rule": "true", "accepts": "chest", "setting": "shuffle_sidequests",
+    },
+    {
+        "id": "KokiriGrass", "name": "Saria's Yard (Cut the Grass)", "area": "KokiriForest", "item": "Obj_Rupee_Blue",
+        "flow": "Npc_Kokiri_005_Child", "events": {"Event92": ["ActorName"]},
+        "rule": "KokiriSword", "accepts": "chest", "setting": "shuffle_sidequests",
+    },
+    {
+        "id": "RoofMan", "name": "Man on the Roof", "area": "KakarikoVillage", "item": "Obj_Heart_Piece",
+        "flow": "Npc_Hylia_001_Adult", "events": {"Event4": ["ActorName"]},
+        "rule": "A_Kak & Hookshot", "accepts": "chest", "setting": "shuffle_sidequests",
+    },
+    {
+        "id": "LabDive", "name": "Lakeside Laboratory Dive", "area": "LakeHylia", "item": "Obj_Heart_Piece",
+        "flow": "Npc_Hylia_045_Child", "events": {"Event113": ["ReveiveItem"]},
+        "rule": "C_Field & GoldScale", "accepts": "chest", "setting": "shuffle_sidequests",
     },
     {
         "id": "PoeCollector", "name": "Poe Collector (Big Poes)", "area": "Market", "item": "Item_Bottle",
@@ -229,3 +256,21 @@ NPC_GIFTS = [
         "rule": "false", "accepts": "chest", "setting": "shuffle_trade_rewards",
     },
 ]
+
+EXPERT_GIFTS = [
+    {
+        "id": "MarketGalleryExpert", "name": "Castle Town Shooting Gallery (Expert)", "area": "Market",
+        "item": None, "flow": "MiniGame_HitTarget", "events": {"Rando_Expert_HrlCity_Give": ["ReveiveItem"]},
+        "rule": "C_Market", "accepts": "chest", "setting": "shuffle_minigames",
+        "expert": {"talk": "Event448", "payout": "Event447", "template": "Event8", "after": "Event602",
+                   "flag": "Rando_Expert_HrlCity_Got"},
+    },
+    {
+        "id": "KakarikoGalleryExpert", "name": "Kakariko Shooting Gallery (Expert)", "area": "KakarikoVillage",
+        "item": None, "flow": "MiniGame_HitTarget", "events": {"Rando_Expert_Kakariko_Give": ["ReveiveItem"]},
+        "rule": "A_Kak & Bow", "accepts": "chest", "setting": "shuffle_minigames",
+        "expert": {"talk": "Event452", "payout": "Event451", "template": "Event382", "after": "Event603",
+                   "flag": "Rando_Expert_Kakariko_Got"},
+    },
+]
+EXPERT_PRIZES = [("Obj_Heart_Piece", 3), ("TBox_Rupee_Gold", 2), ("TBox_Rupee_Purple", 1)]

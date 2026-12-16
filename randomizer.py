@@ -1,20 +1,27 @@
 import argparse
+import base64
 import collections
 import copy
+import hashlib
 import io
 import json
 import math
 import random
 import re
+import sys
 import types
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 
 import evfl
+from evfl.container import Container
+from evfl.event import ActionEvent, Event, SwitchEvent
+from evfl.util import make_index, make_rindex
 import hints
 import mmh3
 
 import byml
 import cosmetics
+import gametext
 import models
 import keys
 import logic
@@ -22,38 +29,71 @@ import logo
 import maps
 import pickups
 import sarc
+import scrubs
 import places
+import progressive
+import rupoor
+import skips
 import songs
+import standins
 import starting
+import unstuck
 from msbt import Msbt
 from game import ROOT, Game
 from mod import ModBuilder
-from npcs import NPC_GIFTS
+from npcs import EXPERT_GIFTS, EXPERT_PRIZES, NPC_GIFTS
 
 FAILURES = collections.Counter()
 FLAGGED = set(json.loads((ROOT / "data" / "isget.json").read_text()))
-NO_PICKUP = ("Item_Wallet_", "Item_StickBag_", "Item_NutBag_", "Item_BulletBag_", "Item_Quiver_")
+UNDERWATER = set(json.loads((ROOT / "data" / "underwater.json").read_text()))
+GATED = set(json.loads((ROOT / "data" / "gated.json").read_text()))
+NO_PICKUP = standins.GIVEN
 REPEATABLE = ("Item_Bottle", "Item_Bomb", "Item_Deku", "Item_Arrow_Normal", "Item_Dungeon_", "Item_Token_")
 TRACKED = {i for i in FLAGGED if i.startswith("Item_") and not i.startswith(REPEATABLE)} | \
           {i for i in FLAGGED if i.startswith("Item_BombBag_")}
 ADULT_SHOP_ITEMS = ("Shop_Armor_",)
 FLOOR_JUNK = [("Obj_Rupee_Green", 30), ("Obj_Rupee_Blue", 25), ("Obj_Rupee_Red", 14), ("Obj_Rupee_Purple", 6),
               ("Obj_Rupee_Gold", 2), ("Obj_Heart", 12), ("Obj_MagicJar_Small", 6), ("Obj_ArrowBundle_Small", 5)]
+RUPOOR_WEIGHT = 4
 CHEST_JUNK = ["TBox_Rupee_Green", "TBox_Rupee_Blue", "TBox_Rupee_Red", "TBox_Rupee_Purple"]
+WORLD_AMMO = ("Item_BombBundle_", "Item_BombchuBundle_", "TBox_ArrowBundle_", "Obj_ArrowBundle_")
 JUNK_SMALL = {name for name, _ in FLOOR_JUNK}
 POUCH_JUNK = ["Obj_Rupee_Blue", "Obj_Rupee_Red", "Obj_Rupee_Purple"]
 TRAPS = ["Enemy_Keese_Ice", "Enemy_Keese_Fire", "Enemy_Keese", "Enemy_ReDead", "Enemy_LikeLike", "Enemy_Bubble_Blue",
          "Enemy_Bubble_Red", "Enemy_Freezard", "Enemy_Biri", "Enemy_Wallmaster", "Enemy_Tektite_Red", pickups.RUPOOR]
 FLOOR_KINDS = ("rupee", "floor", "heart")
-TRAP_RATES = {"off": 0.0, "some": 0.06, "lots": 0.18}
-FAKE_RATE = 0.5
+TRAP_RATES = {"off": 0.0, "5": 0.05, "10": 0.10, "20": 0.20, "30": 0.30, "40": 0.40, "50": 0.50,
+              "some": 0.06, "lots": 0.18}
+FAKE_RATE = 1.0
 GOLD_POT = "Obj_Pot_A_02"
+POUCH_TABLE = "UI/Pouch/PouchTable/PouchTable.game__ui__PouchTable.bgyml"
+LETTER = "Item_ZeldaLetter"
+LETTER_SLOT = "Pa_ItemIcon_22"
 MAP_PARAM = "Banc/BancBasedResource/MapParam.byml.zs"
 MAP_CHECK_ICON = 23
+TREASURE_SHOP_ICON = "Market_MiniGame_ChoiceTreasure_FirstTalk"
+HOLE_ENTRY = "HidingHole_Entry_01"
+ENTRY_DROP = 8.0
+ENTRY_RANGE = 200.0
+EDGE_SEARCH = 128
+_MASKS = None
 LOCATION_MSBT = "LocationMsg/Location.msbt"
 BOOL_EXP_PUSH = 0
+BOOL_EXP_AND = 3
 BOOL_EXP_OR = 4
 BOOL_EXP_NOT = 5
+BOOL_EXP_PUSH_EXP = 10
+BOOL_EXP_PUSH_ENUM = 12
+BOOL_EXP_ENUM_AFTER = 2
+WATER_CHALLENGE = "Get_StoneOfWater"
+WATER_STEP_FLOWS = ["Get_StoneOfWater", "Dm_SY_BancChangeArrive"]
+SHOP_NEEDS = {"Shop_Bombchu": "Bombs", "Shop_BombBundle": "Bombs"}
+SHOP_BOMBS_FLAG = "Rando_ShopBombs_HaveBag_Exp"
+NPC_ACTORS = {"Darunia": ("Npc_Goron_Darunia_Child", "GoronCity"),
+              "SariaOcarina": ("Npc_Kokiri_Saria_Child_OcarinaHolder", "KokiriForest"),
+              "MoatOcarina": ("Obj_Ocarina_Time_A_01", "HyruleField"),
+              "MalonEgg": ("Npc_Hylia_Malon_Child", "HyruleCastle"),
+              "ZeldaLetter": ("Npc_Hylia_Zelda_Child", "HyruleCastle")}
 MAP_SPOT_RADIUS = 5.0
 MAP_SPOT_HEIGHT = 4.0
 GAMEDATA = "GameData/GameDataList.Product.110.byml.zs"
@@ -68,6 +108,16 @@ KEY_DUNGEONS = ["ForestTemple", "FireTemple", "WaterTemple", "ShadowTemple", "Sp
 BOSS_DUNGEONS = ["ForestTemple", "FireTemple", "WaterTemple", "ShadowTemple", "SpiritTemple"]
 KEYSY_COUNT = 30
 CHEST_SIZES = {"small": "Obj_TBox_A_01", "big": "Obj_TBox_A_02"}
+HEART_CONTAINER = "Obj_Heart_Container"
+HEART_ITEMS = ("Obj_Heart_Piece", HEART_CONTAINER)
+FLOOR_ACTORS = {"Obj_Heart_Piece": "Obj_Heart_Piece", "Obj_GerudoValley_Heart_Piece": "Obj_Heart_Piece",
+                HEART_CONTAINER: HEART_CONTAINER}
+BOSS_OUT = {"InsideTheDekuTree": "Deku", "DodongoCavern": "DodongoCave", "InsideJabuJabuBelly": "InsideJabu_Jabu",
+            "ForestTemple": "ForestTemple", "FireTemple": "FireTemple", "WaterTemple": "WaterTemple",
+            "ShadowTemple": "ShadowTemple", "SpiritTemple": "SpiritTemple"}
+WEIRD_EGG = "Item_WeirdEgg"
+WAKE_UP_CUCCO = "Item_AlarmCucco"
+EGG_FLOW = "Event/EventFlow/Goto_HyruleCastle.bfevfl.zs"
 CARPENTERS = ["013", "014", "015", "016"]
 MASKS = ["Keaton", "Skull", "Spooky", "Bunny", "Truth", "Goron", "Zora", "Gerudo"]
 TRIALS = ["Forest", "Fire", "Water", "Shadow", "Spirit", "Light"]
@@ -83,6 +133,17 @@ PLAIN_POTS = {"Obj_Pot_A_02": "Obj_Pot_A_01", "Obj_Pot_A_02_Respawn": "Obj_Pot_A
 GOLD_TINT = (3.0, 2.3, 0.4)
 DUNGEON_ITEMS = {"Item_Dungeon_Map", "Item_Dungeon_Compass"}
 TEXT_ARCHIVES = ["Mals/USen.Product.110.sarc.zs", "Mals/EUen.Product.110.sarc.zs"]
+TEXT_ARCHIVE = re.compile(r"Mals/([A-Z]{2}[a-z]{2})\.Product\.(\d+)\.sarc\.zs")
+
+
+def text_archives(game):
+    newest = {}
+    for path in game.files:
+        m = TEXT_ARCHIVE.fullmatch(path)
+        if m and int(m.group(2)) >= newest.get(m.group(1), (0, ""))[0]:
+            newest[m.group(1)] = (int(m.group(2)), path)
+    english = [p for p in TEXT_ARCHIVES if p in game.files]
+    return english + sorted(p for _, p in newest.values() if p not in english)
 TEXT_EDITS = {
     "LayoutMsg/Title_00.msbt": {
         "0000": "New Randomizer Game",
@@ -103,7 +164,7 @@ NAMES = {
     "MirrorShield": "Mirror Shield", "GoronTunic": "Goron Tunic", "ZoraTunic": "Zora Tunic",
     "GoronBracelet": "Goron's Bracelet", "FairyOcarina": "Fairy Ocarina", "GerudoCard": "Gerudo Membership Card",
     "DinsFire": "Din's Fire", "FireArrows": "Fire Arrows", "SilverScale": "Silver Scale", "GoldScale": "Golden Scale",
-    "BottleItem": "Bottle", "Magic": "Magic Meter", "LightArrows": "Light Arrows",
+    "BottleItem": "Bottle", "MagicMeter": "Magic Meter", "LightArrows": "Light Arrows",
 }
 
 @dataclass
@@ -123,7 +184,11 @@ class Settings:
     shuffle_grass: bool = True
     shuffle_rocks: bool = True
     color_breakables: bool = True
+    safe_breakables: bool = True
     small_anything: bool = True
+    big_anywhere: bool = False
+    lost_spots: list = field(default_factory=list)
+    spot_flags: bool = True
     map_markers: bool = True
     open_forest: str = "open"
     skip_intro: bool = True
@@ -133,6 +198,9 @@ class Settings:
     starting_items: list = field(default_factory=list)
     skip_zelda: bool = False
     skip_area_intros: bool = True
+    skip_owls: bool = True
+    skip_saria_gift: bool = True
+    skip_tutorials: bool = True
     door_of_time: str = "closed"
     kakariko_gate: str = "closed"
     zora_fountain: str = "closed"
@@ -154,11 +222,20 @@ class Settings:
     shuffle_story_gifts: bool = False
     shuffle_trade_rewards: bool = False
     item_pool: str = "balanced"
+    progressive_items: bool = True
     mask_quest: bool = False
     shuffle_songs: bool = False
-    traps: str = "some"
+    traps: str = "5"
+    rupoors: bool = True
+    ammo_needs_holder: bool = True
+    skulltulas_anytime: bool = True
+    open_fairy_fountains: bool = True
+    songs_anywhere: bool = True
+    merge_age_twins: bool = True
+    shop_bombs_with_bag: bool = True
     logic: str = "relaxed"
     mod_name: str = "OoT Randomizer"
+    navi_controller: bool = False
     cosmetics: dict = field(default_factory=dict)
 
     def start_state(self):
@@ -181,14 +258,23 @@ class Location:
     accepts: str
     fixed: bool = False
     item: str = None
+    safe: bool = False
+    lift_guard: bool = False
+    takes_standins: bool = False
 
     @property
     def floor_item(self):
-        return self.data["kind"] in FLOOR_KINDS and self.item is not None and self.item.startswith("Item_")
+        return self.data["kind"] in FLOOR_KINDS and self.item is not None and \
+            (pickups.is_pickup(self.item) or standins.is_standin(self.item))
 
     @property
     def name(self):
         return places.describe(self.data, PLACES(), self.floor_item)
+
+    @property
+    def parts(self):
+        """The location's area, room and English detail phrases, for wording it in another language."""
+        return places.describe_parts(self.data, PLACES(), self.floor_item)
 
 
 @dataclass
@@ -199,10 +285,51 @@ class Result:
     cosmetics: dict = field(default_factory=dict)
     hints: list = field(default_factory=list)
     songs: dict = field(default_factory=dict)
+    required: list = None
+
+
+CODE_WORDS = ["Deku Stick", "Deku Nut", "Slingshot", "Boomerang", "Bomb", "Bombchu", "Bow", "Hookshot", "Longshot",
+              "Megaton Hammer", "Lens of Truth", "Bottle", "Fairy", "Ocarina", "Kokiri Sword", "Master Sword",
+              "Deku Shield", "Hylian Shield", "Mirror Shield", "Goron Tunic", "Zora Tunic", "Iron Boots", "Hover Boots",
+              "Din's Fire", "Farore's Wind", "Nayru's Love", "Fire Arrow", "Ice Arrow", "Light Arrow",
+              "Heart Container", "Skulltula Token", "Magic Bean"]
+COSMETIC_SETTINGS = ("cosmetics", "mod_name", "navi_controller")
+INTERNAL_SETTINGS = ("seed", "cosmetics", "mod_name", "lost_spots", "spot_flags", "navi_controller", "safe_breakables")
+
+
+def verification_code(result):
+    """Five item names that only match when two seeds put every item in the same place under the same rules.
+
+    Cosmetics are left out, so friends with different tunic colors still see the same code."""
+    rules = {k: v for k, v in asdict(result.settings).items() if k not in COSMETIC_SETTINGS}
+    placed = sorted((str(l.data.get("hash") or l.data.get("npc", {}).get("id")), str(l.item)) for l in result.locations)
+    digest = hashlib.sha256(json.dumps([rules, placed], sort_keys=True, default=str).encode()).digest()
+    n = int.from_bytes(digest[:8], "big")
+    return [CODE_WORDS[(n >> (5 * i)) & 31] for i in range(5)]
+
+
+def changed_settings(settings):
+    default = asdict(Settings())
+    return {k: v for k, v in asdict(settings).items() if k not in INTERNAL_SETTINGS and v != default.get(k)}
+
+
+ZONES = {"HyruleField": ("LakeHylia", "LonLonRanch")}
+
+
+def _zone(d):
+    pos = d.get("pos")
+    if pos:
+        for zone in ZONES.get(d["area"], ()):
+            if any(_near_drawn(m, pos[0], pos[2]) for k, m in _map_masks().items() if k.rsplit("_", 1)[0] == zone):
+                return zone
+    return d["area"]
 
 
 def load_locations():
-    return json.loads((ROOT / "data" / "locations.json").read_text())
+    locations = json.loads((ROOT / "data" / "locations.json").read_text())
+    for d in locations:
+        d["zone"] = _zone(d)
+    return locations
 
 
 _places = None
@@ -218,6 +345,8 @@ def PLACES():
 
 def enabled(settings, d):
     kind = d["kind"]
+    if d["hash"] == logic.TREASURE_PRIZE:
+        return settings.shuffle_minigames
     if kind == "chest":
         if not settings.shuffle_chests:
             return False
@@ -248,6 +377,34 @@ TOKEN_MODES = ("off", "dungeons", "overworld", "all")
 ACCEPTS = {"chest": "chest", "floor": "floor", "rupee": "floor", "breakable": "floor", "shop": "shop",
            "skulltula": "floor", "scrub": "scrub", "heart": "floor", "rock": "floor"}
 BREAK_KINDS = ("breakable", "rock")
+OPEN_FOUNTAIN_RULES = {
+    "GreatFairyDin": "C_HC & Lullaby",
+    "GreatFairyFarore": "(C_ZF | A_ZF) & Lullaby",
+    "GreatFairyNayru": "(C_Colossus | A_Colossus) & Lullaby",
+    "GreatFairyMagic": "(C_DMTSummit | A_DMTSummit) & Lullaby",
+    "GreatFairyDoubleMagic": "(C_DMCLower | A_DMCLower) & Lullaby",
+    "GreatFairyDoubleDefense": "adult & Lullaby",
+}
+FOUNTAIN_BLOCKERS = {
+    "DeathMountainCrater": [12575210264974120106],
+    "DeathMountainTrail": [9992988226173974680],
+    "DesertColossus": [8191645511991490894],
+    "GanonCastle": [13713923972504494620],
+    "HyruleCastle": [11346065304694434564],
+    "ZoraFountain": [15706960959866666216],
+}
+NIGHT_SKULLTULA = "Enemy_Skulltula_Gold_Nocturnal"
+GATE_SHUTTER = "Obj_Kakariko_SwitchShutter_A_01"
+GATE_OPEN_FLAG = "Npc_Hylia_Soldier_003_GateOpen"
+GATE_STEM = "KakarikoVillage_Child_Static"
+SARIA_HOLDER = "Npc_Kokiri_Saria_Child_OcarinaHolder"
+SARIA_BRIDGE = "KokiriForest_ArriveLostWood"
+MIDO_MOURNS = "KokiriForest_Get_StoneOfForest_Completed_Event"
+ROCK_YARD = {"13321954940214063371", "16857565298886773615", "13002777795600434992", "17186151219195818834",
+             "6429280567576879719", "4182932136190668163", "7243630621233515413", "8795160036094865435",
+             "12045642716728132811", "13219695470225186387", "4164292104786619976", "16780156705177292663",
+             "2661037609348760452"}
+BREAKABLE_DROP_ONLY = ("Obj_Kokiri_Beehive_",)
 SCRUB_FALLBACK = "Item_StickBag_Medium"
 
 
@@ -258,23 +415,34 @@ def key_spots(settings):
 def build_locations(settings):
     out = []
     key_hashes = {d["hash"] for d in key_spots(settings)}
-    for d in load_locations():
-        if not logic.is_shuffled(d, d["hash"] in key_hashes):
-            continue
-        if d["kind"] == "floor" and d["actor"] != "Obj_Heart_Piece":
-            continue
+    blockers = {str(h) for hashes in FOUNTAIN_BLOCKERS.values() for h in hashes} \
+        if settings.open_fairy_fountains else set()
+    kept = [d for d in load_locations() if logic.is_shuffled(d, d["hash"] in key_hashes)
+            and str(d["hash"]) not in blockers and str(d["hash"]) not in ROCK_YARD]
+    for d in _merge_age_twins(kept) if settings.merge_age_twins else kept:
+        if d["kind"] == "floor":
+            if d["actor"] not in FLOOR_ACTORS:
+                continue
+            d = {**d, "item": FLOOR_ACTORS[d["actor"]]}
         accepts = ACCEPTS[d["kind"]]
-        if accepts == "floor" and settings.small_anything and d["kind"] in FLOOR_KINDS + BREAK_KINDS:
+        anything = FLOOR_KINDS + BREAK_KINDS + (("skulltula",) if settings.big_anywhere else ())
+        if accepts == "floor" and settings.small_anything and d["kind"] in anything:
             accepts = "floor_any"
-        loc = Location(d, logic.location_rule(d, settings.logic), accepts)
+        safe = settings.safe_breakables and d["kind"] in BREAK_KINDS
+        if settings.big_anywhere:
+            safe = safe and d["actor"].startswith(BREAKABLE_DROP_ONLY)
+        loc = Location(d, logic.location_rule(d, settings.logic), accepts, safe=safe)
+        loc.lift_guard = not settings.big_anywhere
+        loc.takes_standins = accepts == "floor_any" and not safe and _takes_standins(settings, d)
         if not enabled(settings, d):
             if d["item"] not in logic.PROGRESSION:
                 continue
             loc.fixed, loc.item = True, d["item"]
         out.append(loc)
-    for npc in NPC_GIFTS:
+    for npc in NPC_GIFTS + (songs.gift_npcs() if settings.songs_anywhere else []):
         d = {"kind": "npc", "area": npc["area"], "item": npc["item"], "npc": npc, "variants": [], "room": None}
-        loc = Location(d, logic.rule("true" if settings.logic == "none" else npc["rule"]), npc["accepts"])
+        rule = OPEN_FOUNTAIN_RULES.get(npc["id"], npc["rule"]) if settings.open_fairy_fountains else npc["rule"]
+        loc = Location(d, logic.rule("true" if settings.logic == "none" else rule), npc["accepts"])
         optional = npc.get("setting")
         locked = npc["id"] == "GerudoCard" and settings.gerudo_fortress == "open"
         if not settings.shuffle_npcs or (optional and not getattr(settings, optional)) or locked:
@@ -283,9 +451,94 @@ def build_locations(settings):
     return out
 
 
+def expert_prizes(settings):
+    if not settings.shuffle_npcs:
+        return []
+    names, weights = zip(*EXPERT_PRIZES)
+    out = []
+    for npc in EXPERT_GIFTS:
+        if not getattr(settings, npc["setting"]):
+            continue
+        d = {"kind": "npc", "area": npc["area"], "item": npc["item"], "npc": npc, "variants": [], "room": None}
+        rule = logic.rule("true" if settings.logic == "none" else npc["rule"])
+        item = random.Random(f"expert-{settings.seed}-{npc['id']}").choices(names, weights)[0]
+        out.append(Location(d, rule, npc["accepts"], item=item))
+    return out
+
+
+def _age_of(d):
+    ages = {v.split("_")[0] for v in d["variants"]}
+    return next(iter(ages)) if len(ages) == 1 and ages <= {"Child", "Adult"} else None
+
+
+def _merge_age_twins(dicts):
+    out, twins = [], {}
+    for d in dicts:
+        age = _age_of(d) if d["kind"] in BREAK_KINDS and d["hash"] not in UNDERWATER | GATED else None
+        key = (d["area"], d["kind"], d["actor"], d["item"], tuple(d["pos"]))
+        other = twins.get(key)
+        if age and other and _age_of(other) not in (None, age) and "hashes" not in other:
+            other["hashes"] = [other["hash"], d["hash"]]
+            other["variants"] = sorted(set(other["variants"]) | set(d["variants"]))
+            continue
+        if age:
+            d = dict(d)
+            twins.setdefault(key, d)
+        out.append(d)
+    return out
+
+
+def _takes_standins(settings, d):
+    part = "skull" if d["kind"] == "skulltula" else "pots" if d["kind"] in BREAK_KINDS else "floor"
+    return settings.big_anywhere and _spots(settings, part) and d.get("hash") not in UNDERWATER | GATED \
+        and not (d.get("actor") == HEART_CONTAINER and d["area"] in BOSS_OUT)
+
+
+def holds_progressive(loc):
+    if loc.data["kind"] == "npc":
+        return progressive.can_hold_npc(loc.data["npc"])
+    if loc.data["kind"] != "chest" or loc.accepts != "chest":
+        return False
+    event = loc.data.get("event")
+    return loc.data.get("actor", "").removesuffix("_NoBake") in keys.CHESTS and \
+        (not event or bool(ITEM_GET_EVENT.search(event)))
+
+
+def make_progressive(locations, pool, skip=()):
+    stuck = {progressive.CHAIN_OF[l.item] for l in locations
+             if l.fixed and l.item in progressive.CHAIN_OF and not holds_progressive(l)} | set(skip)
+    chains = {item: chain for item, chain in progressive.CHAIN_OF.items() if chain not in stuck}
+    numberer = progressive.Numberer()
+    for loc in locations:
+        if loc.fixed and loc.item in chains:
+            loc.item = numberer.take(chains[loc.item])
+    pool = [numberer.take(chains[i]) if i in chains else i for i in pool]
+    for chain, total in numberer.counts.items():
+        for n in range(1, total + 1):
+            name = progressive.item(chain, n)
+            logic.PROGRESSION[name] = progressive.token(name)
+    logic.extend_events(progressive.logic_events(numberer.counts))
+    return pool
+
+
+def recoverable(item):
+    if item in (*HEART_ITEMS, TOKEN) or standins.is_standin(item):
+        return False
+    return not pickups.is_pickup(item) or item in TRACKED
+
+
 def compatible(loc, item):
+    if item == loc.data.get("item") and not loc.takes_standins:
+        return True
+    if loc.safe and not recoverable(item):
+        return False
+    if loc.accepts in ("floor", "floor_any") and loc.data.get("hash") in UNDERWATER:
+        return item.startswith("Obj_") and item not in HEART_ITEMS
+    if progressive.is_prog(item):
+        return holds_progressive(loc) or loc.takes_standins
     if keys.is_key(item):
-        return keys.fits(loc, item, lambda event: not event or bool(ITEM_GET_EVENT.search(event)))
+        return loc.takes_standins or \
+            keys.fits(loc, item, lambda event: not event or bool(ITEM_GET_EVENT.search(event)))
     if loc.accepts == "shop":
         if item.startswith(ADULT_SHOP_ITEMS) and not any("Adult" in v for v in loc.data["variants"]):
             return False
@@ -297,23 +550,26 @@ def compatible(loc, item):
     if item == TOKEN and loc.data["kind"] == "npc":
         return False
     if loc.accepts == "scrub":
-        return item.startswith("Item_") and not item.startswith("Item_Dungeon_") or item == "Obj_Heart_Piece"
+        return item.startswith("Item_") and not item.startswith("Item_Dungeon_") or item in HEART_ITEMS
     if loc.accepts == "pouch":
         return (item.startswith("Item_") and not item.startswith("Item_Dungeon_")) or item in POUCH_JUNK \
-            or item == "Obj_Heart_Piece"
+            or item in HEART_ITEMS
     if loc.accepts == "floor":
-        if loc.data.get("actor") == pickups.LIFT_ROCK and item == pickups.HEART_PIECE:
+        if loc.data.get("actor") == pickups.LIFT_ROCK and item in HEART_ITEMS:
             return False
         return item.startswith("Obj_")
     if loc.accepts == "floor_any":
         if item.startswith(NO_PICKUP):
+            return loc.takes_standins
+        if item.startswith("Item_") and "Bundle_" in item:
             return False
-        if loc.data.get("actor") == pickups.LIFT_ROCK and pickups.is_pickup(item) and item not in TRACKED:
+        if loc.lift_guard and loc.data.get("actor") == pickups.LIFT_ROCK and pickups.is_pickup(item) \
+                and item not in TRACKED:
             return False
         return item.startswith(("Obj_", "Item_")) and not item.startswith("Item_Dungeon_")
     if loc.accepts == "flagged":
-        return item in FLAGGED and item != "Obj_Heart_Piece" and not item.startswith(("Obj_", "TBox_"))
-    return not item.startswith("Obj_") or item == "Obj_Heart_Piece"
+        return item in FLAGGED and item not in HEART_ITEMS and not item.startswith(("Obj_", "TBox_"))
+    return not item.startswith("Obj_") or item in HEART_ITEMS
 
 
 def collect(locations, start_items):
@@ -330,6 +586,13 @@ def collect(locations, start_items):
         found = [l for l in sphere if l.item in logic.PROGRESSION]
         spheres.append(found)
         state = logic.expand(state | {logic.PROGRESSION[l.item] for l in found})
+
+
+def required_locations(result):
+    """Locations whose item the seed can't be finished without (the Way of the Hero), worked out once per seed."""
+    if result.required is None:
+        result.required = hints.required(result, collect)
+    return result.required
 
 
 BOW = "Item_Range_Bow"
@@ -352,7 +615,8 @@ def sphere_of(locations, start_items):
 
 def arrows_after_bow(rng, locations, start):
     order = sphere_of(locations, start)
-    bows = [order[id(l)] for l in locations if l.item == BOW and id(l) in order]
+    bows = [order[id(l)] for l in locations
+            if (l.item == BOW or progressive.chain_of(l.item) == "Bow") and id(l) in order]
     if not bows:
         return True
     bow = min(bows)
@@ -369,32 +633,133 @@ def arrows_after_bow(rng, locations, start):
 
 
 def generate(settings, attempts=200):
+    FAILURES.clear()
     rng = random.Random(settings.seed)
     key_items = keys.pool(key_spots(settings))
     for item in key_items:
         logic.PROGRESSION[item] = keys.token(item)
     small_keys, boss_keys = keys.rules(key_items)
+    if settings.songs_anywhere:
+        logic.PROGRESSION.update(songs.tokens())
     for _ in range(attempts):
-        song_map = songs.shuffle(rng) if settings.shuffle_songs else {}
+        if settings.songs_anywhere:
+            song_map = {}
+            overrides = {event: "false" for event in songs.tokens().values()}
+        else:
+            song_map = songs.shuffle(rng) if settings.shuffle_songs else {}
+            overrides = songs.event_rules(song_map)
         trials = [t for t in TRIALS if t not in cleared_trials(settings)]
-        logic.configure(songs.event_rules(song_map), settings.bridge, trials, small_keys, boss_keys)
+        logic.configure(overrides, settings.bridge, trials, small_keys, boss_keys)
         locations = build_locations(settings)
         place_dungeon_items(rng, locations)
         pool = [l.data["item"] for l in locations if not l.fixed and l.data["item"] not in DUNGEON_ITEMS
                 and l.data["item"] not in (None, "None", keys.SMALL_KEY, keys.BOSS_KEY)]
+        # Before adjust_pool, so Plentiful doesn't hand out a spare of something you already start with.
+        for item in starting.pool_items(settings):
+            if item in pool:
+                pool[pool.index(item)] = rng.choice(CHEST_JUNK)
         pool = adjust_pool(rng, pool, settings.item_pool) + key_items
+        if settings.ammo_needs_holder:
+            pool = [rng.choice(CHEST_JUNK) if i.startswith(WORLD_AMMO) else i for i in pool]
+        if settings.progressive_items:
+            pool = make_progressive(locations, pool, () if settings.shuffle_ocarinas else ("Ocarina",))
         rng.shuffle(pool)
         start = settings.start_state()
-        if fill(rng, locations, pool, settings.traps, start):
+        if fill(rng, locations, pool, settings.traps, start, settings.rupoors or settings.big_anywhere,
+                settings.ammo_needs_holder):
+            hatch_moved_egg(locations)
             if settings.logic != "none" and not arrows_after_bow(rng, locations, start):
                 continue
             if settings.boss_keys == "dungeon":
                 shuffle_boss_keys(rng, locations, settings)
             state, spheres = collect(locations, start)
             if settings.logic == "none" or "Ganon" in state:
-                return Result(settings, locations, spheres, songs=song_map)
+                return Result(settings, locations + expert_prizes(settings), spheres, songs=song_map)
             FAILURES["not beatable"] += 1
-    raise RuntimeError(f"could not build a beatable seed with these settings: {dict(FAILURES)}")
+    raise RuntimeError("These settings leave too few places to put the items a beatable seed needs. Turn a few "
+                       "of the shuffle options back on (chests, floor items or shops help the most) and try again. "
+                       f"Details: {failure_details()}")
+
+
+def failure_details():
+    """The items that were hardest to place, by name, for the error message and bug reports."""
+    return ", ".join(f"{places.item_name(k) if k in logic.PROGRESSION else k} ({n})" for k, n in FAILURES.most_common(4))
+
+
+def hatch_moved_egg(locations):
+    for loc in locations:
+        if loc.item == WEIRD_EGG and loc.data["item"] != WEIRD_EGG:
+            loc.item = WAKE_UP_CUCCO
+
+
+def guard_egg_hatch(flow):
+    fc = flow.flowchart
+    entry = next(e for e in fc.entry_points if e.name == "EggHatch")
+    pouch_check = next(ev.data for ev in fc.events if isinstance(ev.data, SwitchEvent)
+                       and ev.data.actor_query.v.v == "EventQueryIsExistInPouch")
+    ev = Event()
+    ev.name = "Rando_EggHatch_HasEgg"
+    ev.data = SwitchEvent()
+    ev.data.actor = make_rindex(pouch_check.actor.v)
+    ev.data.actor_query = make_rindex(pouch_check.actor_query.v)
+    params = Container()
+    params.data.update({"Actor": WEIRD_EGG, "Num": 1})
+    ev.data.params = params
+    ev.data.cases = {0: make_index(entry.main_event.v)}
+    fc.events.append(ev)
+    entry.main_event = make_index(ev)
+
+
+def add_expert_prize(game, fc, npc):
+    spec = npc["expert"]
+    events = {ev.name: ev for ev in fc.events}
+    data = keys._data_actor(game, fc)
+    give = keys._copy_event(events[spec["template"]])
+    give.name = next(iter(npc["events"]))
+    got = keys._action(data, keys._find_action(data, "EventTriggerSetGameDataBool"),
+                       keys._game_data(spec["flag"], True), events[spec["after"]])
+    got.name = f"{give.name}_Got"
+    give.data.nxt = make_index(got)
+    check = keys._if_false(data, keys._find_query(data, "EventQueryIsGameDataBool"), spec["flag"],
+                           events[spec["payout"]], give)
+    check.name = f"{give.name}_Check"
+    events[spec["talk"]].data.nxt = make_index(check)
+    fc.events += [check, give, got]
+
+
+def _water_step_exp(step):
+    return f"Rando_WaterStep_After_{step}"
+
+
+def water_story_forward_only(game, builder):
+    exps = {}
+    for name in WATER_STEP_FLOWS:
+        path = f"Event/EventFlow/{name}.bfevfl.zs"
+        f = evfl.EventFlow()
+        f.read(builder.current(path))
+        fc = f.flowchart
+        data = keys._data_actor(game, fc)
+        query = keys._find_query(data, "EventQueryIsGameDataBoolExp")
+        for ev in list(fc.events):
+            d = ev.data
+            if not (isinstance(d, ActionEvent) and d.actor_action.v.v == "EventExecuteProgressChallengeStep"
+                    and d.params and str(d.params.data.get("ChallengeName")) == WATER_CHALLENGE):
+                continue
+            step = str(d.params.data["StepName"])
+            exps[_water_step_exp(step)] = [[BOOL_EXP_PUSH_ENUM, STORY_ENUMS["water"]],
+                                           [BOOL_EXP_ENUM_AFTER, mmh3.hash(step, signed=False)]]
+            moved = keys._copy_event(ev)
+            moved.name = f"{ev.name}_RandoStep"
+            fc.events.append(moved)
+            after = d.nxt.v
+            ev.data = keys._if_false(data, query, _water_step_exp(step), after, moved).data
+            ev.data.params.data.pop("Index")
+            if after is None:
+                del ev.data.cases[0]
+        out = io.BytesIO()
+        f.write(out)
+        builder.put(path, out.getvalue())
+    add_bool_exps(builder, exps)
 
 
 def adjust_pool(rng, pool, mode):
@@ -429,8 +794,8 @@ def shuffle_boss_keys(rng, locations, settings):
 
 def place_dungeon_items(rng, locations):
     for loc in [l for l in locations if not l.fixed and l.data["item"] in DUNGEON_ITEMS]:
-        home = [l for l in locations if l.item is None and not l.fixed and l.data["kind"] == "chest"
-                and l.data["area"] == loc.data["area"]]
+        home = [l for l in locations if l.item is None and not l.fixed and l.data["area"] == loc.data["area"]
+                and (l.data["kind"] == "chest" or l.takes_standins)]
         rng.choice(home).item = loc.data["item"]
 
 
@@ -442,7 +807,22 @@ def place_randomly(rng, locations, item):
     return True
 
 
-def fill(rng, locations, pool, trap_setting="off", start=frozenset()):
+def place_or_swap(rng, locations, item):
+    if place_randomly(rng, locations, item):
+        return True
+    empty = [l for l in locations if l.item is None]
+    taken = [l for l in locations if l.item is not None and not l.fixed and compatible(l, item)]
+    rng.shuffle(taken)
+    for loc in taken:
+        spots = [e for e in empty if compatible(e, loc.item)]
+        if spots:
+            rng.choice(spots).item = loc.item
+            loc.item = item
+            return True
+    return False
+
+
+def fill(rng, locations, pool, trap_setting="off", start=frozenset(), rupoors=False, no_ammo=False):
     counts = collections.Counter(pool)
     progression, seen = [], set()
     for item in pool:
@@ -456,8 +836,8 @@ def fill(rng, locations, pool, trap_setting="off", start=frozenset()):
     uniques = [i for i in rest if counts[i] == 1 and i in FLAGGED and not i.startswith(("Obj_", "TBox_"))]
     for item in uniques:
         rest.remove(item)
-    hearts = [i for i in rest if i in ("Obj_Heart_Piece", TOKEN)]
-    rest = [i for i in rest if i not in ("Obj_Heart_Piece", TOKEN)]
+    hearts = [i for i in rest if i in (*HEART_ITEMS, TOKEN)]
+    rest = [i for i in rest if i not in (*HEART_ITEMS, TOKEN)]
 
     remaining = list(progression)
     while remaining:
@@ -479,9 +859,11 @@ def fill(rng, locations, pool, trap_setting="off", start=frozenset()):
         slot.item = pick
     for item in uniques:
         if not place_randomly(rng, locations, item):
+            FAILURES[f"no room for {item}"] += 1
             return False
     for item in hearts:
-        if not place_randomly(rng, locations, item):
+        if not place_or_swap(rng, locations, item):
+            FAILURES[f"no room for {item}"] += 1
             return False
 
     chest_junk = [i for i in rest if not i.startswith(("Obj_", "Shop_"))]
@@ -497,16 +879,28 @@ def fill(rng, locations, pool, trap_setting="off", start=frozenset()):
         if pick:
             chest_junk.remove(pick)
         slot.item = pick or SCRUB_FALLBACK
-    floor_names, floor_weights = zip(*FLOOR_JUNK)
+    if any(l.takes_standins for l in locations):
+        for item in [i for i in chest_junk if i.startswith("Item_")]:
+            if place_randomly(rng, locations, item):
+                chest_junk.remove(item)
+    junk = [(n, w) for n, w in FLOOR_JUNK if not (no_ammo and n.startswith(WORLD_AMMO))]
+    floor_names, floor_weights = zip(*junk + ([(pickups.RUPOOR, RUPOOR_WEIGHT)] if rupoors else []))
     trap_rate = TRAP_RATES.get(trap_setting, 0.0)
     for slot in [l for l in locations if l.item is None]:
         if slot.accepts in ("floor", "floor_any"):
             if rng.random() < trap_rate:
-                slot.item = rng.choice(TRAPS)
+                trap = rng.choice(TRAPS)
+                # Dampé's prize is the one gift that takes floor items. His events name the prize to show it, and an
+                # enemy name there is untested, so he hands over a Rupoor. Drawing the trap anyway keeps every other
+                # seed the same as before.
+                slot.item = pickups.RUPOOR if slot.data["kind"] == "npc" else trap
             else:
                 slot.item = rng.choices(floor_names, floor_weights)[0]
         elif slot.accepts == "chest":
-            slot.item = chest_junk.pop() if chest_junk else rng.choice(CHEST_JUNK)
+            if rng.random() < trap_rate:
+                slot.item = pickups.RUPOOR
+            else:
+                slot.item = chest_junk.pop() if chest_junk else rng.choice(CHEST_JUNK)
         elif slot.accepts == "pouch":
             slot.item = rng.choice(POUCH_JUNK)
         else:
@@ -540,6 +934,40 @@ def set_flag_defaults(builder, flags, section="Bool"):
             entry["DefaultValue"] = value
 
 
+def unsaved_flags(builder, names):
+    wanted = {mmh3.hash(name, signed=False) for name in names}
+    for entry in builder.placement(GAMEDATA)["Data"]["Bool"]:
+        if int(entry.get("Hash", -1)) in wanted:
+            entry["SaveFileIndex"] = -1
+
+
+def _saved_counts(data):
+    counts = {}
+    for section, entries in data.items():
+        if section == "Bool64bitKey" or not isinstance(entries, list):
+            continue
+        for entry in entries:
+            index = int(entry.get("SaveFileIndex", -1)) if isinstance(entry, dict) else -1
+            if index >= 0:
+                counts[index] = counts.get(index, 0) + 1
+    return counts
+
+
+def fit_save_layout(game, builder):
+    root = builder.placement(GAMEDATA)
+    vanilla = _saved_counts(byml.loads(game.read(GAMEDATA))[0]["Data"])
+    meta = root["MetaData"]
+    for index, count in _saved_counts(root["Data"]).items():
+        grow = 8 * (count - vanilla.get(index, 0))
+        if not grow:
+            continue
+        for key in ("SaveDataOffsetPos", "SaveDataSize"):
+            meta[key][index] = type(meta[key][index])(int(meta[key][index]) + grow)
+        if grow > 0:
+            for key in ("AllDataSaveOffset", "AllDataSaveSize"):
+                meta[key] = type(meta[key])(int(meta[key]) + grow)
+
+
 def chest_model(gyaml, item, mode):
     base, bake = (gyaml[:-len("_NoBake")], "_NoBake") if gyaml.endswith("_NoBake") else (gyaml, "")
     if mode == "vanilla" or base not in CHEST_SIZES.values():
@@ -570,8 +998,19 @@ AREA_INTROS = ["Dm_DeathMtCrater_0000", "Dm_DeathMtTrail_0000", "Dm_Deku_0000", 
                "Dm_TimeTemple_0000", "Dm_TimeTemple_0065", "Dm_ZoraFountain_0000", "Dm_Zora_0000"]
 
 
+VISIT_LOCATIONS = ["BottomOfTheWell", "DeathMountainCrater", "DeathMountainTrail", "DesertColossus", "DodongoCavern",
+                   "DreamWorld", "FireTemple", "ForestTemple", "GanonCastle", "GerudoFortress", "GerudoTrainingGround",
+                   "GerudoValley", "GoronCity", "Graveyard", "HountedWasteland", "HyruleCastle", "HyruleField",
+                   "IceCavern", "IngoRanch", "InsideGanonCastle", "InsideJabuJabuBelly", "InsideTheDekuTree",
+                   "KakarikoVillage", "KokiriForest", "LakeHylia", "LonLonRanch", "LostWood", "Market",
+                   "SacredForestMeadow", "ShadowTemple", "SpiritTemple", "TimeTemple", "WaterTemple", "ZoraDomain",
+                   "ZoraFountain", "ZoraRiver"]
+
+
 def world_flags(settings):
     bools, ints, enums = {}, {}, {}
+    for name in VISIT_LOCATIONS:
+        bools[f"IsVisitLocation.{name}"] = True
     if settings.skip_area_intros:
         for name in AREA_INTROS:
             bools[f"HavePlayedEvent.{name}"] = True
@@ -580,6 +1019,7 @@ def world_flags(settings):
         enums[STORY_ENUMS["door_of_time"]] = "Step06"
     if settings.kakariko_gate == "open":
         bools[KAKARIKO_GATE] = True
+        bools[GATE_OPEN_FLAG] = True
     if settings.zora_fountain == "open":
         enums[STORY_ENUMS["water"]] = "Step07"
     freed = {"fast": 3, "open": 4}.get(settings.gerudo_fortress, 0)
@@ -638,7 +1078,59 @@ def open_time_door(builder):
             if actor.get("Gyaml") == TIME_DOOR:
                 actor["Presence"] = {"FlagName": DOOR_OF_TIME, "IsCheckLazy": False, "IsNegation": True}
 
+
+def skulltulas_anytime(game, builder):
+    for path in game.glob("Banc/*/*.bcett.byml.zs"):
+        if NIGHT_SKULLTULA.encode() not in game.read(path):
+            continue
+        for actor in builder.placement(path).get("Actors", []):
+            dyn = actor.get("Dynamic")
+            if dyn and dyn.pop(NIGHT_SKULLTULA, None) is not None and not dyn:
+                actor.pop("Dynamic")
+
+
+def open_fountains(game, builder):
+    for area, hashes in FOUNTAIN_BLOCKERS.items():
+        for path in game.glob(f"Banc/{area}/*.bcett.byml.zs"):
+            for actor in builder.placement(path).get("Actors", []):
+                if int(actor.get("Hash", 0)) in hashes:
+                    actor["Presence"] = {"FlagName": skips.SKIP_FLAG, "IsCheckLazy": False, "IsNegation": True}
+
+
+def close_kakariko_gate(game, builder):
+    path = next(iter(game.glob(f"Banc/KakarikoVillage/{GATE_STEM}.bcett.byml.zs")))
+    actors = builder.placement(path)["Actors"]
+    if any(a.get("Name", "").startswith("Rando_GateShutter") for a in actors):
+        return
+    rng = random.Random("Rando_GateShutter")
+    for n, src in enumerate([a for a in actors if a.get("Gyaml") == GATE_SHUTTER]):
+        h = rng.getrandbits(64)
+        actors.append({"Gyaml": GATE_SHUTTER, "Name": f"Rando_GateShutter{n}", "Hash": byml.U64(h),
+                       "SRTHash": byml.U32(rng.getrandbits(32)), "Phive": {"Placement": {"ID": byml.U64(h)}},
+                       "Rotate": list(src["Rotate"]), "Translate": list(src["Translate"]),
+                       "Presence": {"FlagName": GATE_OPEN_FLAG, "IsCheckLazy": False, "IsNegation": True}})
+
+
+def saria_waits_for_deku(game, builder, skip_gift):
+    path = next(iter(game.glob(f"Banc/KokiriForest/{skips.SIGN_STEM}.bcett.byml.zs")))
+    wait = {"FlagName": skips.DEKU_DONE, "IsCheckLazy": True, "IsNegation": False}
+    gone = {"FlagName": skips.SKIP_FLAG, "IsCheckLazy": False, "IsNegation": True}
+    for actor in builder.placement(path)["Actors"]:
+        bridge = actor.get("Name") == SARIA_BRIDGE or \
+            (actor.get("Dynamic") or {}).get("RequestEventName") == SARIA_BRIDGE
+        if bridge:
+            actor["Presence"] = dict(gone if skip_gift else wait)
+        elif actor.get("Gyaml") == SARIA_HOLDER or \
+                (actor.get("Dynamic") or {}).get("RequestEventName") == MIDO_MOURNS:
+            actor["Presence"] = dict(wait)
+
+
 def _marked(loc, seed):
+    item = loc.item or ""
+    if not item or item == "None" or item.startswith("Enemy_") or "_Rupee_" in item:
+        return False
+    if loc.data["kind"] == "shop":
+        return item in logic.PROGRESSION
     return True
 
 
@@ -650,6 +1142,105 @@ def _map_key(params, path):
         if key in params:
             return key
     return None
+
+
+def _location_areas(game, path, cache):
+    folder = path.rsplit("/", 1)[0]
+    if folder not in cache:
+        areas = []
+        for p in game.files:
+            if p.startswith(folder + "/") and p.endswith(".bcett.byml.zs"):
+                for a in byml.loads(game.read(p))[0].get("Actors", []):
+                    if a.get("Gyaml", "").startswith("LocationArea") and (a.get("Dynamic") or {}).get("Location"):
+                        areas.append(a)
+        areas.sort(key=lambda a: float(a.get("Scale", [1, 1, 1])[0]) * float(a.get("Scale", [1, 1, 1])[2]))
+        cache[folder] = areas
+    return cache[folder]
+
+
+def _in_area(area, t):
+    c = [float(v) for v in area.get("Translate", [0, 0, 0])]
+    s = [float(v) for v in area.get("Scale", [1, 1, 1])]
+    dx, dy, dz = t[0] - c[0], t[1] - c[1], t[2] - c[2]
+    if (area.get("Dynamic") or {}).get("RigidBodyShapeType") == 3:
+        return dx * dx + dz * dz <= s[0] * s[0]
+    ry = float((area.get("Rotate") or [0, 0, 0])[1])
+    lx = dx * math.cos(ry) - dz * math.sin(ry)
+    lz = dx * math.sin(ry) + dz * math.cos(ry)
+    return abs(lx) <= s[0] and abs(lz) <= s[2] and abs(dy) <= s[1] * 2
+
+
+def _map_masks():
+    global _MASKS
+    if _MASKS is None:
+        path = ROOT / "data" / "map_masks.json"
+        raw = json.loads(path.read_text()) if path.exists() else {}
+        _MASKS = {k: {**v, "bits": base64.b64decode(v["bits"])} for k, v in raw.items()}
+    return _MASKS
+
+
+def _mask_cell(mask, x, z):
+    col = int(((x - mask["cx"]) / mask["unit"] + mask["w"] / 2) // mask["cell"])
+    row = int(((z - mask["cz"]) / mask["unit"] + mask["h"] / 2) // mask["cell"])
+    return col, row
+
+
+def _drawn(mask, col, row):
+    if not (0 <= col < mask["cols"] and 0 <= row < mask["rows"]):
+        return False
+    n = row * mask["cols"] + col
+    return bool(mask["bits"][n >> 3] & (1 << (n & 7)))
+
+
+def _near_drawn(mask, x, z):
+    return _drawn(mask, *_mask_cell(mask, x, z))
+
+
+def _entrances(game, path, cache):
+    folder = path.rsplit("/", 1)[0]
+    key = ("entrances", folder)
+    if key not in cache:
+        found = []
+        for p in game.files:
+            if p.startswith(folder + "/") and p.endswith(".bcett.byml.zs"):
+                for a in byml.loads(game.read(p))[0].get("Actors", []):
+                    if a.get("Gyaml") == "EventRequestActor" and \
+                            (a.get("Dynamic") or {}).get("RequestEventName") == HOLE_ENTRY:
+                        found.append([float(v) for v in a["Translate"]])
+        cache[key] = found
+    return cache[key]
+
+
+def _visible_pos(game, key, path, t, cache):
+    masks = _map_masks()
+    mask = masks.get(key) or masks.get(key + "_Child") or masks.get(key + "_Adult")
+    if not mask or _near_drawn(mask, t[0], t[2]):
+        return t
+    entries = [e for e in _entrances(game, path, cache) if e[1] - t[1] >= ENTRY_DROP
+               and math.dist((t[0], t[2]), (e[0], e[2])) <= ENTRY_RANGE and _near_drawn(mask, e[0], e[2])]
+    if entries:
+        e = min(entries, key=lambda e: math.dist((t[0], t[2]), (e[0], e[2])))
+        return [e[0], t[1], e[2]]
+    col, row = _mask_cell(mask, t[0], t[2])
+    for r in range(1, EDGE_SEARCH + 1):
+        ring = [(col + dc, row + dr) for dc in range(-r, r + 1) for dr in range(-r, r + 1) if max(abs(dc), abs(dr)) == r]
+        hits = [c for c in ring if _drawn(mask, *c)]
+        if hits:
+            c, rr = min(hits, key=lambda c: (c[0] - col) ** 2 + (c[1] - row) ** 2)
+            return [((c + 0.5) * mask["cell"] - mask["w"] / 2) * mask["unit"] + mask["cx"], t[1],
+                    ((rr + 0.5) * mask["cell"] - mask["h"] / 2) * mask["unit"] + mask["cz"]]
+    return t
+
+
+def _area_key(game, params, path, key, t, cache):
+    age = "_Adult" if key.endswith("_Adult") else "_Child" if key.endswith("_Child") else ""
+    for area in _location_areas(game, path, cache):
+        if _in_area(area, t):
+            loc = area["Dynamic"]["Location"]
+            for candidate in (loc + age, loc):
+                if candidate in params:
+                    return candidate
+    return key
 
 
 def _location_label(key):
@@ -666,7 +1257,13 @@ def _map_floor(area, y):
     return below[-1] if below else floors[0]
 
 
-def add_map_icons(builder, icons, hidden_marks):
+def _ground_check(actor, loc):
+    if not actor.get("Gyaml", "").startswith("Obj_Rando_") or loc.data["kind"] in BREAK_KINDS:
+        return False
+    return loc.item in HEART_ITEMS or (loc.item or "").startswith("Item_")
+
+
+def add_map_icons(builder, icons, hidden_marks, repeated=()):
     params = builder.placement(MAP_PARAM)
     flags = set()
     seen = set()
@@ -675,24 +1272,56 @@ def add_map_icons(builder, icons, hidden_marks):
     spot_flags = set()
     spot_links = {}
     exps = {}
+    shown = {}
+    area_cache = {}
+    hearted = {int(e.get("ActorHash", 0)) for area in params.values() if isinstance(area, dict)
+               for f in [area, *area.get("Floor", [])] for e in f.get("CollectHeart", [])}
     for path, actor, loc in icons:
         key = _map_key(params, path)
-        if key is None or (key, loc.data["hash"]) in seen:
+        if key is None:
+            continue
+        trans = [float(v) for v in actor["Translate"]]
+        key = _area_key(builder.game, params, path, key, trans, area_cache)
+        if (key, loc.data["hash"]) in seen:
             continue
         hash_ = int(actor["Hash"])
         own = hidden_marks.get(hash_)
+        if own and hash_ == int(logic.TREASURE_PRIZE):
+            seen.add((key, loc.data["hash"]))
+            totals[_location_label(key)].add(loc.data["hash"])
+            continue
         kind = "chest" if own else "item"
-        if not own:
-            if loc.item not in TRACKED:
+        if not own and getattr(loc, "npc_flag", None):
+            own = loc.npc_flag
+            kind = f"npc:{own}"
+            flags.add(own)
+            if getattr(loc, "shown", None):
+                shown[kind] = loc.shown
+        elif not own:
+            taken = actor.get("Presence", {}).get("FlagName", "")
+            # Owning the item only says this spot is empty when the seed holds a single copy of it.
+            on_spot = taken.startswith(pickups.SPOT_FLAG) or (loc.item in repeated and _ground_check(actor, loc))
+            untracked = loc.item not in TRACKED or standins.is_standin(loc.item) or on_spot
+            if untracked and (_ground_check(actor, loc) or not taken.startswith(pickups.SPOT_FLAG)):
+                if _ground_check(actor, loc) and hash_ not in hearted:
+                    seen.add((key, loc.data["hash"]))
+                    totals[_location_label(key)].add(loc.data["hash"])
+                    floor = _map_floor(params[key], trans[1])
+                    rng = random.Random(f"map-ground-{hash_}")
+                    entry = {"ActorHash": byml.U64(hash_), "InstanceID": byml.U64(rng.getrandbits(64)),
+                             "IsInvisible": False, "Trans": _visible_pos(builder.game, key, path, trans, area_cache),
+                             "Type": 0}
+                    for field in ("CollectHeart", "CollectHeartAll"):
+                        floor.setdefault(field, []).append(dict(entry))
                 continue
-            own = _got_flag(loc.item)
+            own = taken if untracked else _got_flag(loc.item)
             flags.add(own)
         seen.add((key, loc.data["hash"]))
         totals[_location_label(key)].add(loc.data["hash"])
-        floor = _map_floor(params[key], actor["Translate"][1])
+        floor = _map_floor(params[key], trans[1])
         spot = spots[(id(floor), kind)]
         spot[0] = floor
-        spot[1].append(([float(v) for v in actor["Translate"]], own))
+        spot[1].append((_visible_pos(builder.game, key, path, trans, area_cache), own))
     for (_, kind), (floor, checks) in spots.items():
         for group in _cluster(checks):
             owns = [o for _, o in group]
@@ -709,12 +1338,27 @@ def add_map_icons(builder, icons, hidden_marks):
                     values += [[BOOL_EXP_PUSH, mmh3.hash(o, signed=False)], [BOOL_EXP_NOT]]
                     if n:
                         values.append([BOOL_EXP_OR])
+                if kind in shown:
+                    values += [[BOOL_EXP_PUSH_EXP, mmh3.hash(shown[kind], signed=False)], [BOOL_EXP_AND]]
                 exps[flag] = values
             center = [sum(t[i] for t, _ in group) / len(group) for i in range(3)]
             floor.setdefault("Facility", []).append({
                 "GameDataHashName": flag, "HeartPieceHash0": byml.U64(0), "HeartPieceHash1": byml.U64(0),
                 "IconType": MAP_CHECK_ICON, "InstanceID": byml.U64(rng.getrandbits(64)), "Trans": center})
+    prize = hidden_marks.get(int(logic.TREASURE_PRIZE))
+    if prize:
+        _retarget_facility(params, TREASURE_SHOP_ICON, prize)
     return flags, {label: len(hashes) for label, hashes in totals.items()}, spot_flags, spot_links, exps
+
+
+def _retarget_facility(params, old, new):
+    for area in params.values():
+        if not isinstance(area, dict):
+            continue
+        for floor in [area, *area.get("Floor", [])]:
+            for fac in floor.get("Facility", []):
+                if fac.get("GameDataHashName") == old:
+                    fac["GameDataHashName"] = new
 
 
 def add_bool_exps(builder, exps):
@@ -728,6 +1372,78 @@ def add_bool_exps(builder, exps):
         entries.append({"Hash": kind(h), "ResetTypeValue": 0, "SaveFileIndex": -1,
                         "Values": [[byml.U64(x) for x in v] for v in values]})
         known.add(h)
+
+
+def npc_flag(npc):
+    return f"Rando_NpcGot_{npc['id']}"
+
+
+def _strings(obj):
+    if isinstance(obj, dict):
+        for v in obj.values():
+            yield from _strings(v)
+    elif isinstance(obj, list):
+        for v in obj:
+            yield from _strings(v)
+    elif isinstance(obj, str):
+        yield obj
+
+
+def npc_marker_icons(game, locs):
+    targets = {}
+    for loc in locs:
+        npc = loc.data["npc"]
+        actor, area = NPC_ACTORS.get(npc["id"], (npc["flow"], None))
+        targets[npc["id"]] = (actor, area or npc["area"], loc)
+    names = {actor for actor, _, _ in targets.values()}
+    found = collections.defaultdict(list)
+    for path in game.glob("Banc/*/*.bcett.byml.zs"):
+        for actor in byml.loads(game.read(path))[0].get("Actors", []):
+            if "Translate" not in actor:
+                continue
+            hits = names & ({actor.get("Gyaml")} | {s.split(".")[0] for s in _strings(actor.get("Dynamic", {}))})
+            for name in hits:
+                found[name].append((path, actor))
+    icons = []
+    for npc_id, (name, area, loc) in targets.items():
+        spots = found.get(name)
+        if not spots:
+            continue
+        path, actor = next(((p, a) for p, a in spots if p.split("/")[1] == area), spots[0])
+        icons.append((path, actor, types.SimpleNamespace(
+            data={"hash": f"npc-{npc_id}", "kind": "npc"}, item=loc.item, npc_flag=npc_flag(loc.data["npc"]),
+            shown=loc.data["npc"].get("marker_when"))))
+    return icons
+
+
+def gate_shop_ammo(builder, game):
+    exps = {}
+    known_exps = {int(e["Hash"]) for e in builder.placement(GAMEDATA)["Data"]["BoolExp"]}
+    for path in game.glob("Banc/*/*.bcett.byml.zs"):
+        if b"Shop_" not in game.read(path):
+            continue
+        for actor in builder.placement(path).get("Actors", []):
+            chain = next((c for prefix, c in SHOP_NEEDS.items() if actor.get("Gyaml", "").startswith(prefix)), None)
+            if not chain:
+                continue
+            values = []
+            for n, tier in enumerate(progressive.CHAINS[chain]):
+                values.append([BOOL_EXP_PUSH, mmh3.hash(_got_flag(tier), signed=False)])
+                if n:
+                    values.append([BOOL_EXP_OR])
+            old = actor.get("Presence")
+            if old and old["FlagName"].startswith("Rando_ShopNeeds_"):
+                continue
+            if old:
+                h = mmh3.hash(old["FlagName"], signed=False)
+                values.append([BOOL_EXP_PUSH_EXP if h in known_exps else BOOL_EXP_PUSH, h])
+                if old.get("IsNegation"):
+                    values.append([BOOL_EXP_NOT])
+                values.append([BOOL_EXP_AND])
+            flag = f"Rando_ShopNeeds_{actor['Hash']}"
+            exps[flag] = values
+            actor["Presence"] = {"FlagName": flag, "IsCheckLazy": True, "IsNegation": False}
+    add_bool_exps(builder, exps)
 
 
 def _cluster(checks):
@@ -745,9 +1461,8 @@ def _cluster(checks):
     return groups
 
 
-def check_count_names(game, totals):
-    archive = sarc.Sarc(game.read(TEXT_ARCHIVES[0]))
-    m = Msbt(bytes(archive.get_file(LOCATION_MSBT).data))
+def check_count_names(data, totals):
+    m = Msbt(bytes(sarc.Sarc(data).get_file(LOCATION_MSBT).data))
     names = {}
     for label, count in totals.items():
         if label in m.labels:
@@ -774,9 +1489,85 @@ def add_flags(builder, names, default=False):
             known.add(h)
 
 
-def _plain_rock(rock, item):
-    plain = copy.deepcopy(rock)
-    rng = random.Random(f"plain-{rock['Hash']}")
+def _spots(settings, part):
+    return settings.spot_flags is True or part in str(settings.spot_flags or "").split(",")
+
+
+def _keep_until_taken(actor, item, spots, flags, floor_items, source=None, key=None):
+    h = int(key or actor["Hash"])
+    if source is None and pickups.is_pickup(item):
+        floor_items.add(item)
+        if item not in HEART_ITEMS:
+            source = pickups.floor_name(item)
+    source = source or item
+    name, flag = pickups.spot_name(h), pickups.spot_flag(h)
+    spots[name] = (source, flag)
+    flags.add(flag)
+    actor.setdefault("Dynamic", {})["Drop__DropActor"] = name
+    actor["Presence"] = {"FlagName": flag, "IsCheckLazy": False, "IsNegation": True}
+
+
+def _unlink(root, hashes):
+    for actor in root.get("Actors", []):
+        links = actor.get("Links")
+        if links and any(int(l["Dst"]) in hashes for l in links):
+            kept = [l for l in links if int(l["Dst"]) not in hashes]
+            if kept:
+                actor["Links"] = kept
+            else:
+                actor.pop("Links")
+
+
+ROCK_OVERLAP = 0.6
+ROCK_SPACING = 1.2
+
+
+def _spread_rocks(root, by_hash):
+    rocks = [a for a in root.get("Actors", []) if "LiftRock" in a.get("Gyaml", "") and "Translate" in a]
+    origins = {}
+    for a in rocks:
+        origins.setdefault(tuple(a["Translate"]), []).append(a)
+    spots = list(origins)
+    moved = set()
+    for i, here in enumerate(spots):
+        for there in spots[i + 1:]:
+            if there in moved or here in moved:
+                continue
+            dx, dz = there[0] - here[0], there[2] - here[2]
+            gap = math.hypot(dx, dz)
+            if gap >= ROCK_OVERLAP:
+                continue
+            group = origins[there]
+            if not any(int(a.get("Hash", 0)) in by_hash for a in group + origins[here]):
+                continue
+            others = [tuple(origins[s][0]["Translate"]) for s in spots if s not in (here, there)]
+
+            def room(angle):
+                px, pz = here[0] + math.cos(angle) * ROCK_SPACING, here[2] + math.sin(angle) * ROCK_SPACING
+                return min((math.hypot(px - s[0], pz - s[2]) for s in others), default=ROCK_SPACING)
+            angle = max((math.atan2(dz, dx) + k * math.pi / 12 for k in range(24)), key=room)
+            for a in group:
+                _, y, _ = a["Translate"]
+                a["Translate"] = [here[0] + math.cos(angle) * ROCK_SPACING, y,
+                                  here[2] + math.sin(angle) * ROCK_SPACING]
+            moved.add(there)
+
+
+def _rehash(actor, gilded):
+    old = int(actor["Hash"])
+    h = random.Random(f"rehash-{old}").getrandbits(64)
+    actor["Hash"] = byml.U64(h)
+    if "Phive" in actor:
+        actor["Phive"] = {"Placement": {"ID": byml.U64(h)}}
+    if old in gilded:
+        gilded.discard(old)
+        gilded.add(h)
+
+
+def _plain_copy(actor, item):
+    plain = copy.deepcopy(actor)
+    plain.get("Dynamic", {}).pop("Drop__DropActor", None)
+    rng = random.Random(f"plain-{actor['Hash']}")
     h = rng.getrandbits(64)
     plain["Hash"] = byml.U64(h)
     plain["SRTHash"] = byml.U32(rng.getrandbits(32))
@@ -787,6 +1578,14 @@ def _plain_rock(rock, item):
     return plain
 
 
+def separate_letter(builder):
+    slots = builder.placement(POUCH_TABLE)["ItemArray"]
+    trade = next(s for s in slots if any(a.get("ActorShort") == LETTER for a in s["Actor"]))
+    entry = next(a for a in trade["Actor"] if a.get("ActorShort") == LETTER)
+    trade["Actor"].remove(entry)
+    next(s for s in slots if s["BtnName"] == LETTER_SLOT)["Actor"].append(entry)
+
+
 def apply(game, result):
     return build_mod(game, result).write()
 
@@ -795,24 +1594,62 @@ def build_mod(game, result, progress=None):
     step = progress or (lambda text: None)
     settings = result.settings
     builder = ModBuilder(game, settings.mod_name)
+    if settings.songs_anywhere:
+        pickups.LOOK_OVERRIDES.update({song: songs.NOTE_INFO for song in songs.items()})
+        pickups.LOOK_MODELS.update(songs.note_looks())
+        NPC_ACTORS.update(songs.marker_actors())
     step("Placing items in the world")
-    changed = [l for l in result.locations if not l.fixed and l.data["kind"] != "npc"]
+    changed = [l for l in result.locations
+               if (not l.fixed or progressive.is_prog(l.item)) and l.data["kind"] != "npc"]
     by_hash = {int(h): l for l in changed for h in l.data.get("hashes", [l.data["hash"]])}
     areas = {l.data["area"] for l in changed}
     gilded = set()
     map_icons = []
     swapped = []
+    respawns = {}
+    taken = {}
+    spots = {}
+    taken_flags = set()
     got_flags = set()
     floor_items = set()
+    scrub_items = set()
+    scrub_talks = {}
+    sold_out = {}
+    shelf_items = {}
     key_events = set()
     mark_events = set()
+    prog_events = set()
     wrapped_events = set()
     hidden_marks = {}
     displays = set()
+    made_standins = {}
     vanilla = {d["item"] for d in load_locations() if d["kind"] == "chest"}
+    lifts = {}
+    owned = starting.save_defaults(settings)[1]
+    copies = collections.Counter(l.item for l in result.locations if l.item in TRACKED)
+    repeated = {item for item, n in copies.items() if n > 1 or owned.get(_got_flag(item))}
+
+    def standin(loc):
+        # A key belongs to its own dungeon wherever it lies; maps and compasses to the dungeon they're found in.
+        key = keys.parse(loc.item)
+        area = key[1] if key else loc.data["area"]
+        name = standins.actor(loc.item, area)
+        if name and name not in made_standins:
+            made_standins[name] = (loc.item, area)
+            if standins.look(loc.item) in standins.DISPLAYED:
+                displays.add(standins.look(loc.item))
+        return name
+
+    def lift(actor, item):
+        if item not in lifts:
+            lifts[item] = pickups.float_lift(game, builder, item)
+        if lifts[item]:
+            x, y, z = actor["Translate"]
+            actor["Translate"] = [x, float(y) + lifts[item], z]
 
     def shown(item):
-        if item.startswith("Item_Ocarina_") and item not in vanilla and pickups.needs_display(game, item):
+        if item in pickups.LOOK_OVERRIDES or (
+                item.startswith("Item_Ocarina_") and item not in vanilla and pickups.needs_display(game, item)):
             displays.add(item)
             return pickups.chest_name(item)
         return item
@@ -836,18 +1673,37 @@ def build_mod(game, result, progress=None):
         if path.split("/")[1] not in areas:
             continue
         root = builder.placement(path)
+        gated = set()
         for actor in root.get("Actors", []):
             loc = by_hash.get(int(actor.get("Hash", 0)))
             if not loc:
                 continue
             dyn = actor.setdefault("Dynamic", {})
             kind = loc.data["kind"]
-            if kind == "chest":
+            ungated = "Presence" not in actor
+            linked_hash = int(actor["Hash"])
+            if kind == "chest" and progressive.is_prog(loc.item):
+                actor["Gyaml"] = chest_model(actor.get("Gyaml", ""), loc.item, settings.chest_size)
+                hash_ = int(actor["Hash"])
+                marked = hash_ if settings.map_markers else None
+                event = progressive.chest_event(progressive.chain_of(loc.item), marked)
+                if actor["Gyaml"].removesuffix("_NoBake") == keys.BIG_CHEST:
+                    event += keys.BIG
+                if marked is not None:
+                    hidden_marks[hash_] = keys.mark_flag(hash_)
+                dyn["Drop__DropActor"] = progressive.drop(progressive.chain_of(loc.item))
+                dyn["GetEventName"] = event
+                prog_events.add(event)
+                dyn.pop("Drop__CheckActor", None)
+                dyn.pop("Drop__DropActor_Substitute", None)
+            elif kind == "chest":
                 actor["Gyaml"] = chest_model(actor.get("Gyaml", ""), loc.item, settings.chest_size)
                 drop, key_event = (keys.chest(loc.item, loc.data["area"], actor["Gyaml"]) if keys.is_key(loc.item)
                                    else (shown(loc.item), None))
                 if dyn.get("Drop__DropActor") != drop and ITEM_GET_EVENT.search(dyn.get("GetEventName", "")):
                     dyn.pop("GetEventName")
+                if dyn.get("Drop__DropActor") != drop:
+                    dyn.pop("DropViewActor", None)
                 dyn["Drop__DropActor"] = drop
                 if key_event:
                     if settings.map_markers:
@@ -860,20 +1716,40 @@ def build_mod(game, result, progress=None):
                 dyn.pop("Drop__CheckActor", None)
                 dyn.pop("Drop__DropActor_Substitute", None)
             elif kind == "skulltula":
-                if loc.item == pickups.HEART_PIECE:
+                if _spots(settings, "skull") and loc.item != TOKEN \
+                        and (loc.item in repeated or not recoverable(loc.item)) and "Presence" not in actor:
+                    _keep_until_taken(actor, loc.item, spots, taken_flags, floor_items, standin(loc), loc.data["hash"])
+                elif standins.is_standin(loc.item):
+                    dyn["Drop__DropActor"] = standin(loc)
+                elif pickups.is_pickup(loc.item):
                     dyn["Drop__DropActor"] = pickups.floor_name(loc.item)
                     floor_items.add(loc.item)
                 else:
                     dyn["Drop__DropActor"] = loc.item
             elif kind == "scrub":
                 dyn["ScrubBusiness_ShopItemActorName0"] = loc.item
+                scrub_items.add(loc.item)
+                talk = dyn.get("TalkEventName")
+                if talk:
+                    flag = scrubs.bought_flag(loc.data["hash"])
+                    scrub_talks[flag] = scrub_talks.get(flag, talk)
+                    dyn["TalkEventName"] = scrubs.entry_name(flag)
+                    loc.npc_flag = flag
+                    actor["Presence"] = {"FlagName": flag, "IsCheckLazy": False, "IsNegation": True}
+                    sold_out[int(actor["Hash"])] = flag
             elif kind in BREAK_KINDS:
-                if actor.get("Gyaml") == pickups.LIFT_ROCK and loc.item in TRACKED and "Presence" not in actor:
-                    swapped.append(_plain_rock(actor, loc.item))
-                    actor["Gyaml"] = pickups.RESPAWN_ROCK
-                    actor["Presence"] = _got(loc.item, True)
-                    got_flags.add(_got_flag(loc.item))
-                if pickups.is_pickup(loc.item):
+                pinned = (loc.item in TRACKED and "Presence" not in actor and _spots(settings, "pots")
+                          and path.endswith("_Static.bcett.byml.zs"))
+                respawn = loc.item in TRACKED and "Presence" not in actor and not pinned \
+                    and not standins.is_standin(loc.item)
+                if respawn:
+                    swapped.append(_plain_copy(actor, loc.item))
+                keep = pinned or (not respawn and not recoverable(loc.item) and "Presence" not in actor)
+                if keep and _spots(settings, "pots"):
+                    _keep_until_taken(actor, loc.item, spots, taken_flags, floor_items, standin(loc), loc.data["hash"])
+                elif standins.is_standin(loc.item):
+                    dyn["Drop__DropActor"] = standin(loc)
+                elif pickups.is_pickup(loc.item):
                     dyn["Drop__DropActor"] = pickups.floor_name(loc.item)
                     floor_items.add(loc.item)
                 else:
@@ -887,53 +1763,112 @@ def build_mod(game, result, progress=None):
                     else:
                         for i, v in enumerate(GOLD_TINT):
                             dyn[f"GameModelController_GeneralInstanceParam{i}"] = v
+                if keep and actor["Gyaml"] not in pickups.NO_TAKEN:
+                    source = actor["Gyaml"]
+                    actor["Gyaml"] = pickups.taken_name(source)
+                    taken[actor["Gyaml"]] = source
+                    if int(actor["Hash"]) in settings.lost_spots:
+                        _rehash(actor, gilded)
+                if respawn:
+                    source = actor["Gyaml"]
+                    actor["Gyaml"] = pickups.respawn_name(game, source)
+                    respawns[actor["Gyaml"]] = source
+                    actor["Presence"] = _got(loc.item, True)
+                    got_flags.add(_got_flag(loc.item))
+            elif kind in FLOOR_KINDS and standins.is_standin(loc.item):
+                rx, ry, _ = actor.get("Rotate", [0.0, 0.0, 0.0])
+                x, y, z = actor["Translate"]
+                actor.pop("Dynamic", None)
+                _keep_until_taken(actor, loc.item, spots, taken_flags, floor_items, standin(loc), loc.data["hash"])
+                actor["Gyaml"] = actor.pop("Dynamic")["Drop__DropActor"]
+                actor["Rotate"] = [0.0, float(math.pi - ry if abs(rx) > 3.0 else ry), 0.0]
+                actor["Translate"] = [x, float(y) + pickups.floor_lift(builder, standins.look(loc.item)), z]
             elif loc.floor_item:
                 rx, ry, _ = actor.get("Rotate", [0.0, 0.0, 0.0])
+                x, y, z = actor["Translate"]
                 actor["Gyaml"] = pickups.floor_name(loc.item)
                 actor["Rotate"] = [0.0, float(math.pi - ry if abs(rx) > 3.0 else ry), 0.0]
+                actor["Translate"] = [x, float(y) + pickups.floor_lift(builder, loc.item), z]
                 actor.pop("Dynamic", None)
                 floor_items.add(loc.item)
+            elif _spots(settings, "floor") and loc.item == TOKEN and "Presence" not in actor:
+                _keep_until_taken(actor, loc.item, spots, taken_flags, floor_items, key=loc.data["hash"])
+                actor["Gyaml"] = actor["Dynamic"].pop("Drop__DropActor")
+                if not actor["Dynamic"]:
+                    actor.pop("Dynamic")
+                lift(actor, loc.item)
             else:
                 actor["Gyaml"] = loc.item
+                if kind in FLOOR_KINDS:
+                    lift(actor, loc.item)
+            if kind == "shop":
+                shelf_items[int(actor["Hash"])] = loc.item
+            if loc.data.get("actor") == HEART_CONTAINER and loc.item != HEART_CONTAINER \
+                    and loc.data["area"] in BOSS_OUT:
+                actor["Presence"] = {"FlagName": f"HavePlayedEvent.Dm_{BOSS_OUT[loc.data['area']]}_BossOut",
+                                     "IsCheckLazy": False, "IsNegation": False}
             if settings.map_markers and _marked(loc, settings.seed):
                 map_icons.append((path, actor, loc))
+            if settings.spot_flags and ungated and "Presence" in actor and (kind in BREAK_KINDS or kind == "floor"):
+                gated |= {linked_hash, int(actor["Hash"])}
+                actor.pop("IsPhysicsStable", None)
+        for actor in root.get("Actors", []):
+            owner = next((int(l["Dst"]) for l in actor.get("Links", []) if int(l.get("Dst", 0)) in sold_out), None)
+            if owner is not None and "Presence" not in actor:
+                actor["Presence"] = {"FlagName": sold_out[owner], "IsCheckLazy": False, "IsNegation": True}
+        if gated:
+            _unlink(root, gated)
         if swapped:
             root["Actors"].extend(swapped)
             swapped = []
+        _spread_rocks(root, by_hash)
 
+    npc_marks = set()
     if settings.map_markers:
-        every = {int(h): l for l in result.locations if l.data.get("hash")
-                 for h in l.data.get("hashes", [l.data["hash"]])}
-        for path in game.glob("Banc/*/*.bcett.byml.zs"):
-            if not any(c.encode() in game.read(path) for c in keys.CHESTS):
-                continue
-            for actor in builder.placement(path).get("Actors", []):
-                hash_ = int(actor.get("Hash", 0))
-                if hash_ in by_hash or actor.get("Gyaml", "").removesuffix("_NoBake") not in keys.CHESTS:
-                    continue
-                if actor.get("Dynamic", {}).get("GetEventName", "").startswith(keys.MARK):
-                    continue
-                if not mark_chest(actor, actor.setdefault("Dynamic", {})):
-                    continue
-                loc = every.get(hash_) or types.SimpleNamespace(
-                    data={"hash": hash_, "kind": "chest"}, item=None)
-                map_icons.append((path, actor, loc))
+        npc_icons = npc_marker_icons(game, [l for l in result.locations if l.data["kind"] == "npc"
+                                            and _marked(l, settings.seed)])
+        map_icons += npc_icons
+        npc_marks = {loc.npc_flag for _, _, loc in npc_icons}
 
     check_totals = {}
     spot_links = {}
     if map_icons:
-        icon_flags, check_totals, spot_flags, spot_links, exps = add_map_icons(builder, map_icons, hidden_marks)
+        icon_flags, check_totals, spot_flags, spot_links, exps = add_map_icons(
+            builder, map_icons, hidden_marks, repeated)
         got_flags |= icon_flags
         add_flags(builder, [*hidden_marks.values(), *spot_flags], default=True)
         add_bool_exps(builder, exps)
+    pickups.respawn_clones(game, builder, respawns)
+    pickups.taken_clones(game, builder, taken)
     if got_flags:
-        pickups.respawn_rock(game, builder)
         add_flags(builder, got_flags)
+    if scrub_talks:
+        add_flags(builder, scrub_talks)
     pickups.build(game, builder, floor_items)
     pickups.chest_displays(game, builder, displays)
-    keys.build(game, builder, key_events | mark_events, spot_links)
-    if any(l.item == pickups.RUPOOR for l in changed):
+    if settings.songs_anywhere:
+        songs.notes(game, builder, floor_items | displays)
+    standins.build(game, builder, made_standins)
+    rupoors = any(l.item == pickups.RUPOOR for l in result.locations)
+    if rupoors:
         pickups.rupoor(game, builder)
+    pickups.spot_clones(game, builder, spots, flag_ai=_spots(settings, "ai"))
+    pickups.bombs_without_bracelet(game, builder)
+    if taken_flags:
+        add_flags(builder, taken_flags)
+    pickups.shop_stock(game, builder, shelf_items)
+    gate_shop_ammo(builder, game)
+    if settings.shop_bombs_with_bag:
+        add_bool_exps(builder, {SHOP_BOMBS_FLAG: [[BOOL_EXP_PUSH, mmh3.hash(_got_flag(t), signed=False)]
+                                                  for t in progressive.CHAINS["Bombs"][:1]]})
+        pickups.shop_bombs_need_bag(game, builder, SHOP_BOMBS_FLAG)
+    pickups.magic_only_from_meter(game, builder)
+    keys.build(game, builder, key_events | mark_events | prog_events, spot_links)
+    if rupoors or made_standins:
+        rupoor.target_names(game, builder)
+    standins.flows(game, builder, made_standins)
+    if rupoors:
+        rupoor.flows(game, builder)
 
     forest = FOREST_MODES.get(settings.open_forest, FOREST_MODES["closed"])
     if forest["flags"]:
@@ -942,6 +1877,7 @@ def build_mod(game, result, progress=None):
         open_time_door(builder)
     world_bools, world_ints, world_enums = world_flags(settings)
     set_flag_defaults(builder, world_bools)
+    unsaved_flags(builder, [f"IsVisitLocation.{name}" for name in VISIT_LOCATIONS])
     set_flag_defaults(builder, world_ints, "Int")
     set_enum_defaults(builder, world_enums)
     for path, data in songs.build(game, result.songs).items():
@@ -966,46 +1902,123 @@ def build_mod(game, result, progress=None):
 
     step("Rewriting NPC gifts, hints and text")
     flows = {}
+    expert_flags = set()
     for loc in result.locations:
-        if loc.data["kind"] != "npc" or loc.fixed or loc.item == loc.data["item"]:
+        if loc.data["kind"] != "npc":
             continue
         npc = loc.data["npc"]
+        prog = progressive.chain_of(loc.item)
+        rewrite = prog or not (loc.fixed or loc.item == loc.data["item"])
+        marked = npc_flag(npc) in npc_marks
+        if not rewrite and not marked:
+            continue
         path = f"Event/EventFlow/{npc['flow']}.bfevfl.zs"
         if path not in flows:
             f = evfl.EventFlow()
             f.read(builder.current(path))
             flows[path] = f
-        events = {ev.name: ev for ev in flows[path].flowchart.events}
-        for name, fields in npc["events"].items():
-            for key in fields:
-                _set_param(events[name].data.params, key, loc.item)
-        if npc.get("flag_event"):
-            _set_param(events[npc["flag_event"]].data.params, "GameDataName", f"IsGet.{loc.item}")
+        fc = flows[path].flowchart
+        if "expert" in npc:
+            add_expert_prize(game, fc, npc)
+            expert_flags.add(npc["expert"]["flag"])
+        if prog:
+            progressive.rewrite_npc(fc, npc, prog, game)
+        elif rewrite:
+            events = {ev.name: ev for ev in fc.events}
+            for name, fields in npc["events"].items():
+                for key in fields:
+                    _set_param(events[name].data.params, key, loc.item)
+            if npc.get("flag_event"):
+                _set_param(events[npc["flag_event"]].data.params, "GameDataName", f"IsGet.{loc.item}")
+        if marked:
+            for name in npc["events"]:
+                keys.set_flag_before(game, fc, name, npc_flag(npc))
+    if expert_flags:
+        add_flags(builder, expert_flags)
+    if EGG_FLOW in flows:
+        guard_egg_hatch(flows[EGG_FLOW])
     for path, f in flows.items():
         out = io.BytesIO()
         f.write(out)
         builder.put(path, out.getvalue())
+    if settings.songs_anywhere:
+        songs.strip_lessons(game, builder)
+    saria = next((loc.item for loc in result.locations
+                  if loc.data["kind"] == "npc" and loc.data["npc"]["id"] == "SariaOcarina"), None)
+    add_flags(builder, [skips.SKIP_FLAG], default=True)
+    saria_flag = npc_flag({"id": "SariaOcarina"})
+    set_flag_defaults(builder, skips.build(game, builder, settings, saria,
+                                           saria_flag if saria_flag in npc_marks else None))
+    saria_waits_for_deku(game, builder, settings.skip_saria_gift and saria is not None)
+    water_story_forward_only(game, builder)
+    if settings.skulltulas_anytime:
+        skulltulas_anytime(game, builder)
+    if settings.open_fairy_fountains:
+        open_fountains(game, builder)
+    if settings.kakariko_gate != "open":
+        close_kakariko_gate(game, builder)
+    separate_letter(builder)
     keys.wrap(game, builder, wrapped_events, spot_links)
-    stone_texts, result.hints = hints.build(result, game, settings.hints, collect)
-    edits = copy.deepcopy(TEXT_EDITS)
-    if settings.small_keys == "anywhere" or settings.boss_keys == "anywhere":
-        edits["ActorMsg/PouchContent.msbt"].update(keys.GENERIC_TEXT)
-    if check_totals:
-        edits.setdefault(LOCATION_MSBT, {}).update(check_count_names(game, check_totals))
-    for path in TEXT_ARCHIVES:
-        builder.put(path, edit_text(game.read(path), {hints.MSBT: stone_texts}, keys.messages(key_events), edits))
+    hint_specs, result.hints = hints.build(result, game, settings.hints, collect)
+    scrub_texts = scrubs.build(builder, scrub_items, scrub_talks)
+    any_keys = settings.small_keys == "anywhere" or settings.boss_keys == "anywhere"
+
+    def texts_for(tr):
+        """Every message the randomizer writes, in one archive's language."""
+        edits = {name: {label: tr.fit(label, tr(text)) for label, text in labels.items()}
+                 for name, labels in TEXT_EDITS.items()}
+        if any_keys:
+            edits["ActorMsg/PouchContent.msbt"].update({label: tr.fit(label, tr(text))
+                                                        for label, text in keys.GENERIC_TEXT.items()})
+        added = keys.messages(key_events, tr)
+        for name, texts in scrub_texts.items():
+            added.setdefault(name, {}).update(texts)
+        added.setdefault(skips.SIGN_MSBT, {})[skips.SIGN_LABEL] = skips.sign_text(tr)
+        added.setdefault(unstuck.MSBT, {})[unstuck.LABEL] = tr(unstuck.TEXT)
+        if rupoors:
+            added.setdefault(keys.MSBT, {}).update(pickups.rupoor_text(tr))
+        if made_standins:
+            added.setdefault(keys.MSBT, {}).update(standins.texts(made_standins, tr))
+        return edits, added, hints.render(hint_specs, tr)
+
+    def localized_text(path, data, tr):
+        edits, added, stone_texts = texts_for(tr)
+        if check_totals:
+            edits.setdefault(LOCATION_MSBT, {}).update(check_count_names(data, check_totals))
+        return edit_text(data, {hints.MSBT: stone_texts}, added, edits, tr)
+
+    for path in text_archives(game):
+        data = game.read(path)
+        try:
+            text = localized_text(path, data, gametext.Text.for_archive(path, data))
+        except Exception as e:
+            # A translation problem in one language mustn't cost the whole seed: that language gets the English.
+            if gametext.lang_of(path) == "en":
+                raise
+            print(f"Kept English text in {path}: {e!r}", file=sys.stderr)
+            text = localized_text(path, data, gametext.Text())
+        builder.put(path, text)
     step("Recoloring Link's outfit")
     files, result.cosmetics = cosmetics.build(game, settings.cosmetics, random.Random(settings.seed))
     for path, data in files.items():
         builder.put(path, data)
     result.cosmetics.update(models.build(game, builder, settings.cosmetics, random.Random(f"{settings.seed}-models")))
+    if settings.navi_controller:
+        step("Moving Navi, Gold Skulltulas, chests and fanfares to the controller")
+        import controller_sounds
+        import controller_fx
+        controller_sounds.build(game, builder)
+        controller_fx.export(game, log=step)
+    step("Adding Unstuck to the System menu")
+    unstuck.build(game, builder)
     step("Adding Randomizer to the title logo")
     for path, (data, size) in logo.build(game).items():
         builder.put_compressed(path, data, size)
+    fit_save_layout(game, builder)
     return builder
 
 
-def edit_text(data, voiced=None, added=None, plain=None):
+def edit_text(data, voiced=None, added=None, plain=None, tr=None):
     archive = sarc.Sarc(data)
     writer = sarc.SarcWriter.from_sarc(archive)
     plain = plain or TEXT_EDITS
@@ -1014,7 +2027,7 @@ def edit_text(data, voiced=None, added=None, plain=None):
         for label, text in plain.get(name, {}).items():
             m.set_text(label, m.encode(text))
         for label, text in (added or {}).get(name, {}).items():
-            m.add_text(label, m.encode(text))
+            m.add_text(label, text(m, tr) if callable(text) else m.encode(text))
         writer.files[name] = m.dumps()
     for name, edits in (voiced or {}).items():
         if not edits:
@@ -1028,7 +2041,14 @@ def edit_text(data, voiced=None, added=None, plain=None):
 
 
 def spoiler(result):
-    lines = [f"OoT Randomizer seed {result.settings.seed}", ""]
+    lines = [f"OoT Randomizer seed {result.settings.seed}"]
+    lines += [f"Verification code: {', '.join(verification_code(result))}",
+              "(Anyone playing the same seed with the same rules sees this same code.)", ""]
+    changed = changed_settings(result.settings)
+    if changed:
+        lines += ["Settings changed from the defaults:"]
+        lines += [f"  {k}: {', '.join(map(str, v)) if isinstance(v, list) else v}" for k, v in sorted(changed.items())]
+        lines += [""]
     start = [starting.ITEMS[k]["label"] for k in result.settings.starting_items if k in starting.ITEMS]
     if result.settings.skip_zelda:
         start += ["Zelda's Letter", "Zelda's Lullaby"]
@@ -1051,9 +2071,20 @@ def spoiler(result):
         for l in sphere:
             lines.append(f"  Round {n}: {NAMES.get(logic.PROGRESSION[l.item], places.item_name(l.item))} at {l.name}")
     lines.append("")
+    if s.logic != "none":
+        needed = {id(l) for l in required_locations(result)}
+        lines += ["Way of the Hero (the seed can't be finished without any one of these):"]
+        lines += [f"  Round {n}: {NAMES.get(logic.PROGRESSION[l.item], places.item_name(l.item))} at {l.name}"
+                  for n, sphere in enumerate(result.spheres, 1) for l in sphere if id(l) in needed]
+        lines += [""]
     lines.append("Heart Pieces:")
     for l in sorted(result.locations, key=lambda l: l.name):
         if l.item == "Obj_Heart_Piece":
+            lines.append(f"  {l.name}")
+    lines.append("")
+    lines.append("Heart Containers:")
+    for l in sorted(result.locations, key=lambda l: l.name):
+        if l.item == HEART_CONTAINER:
             lines.append(f"  {l.name}")
     lines.append("")
     if result.hints:
@@ -1085,7 +2116,8 @@ def tracker(result, game):
         important = kind in ("chest", "floor", "npc", "shop") or l.floor_item or \
             (kind in BREAK_KINDS and is_special(l, seed))
         ages = sorted({v.split("_")[0] for v in l.data.get("variants", []) if v.split("_")[0] in ("Child", "Adult")})
-        area = areas.setdefault(l.data["area"], {"name": places.area_name(l.data["area"]), "checks": []})
+        zone = places.zone(l.data)
+        area = areas.setdefault(zone, {"name": places.area_name(zone), "scene": l.data["area"], "checks": []})
         area["checks"].append({
             "id": f"{l.data.get('hash', l.data['kind'])}-{i}", "x": round(pos[0], 1), "z": round(pos[2], 1),
             "kind": "floor" if l.floor_item else kind, "where": l.name, "item": places.item_name(l.item),
@@ -1094,7 +2126,7 @@ def tracker(result, game):
     marks = places.landmarks(game, load_locations())
     images = maps.export(game)
     for key, area in areas.items():
-        area["landmarks"] = marks.get(key, [])
+        area["landmarks"] = marks.get(area.pop("scene"), [])
         area["maps"] = images.get(key, {})
     return {"seed": seed, "areas": dict(sorted(areas.items(), key=lambda kv: kv[1]["name"]))}
 

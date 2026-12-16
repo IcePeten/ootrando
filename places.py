@@ -63,6 +63,7 @@ ITEM_NAMES = {
     "Enemy_Keese": "Keese (trap)",
     "Item_FairyBless_MP": "Magic Meter", "Item_FairyBless_MPDouble": "Double Magic",
     "Item_FairyBless_DefenseDouble": "Double Defense", "Item_ZeldaLetter": "Zelda's Letter",
+    "Item_WeirdEgg": "Weird Egg", "Item_AlarmCucco": "Wake-Up Cucco",
     "Item_Sword_Biggoron": "Biggoron's Sword", "Item_Mask_Truth": "Mask of Truth", "Item_AgonyStone": "Stone of Agony",
     "Item_Bottle_Milk": "Bottle of Lon Lon Milk", "Item_Scale_Silver": "Silver Scale",
     "Item_Scale_Gold": "Golden Scale", "Item_Ocarina_Fairy": "Fairy Ocarina", "Item_Token_Gerudo": "Gerudo Card",
@@ -77,6 +78,13 @@ def item_name(item):
     if item.startswith(("Rando_SmallKey_", "Rando_BossKey_")):
         import keys
         return keys.name(item)
+    if item.startswith("Rando_Prog_"):
+        import progressive
+        return progressive.name(item)
+    if item.startswith("Item_Melody_"):
+        import songs
+        if item in songs.SONG_NAMES:
+            return songs.SONG_NAMES[item]
     base = re.sub(r"^(Item_|Obj_|TBox_|Shop_|Enemy_|Pouch_)", "", item)
     base = re.sub(r"_(0\d|Small|Medium|Large)$", lambda m: "" if m.group(1).isdigit() else f" ({m.group(1)})", base)
     return re.sub(r"(?<=[a-z])(?=[A-Z])", " ", base.replace("_", " ")).strip()
@@ -108,7 +116,7 @@ def build(game, locations):
     centers = {}
     for l in locations:
         if l.get("pos"):
-            centers.setdefault(l["area"], []).append(l["pos"])
+            centers.setdefault(zone(l), []).append(l["pos"])
     places = {}
     for l in locations:
         pos = l.get("pos")
@@ -120,7 +128,7 @@ def build(game, locations):
             label, mpos = min(marks, key=lambda m: math.dist(m[1], pos))
             if math.dist(mpos, pos) <= NEAR:
                 info["near"] = label
-        pts = centers[l["area"]]
+        pts = centers[zone(l)]
         cx = sum(p[0] for p in pts) / len(pts)
         cz = sum(p[2] for p in pts) / len(pts)
         dx, dz = pos[0] - cx, pos[2] - cz
@@ -149,25 +157,41 @@ def landmarks(game, locations):
 SPOT = {
     "chest": "in a chest", "floor": "lying on the ground", "rupee": "on the ground where a rupee was",
     "breakable": "inside a {thing}", "shop": "for sale in a shop", "skulltula": "on a Gold Skulltula",
-    "scrub": "sold by a Business Scrub", "heart": "on the ground where a heart was", "rock": "under a gold {thing}",
+    "scrub": "sold by a Business Scrub", "heart": "on the ground where a heart was", "rock": "under a {thing}",
 }
+NAMED = {"16881481538337649070": "reward from Treasure Chest Game"}
 THINGS = {"Obj_Pot": "pot", "Obj_BrokenBox": "crate", "Obj_LiftRock": "liftable rock", "Obj_BrokenRock": "cracked rock",
           "Beehive": "beehive", "Grass": "patch of grass"}
 
 
+def zone(d):
+    return d.get("zone") or d["area"]
+
+
+FLOOR = {"floor": "lying on the ground", "heart": "lying on the ground where a heart was"}
+FLOOR_ELSE = "lying on the ground where a rupee was"
+SIDES = ("north", "south", "east", "west", "northeast", "northwest", "southeast", "southwest")
+
+
 def describe(d, places, floor_item=False):
+    area, room, details = describe_parts(d, places, floor_item)
+    head = area_name(area) + (f", room {room}" if room is not None else "")
+    return f"{head}: " + ", ".join(details)
+
+
+def describe_parts(d, places, floor_item=False):
+    """A location as its zone, its room (or None) and English detail phrases, each a whole phrase so other
+    languages can translate it as one."""
     if d["kind"] == "npc":
-        return f"{area_name(d['area'])}: reward from {d['npc']['name']}"
-    parts = [area_name(d["area"])]
-    if d.get("room") is not None:
-        parts[0] += f", room {d['room']}"
+        return zone(d), None, [f"reward from {d['npc']['name']}"]
+    if str(d.get("hash")) in NAMED:
+        return zone(d), None, [NAMED[str(d["hash"])]]
     info = places.get(str(d.get("hash")), {})
     where = SPOT[d["kind"]]
     if d["kind"] in ("breakable", "rock"):
         where = where.format(thing=next((v for k, v in THINGS.items() if k in d.get("actor", "")), "breakable object"))
     if floor_item:
-        where = {"floor": "lying on the ground", "heart": "lying on the ground where a heart was"}.get(
-            d["kind"], "lying on the ground where a rupee was")
+        where = FLOOR.get(d["kind"], FLOOR_ELSE)
     bits = [where]
     if info.get("near"):
         bits.append(f"near {info['near']}")
@@ -176,4 +200,4 @@ def describe(d, places, floor_item=False):
     ages = sorted({v.split("_")[0] for v in d.get("variants", []) if v.split("_")[0] in ("Child", "Adult")})
     if len(ages) == 1:
         bits.append(f"as {ages[0].lower()}")
-    return f"{parts[0]}: " + ", ".join(bits)
+    return zone(d), d.get("room"), bits

@@ -1,10 +1,12 @@
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const BUILD = (document.currentScript && new URL(document.currentScript.src).searchParams.get("v")) || "dev";
+const T = window.T || ((s, ...a) => s.replace(/\{(\d+)\}/g, (m, i) => (i < a.length ? a[i] : m)));
+const LANG = document.documentElement.lang || "en";
 
 const reported = new Set();
 function reportError(where, err, extra) {
-  if (!window.OOT_ENGINE) return;
+  if (!window.OOT_ENGINE || /bot|crawl|spider|slurp|lighthouse/i.test(navigator.userAgent)) return;
   const message = String((err && err.message) || err || "Unknown error").slice(0, 1000);
   const key = where + "|" + message;
   if (reported.has(key) || reported.size >= 25) return;
@@ -20,6 +22,7 @@ function reportError(where, err, extra) {
     settings: field("settings-string"),
     game: info ? `${info.version}, ${info.size_gb} GB` : "",
     build: BUILD,
+    lang: LANG,
     memory: navigator.deviceMemory || "",
     cores: navigator.hardwareConcurrency || "",
     screen: `${screen.width}x${screen.height}`,
@@ -30,13 +33,17 @@ function reportError(where, err, extra) {
 }
 window.OOT_REPORT = reportError;
 window.addEventListener("error", e => {
-  if (!e.error && (!e.filename || !e.filename.startsWith(location.origin))) return;
+  if (!e.filename || !e.filename.startsWith(location.origin)) return;
   reportError("page", e.error || e.message, { source: `${e.filename || ""}:${e.lineno || 0}:${e.colno || 0}` });
 });
 window.addEventListener("unhandledrejection", e => reportError("promise", e.reason));
-const OWN_SOURCES = [location.origin, "https://cdn.jsdelivr.net", "blob:", "data:"];
+const OWN_SOURCES = [location.origin, "https://cdn.jsdelivr.net"];
 document.addEventListener("securitypolicyviolation", e => {
-  if (!OWN_SOURCES.some(s => (e.blockedURI || "").startsWith(s))) return;
+  if (e.originalPolicy && !e.originalPolicy.includes("https://cdn.jsdelivr.net")) return;
+  const uri = e.blockedURI || "", from = e.sourceFile || "";
+  const ours = OWN_SOURCES.some(s => uri.startsWith(s)) ||
+    (/^(blob|data):/.test(uri) && OWN_SOURCES.some(s => from.startsWith(s)));
+  if (!ours) return;
   reportError("blocked", `Blocked ${e.blockedURI} by ${e.violatedDirective}`, { source: `${e.sourceFile || ""}:${e.lineNumber || 0}` });
 });
 
@@ -62,13 +69,13 @@ const GROUPS = [
 const SETTINGS = [
   { key: "logic", group: "main", label: "Logic", type: "choice",
     options: [["safe", "Safe"], ["relaxed", "Relaxed"], ["none", "No Logic"]],
-    desc: { safe: "The most forgiving option. Checks inside a dungeon or grotto expect you to have every tool that place uses.",
-            relaxed: "Like Safe, except a dungeon's own big item only expects the tools you needed to get to it.",
+    desc: { safe: "The most forgiving option. Past a dungeon's first room, logic also expects you to have that dungeon's main item, like the Bow in the Forest Temple, so you never have to explore a dungeon without it.",
+            relaxed: "Logic expects exactly what each room needs and nothing more, so a dungeon may want you to go deep before you find its main item.",
             none: "Items go anywhere with no checks at all. Some seeds cannot be finished." } },
   { key: "open_forest", group: "main", label: "Kokiri Forest", type: "choice",
     options: [["open", "Open"], ["closed_deku", "Closed Deku"], ["closed", "Closed"]],
     desc: { open: "Nobody blocks the way. You can leave the forest or visit the Deku Tree immediately.",
-            closed_deku: "You can leave the forest, but Mido still guards the Deku Tree until you have a sword and shield.",
+            closed_deku: "You can leave the forest, but Mido still guards the Deku Tree until you have a sword and shield equipped.",
             closed: "Mido and the bridge guard both keep you in until you've earned it, like the original game." } },
   { key: "kakariko_gate", group: "main", label: "Kakariko Gate", type: "choice",
     options: [["closed", "Open with Zelda's Letter"], ["open", "Open"]],
@@ -99,10 +106,10 @@ const SETTINGS = [
     options: [["0", "None"], ["1", "One"], ["2", "Two"], ["3", "Three"], ["4", "Four"], ["5", "Five"], ["6", "All Six"]],
     desc: "How many of the six barrier rooms inside Ganon's Castle you must clear. Which ones are skipped is random, and the spoiler log says which." },
   { key: "shuffle_chests", group: "shuffle", label: "Chests", type: "toggle", desc: "Treasure chests anywhere in the world." },
-  { key: "cutscene_chests", group: "shuffle", label: "Cutscene Chests", type: "toggle", desc: "The large chests that usually show a special scene when you open them." },
+  { key: "cutscene_chests", group: "shuffle", label: "Cutscene Chests", type: "toggle", desc: "The large chests that usually show a special scene when you open them.", needs: { shuffle_chests: true } },
   { key: "shuffle_npcs", group: "shuffle", label: "Gifts & Rewards", type: "toggle", desc: "Items that characters hand you, such as Darunia, three Great Fairies, the fishing pond and the Skull Kid." },
   { key: "shuffle_shops", group: "shuffle", label: "Shop Stock", type: "toggle", desc: "Shop shelves stock different items." },
-  { key: "shuffle_floor", group: "world", label: "Heart Pieces", type: "toggle", desc: "Heart Pieces sitting out in the open." },
+  { key: "shuffle_floor", group: "world", label: "Heart Pieces & Containers", type: "toggle", desc: "Heart Pieces sitting out in the open, plus each boss's Heart Container." },
   { key: "shuffle_rupees", group: "world", label: "Floor Rupees", type: "toggle", desc: "Rupees lying on the ground may turn into something else." },
   { key: "shuffle_hearts", group: "world", label: "Floor Hearts", type: "toggle", desc: "Hearts lying on the ground may turn into rupees, items or traps." },
   { key: "shuffle_pots", group: "world", label: "Pots & Jars", type: "toggle", desc: "Breaking a pot or jar may reveal an item." },
@@ -111,10 +118,16 @@ const SETTINGS = [
   { key: "shuffle_grass", group: "world", label: "Grass", type: "toggle", desc: "Cutting certain grass may uncover an item." },
   { key: "shuffle_rocks", group: "world", label: "Rocks & Boulders", type: "toggle",
     desc: "Any rock you can lift or boulder you can blow up may hide an item, and the ones that do are painted gold. Logic expects the Goron Bracelet or adult Link for lifting, and bombs or the Megaton Hammer for boulders." },
-  { key: "small_anything", group: "world", label: "Anything Anywhere", type: "toggle", desc: "The hidden spots above can hold real equipment, like a sword or the Hookshot. Big items pop out and are collected just by walking into them." },
-  { key: "shuffle_maps_compasses", group: "shuffle", label: "Maps & Compasses", type: "toggle", desc: "Each dungeon's map and compass move to a random chest in that same dungeon." },
+  { key: "small_anything", group: "world", label: "Anything Anywhere", type: "toggle", desc: "The hidden spots above can hold anything, like a sword, the Hookshot, progressive upgrades, small keys, boss keys, maps and compasses. It's all in logic. Big items pop out and are collected just by walking into them." },
+  { key: "big_anywhere", group: "world", label: "Even More Anywhere", type: "toggle",
+    desc: "Takes Anything Anywhere further. Gold Skulltulas and every pot, rock and crate can hold the big stuff too, not just the safe spots. Needs Anything Anywhere on.", needs: { small_anything: true } },
+  { key: "merge_age_twins", group: "world", label: "One Check Per Spot", type: "toggle",
+    desc: "Lots of rocks and pots are in the same place for young and adult Link. With this on they count as one check, so once you grab it as either age it's gone for both." },
+  { key: "shuffle_maps_compasses", group: "shuffle", label: "Maps & Compasses", type: "toggle", desc: "Each dungeon's map and compass move to a random chest in that same dungeon.", needs: { shuffle_chests: true } },
   { key: "shuffle_songs", group: "shuffle", label: "Songs", type: "toggle",
-    desc: "Ten songs swap teachers, so Saria, Malon, Sheik, the windmill and the Royal Tomb each teach a different song. Zelda's Lullaby and the Song of Time don't move." },
+    desc: "Ten songs swap teachers, so Saria, Malon, Sheik, the windmill and the Royal Tomb each teach a different song. Zelda's Lullaby and the Song of Time don't move.", needs: { songs_anywhere: false } },
+  { key: "songs_anywhere", group: "shuffle", label: "Songs Anywhere", type: "toggle",
+    desc: "Songs leave their teachers and join the item pool, so you could find Song of Storms in a chest or a pot. The teachers give you something random instead.", needs: { shuffle_npcs: true } },
   { key: "tokens", group: "shuffle", label: "Gold Skulltula Tokens", type: "choice",
     options: [["off", "Off"], ["dungeons", "Dungeons"], ["overworld", "Overworld"], ["all", "All"]],
     desc: { off: "Every Gold Skulltula leaves its normal token.",
@@ -124,25 +137,27 @@ const SETTINGS = [
   { key: "scrubs", group: "shuffle", label: "Deku Scrub Sales", type: "toggle",
     desc: "The five Deku Scrubs that sell a Heart Piece or a stick or nut upgrade sell a random item instead." },
   { key: "shuffle_gerudo_card", group: "shuffle", label: "Gerudo Card", type: "toggle",
-    desc: "Freeing the carpenters gives a random item, and the membership card itself can be anywhere." },
+    desc: "Freeing the carpenters gives a random item, and the membership card itself can be anywhere.", needs: { shuffle_npcs: true } },
+  { key: "shuffle_ocarinas", group: "shuffle", label: "Ocarinas", type: "toggle",
+    desc: "The Ocarina of Time at the castle moat becomes a random item, and both Ocarinas join the pool. With Progressive Items on, the first one you find is the Fairy Ocarina and the second is the Ocarina of Time.", needs: { shuffle_npcs: true } },
   { key: "shuffle_frogs", group: "shuffle", label: "Frog Rewards", type: "toggle",
-    desc: "Both Heart Pieces from the singing frogs on Zora's River become random items." },
+    desc: "Both Heart Pieces from the singing frogs on Zora's River become random items.", needs: { shuffle_npcs: true } },
   { key: "shuffle_minigames", group: "shuffle", label: "Minigame Prizes", type: "toggle",
-    desc: "First-time prizes from both shooting galleries, the Lost Woods targets, horseback archery, the rolling Goron and Bombchu Bowling." },
+    desc: "First-time prizes from both shooting galleries, the Lost Woods targets, horseback archery, the rolling Goron and Bombchu Bowling.", needs: { shuffle_npcs: true } },
   { key: "shuffle_sidequests", group: "shuffle", label: "Side Quest Rewards", type: "toggle",
-    desc: "Rewards from the Cucco Lady, Talon, the dog lady, the Poe buyer, the potion shop and the Happy Mask Shop, plus the Forest Stage upgrades." },
+    desc: "Rewards from the Cucco Lady, Talon, the dog lady, the Poe buyer, the potion shop and the Happy Mask Shop, the two Kokiri yard chores, the man on Kakariko's roof and the Lakeside Laboratory dive, plus the Forest Stage upgrades.", needs: { shuffle_npcs: true } },
   { key: "shuffle_skulltula_rewards", group: "shuffle", label: "Skulltula House", type: "toggle",
-    desc: "The family's rewards for 10 through 50 tokens. These never hold anything required to finish." },
+    desc: "The family's rewards for 10 through 50 tokens. These never hold anything required to finish.", needs: { shuffle_npcs: true } },
   { key: "shuffle_great_fairies", group: "shuffle", label: "Great Fairy Upgrades", type: "toggle",
-    desc: "The magic meter, double magic and double defense can be anywhere. Logic makes sure you have magic before the final battle." },
+    desc: "The magic meter, double magic and double defense can be anywhere. Logic makes sure you have magic before the final battle.", needs: { shuffle_npcs: true } },
   { key: "shuffle_story_gifts", group: "shuffle", label: "Story Gifts", type: "toggle",
-    desc: "Malon's egg, Zelda's Letter and the Light Arrows become random items, and the real ones are hidden in the world." },
+    desc: "Malon's egg, Zelda's Letter and the Light Arrows become random items, and the real ones are hidden in the world.", needs: { shuffle_npcs: true } },
   { key: "shuffle_trade_rewards", group: "shuffle", label: "Trading Quest Reward", type: "toggle",
-    desc: "The final reward from Biggoron is random. Every trade along the way works as normal." },
+    desc: "The final reward from Biggoron is random. Every trade along the way works as normal.", needs: { shuffle_npcs: true } },
   { key: "small_keys", group: "shuffle", label: "Small Keys", type: "choice",
     options: [["vanilla", "Where They Were"], ["anywhere", "Keysanity"], ["keysy", "Doors Unlocked"]],
     desc: { vanilla: "Small keys sit in their normal chests.",
-            anywhere: "Small keys from the temples, the well, the training ground and Ganon's Castle can be in any chest. Each key is labeled with its dungeon and counts there no matter where you find it, and logic never expects you to use a key you haven't found.",
+            anywhere: "Small keys from the temples, the well, the training ground and Ganon's Castle can be in any chest, or in pots, rocks and the other hidden spots with Anything Anywhere on. Each key is labeled with its dungeon and counts there no matter where you find it, and logic never expects you to use a key you haven't found.",
             keysy: "Each dungeon starts with all of its keys, so locked doors open right away." } },
   { key: "boss_keys", group: "shuffle", label: "Boss Keys", type: "choice",
     options: [["vanilla", "Where They Were"], ["dungeon", "Own Dungeon"], ["anywhere", "Keysanity"], ["start", "Start With Them"]],
@@ -151,9 +166,11 @@ const SETTINGS = [
             anywhere: "Boss keys can be in any chest outside the other temples, and logic makes sure you have one before you face its boss.",
             start: "You begin with every temple's boss key." } },
   { key: "traps", group: "items", label: "Traps", type: "choice",
-    options: [["off", "Off"], ["some", "Some"], ["lots", "Lots"]],
-    desc: { off: "Nothing is a trap.", some: "Roughly 1 in 16 small items is a trap. It may freeze you, set you on fire, release a Keese, or cost you 10 rupees.",
-            lots: "Roughly 1 in 5 small items is a trap. It may freeze you, set you on fire, release a Keese, or cost you 10 rupees." } },
+    options: [["off", "Off"], ["5", "5%"], ["10", "10%"], ["20", "20%"], ["30", "30%"], ["40", "40%"], ["50", "50%"]],
+    desc: Object.fromEntries([["off", "Nothing is a trap."], ...["5", "10", "20", "30", "40", "50"].map(p => [p,
+      `About ${p}% of the filler items in pots, rocks, crates, Gold Skulltulas and chests are traps. Traps are disguised: in pots, rocks and crates they look like gold treasure but release an enemy, and in chests they are Rupoors that take 10 rupees.`])]) },
+  { key: "rupoors", group: "items", label: "Rupoors", type: "toggle",
+    desc: "Black Rupoors mix in with the rupees in pots, rocks, crates and on the ground. Touching one takes 10 rupees." },
   { key: "color_breakables", group: "items", label: "Gold Hidden Treasure", type: "toggle",
     desc: "Pots, rocks and crates with something worth having are painted gold. A few are decoys." },
   { key: "item_pool", group: "items", label: "Item Pool", type: "choice",
@@ -161,11 +178,20 @@ const SETTINGS = [
     desc: { balanced: "The same items as the original game, one of each.",
             plentiful: "An extra copy of each important item takes the place of some rupee chests.",
             scarce: "Half the Heart Pieces become rupees." } },
+  { key: "progressive_items", group: "items", label: "Progressive Upgrades", type: "toggle",
+    desc: "Upgrades always arrive in order. The first strength item you find is the Goron's Bracelet, then the Silver and Golden Gauntlets. The same goes for scales, bomb bags, quivers, bullet bags and wallets." },
+  { key: "ammo_needs_holder", group: "items", label: "No Ammo Without the Bag", type: "toggle",
+    desc: "You won't find bombs, Bombchus or arrows lying around before you have something to carry them in." },
+  { key: "shop_bombs_with_bag", group: "items", label: "Shop Bombs With the Bag", type: "toggle",
+    desc: "The Market shop sells bombs as soon as you have a bomb bag, instead of waiting until Dodongo's Cavern is done." },
   { key: "starting_items", group: "items", label: "Starting Inventory", type: "multi",
     desc: "Equipment you start a new file with. Logic counts these as already found." },
 
   { key: "skip_intro", group: "time", label: "Skippable Opening", type: "toggle", desc: "Press the skip button during the opening movie, just like other cutscenes." },
   { key: "skip_area_intros", group: "time", label: "Skip Area Intros", type: "toggle", desc: "No camera tour or name banner the first time you enter an area." },
+  { key: "skip_owls", group: "time", label: "Skip Owls", type: "toggle", desc: "Kaepora Gaebora no longer stops you in Hyrule Field, the Lost Woods or Zora's River. His rides at Lake Hylia and Death Mountain still work." },
+  { key: "skip_saria_gift", group: "time", label: "Skip Saria's Farewell", type: "toggle", desc: "Saria's bridge goodbye is skipped. You hold up her randomized gift right away instead of watching the full scene." },
+  { key: "skip_tutorials", group: "time", label: "Skip Kokiri Tutorials", type: "toggle", desc: "The targeting lesson above the Kokiri Shop no longer stops you." },
   { key: "skip_zelda", group: "time", label: "Skip Child Zelda", type: "toggle", desc: "Begin with Zelda's Letter and her lullaby, skipping the castle visit." },
   { key: "free_scarecrow", group: "time", label: "Free Scarecrow", type: "toggle", desc: "The scarecrow's song is already learned. Still experimental." },
   { key: "chest_size", group: "time", label: "Chest Size", type: "choice",
@@ -173,6 +199,10 @@ const SETTINGS = [
     desc: { match: "Large chests mean something important or a boss key. Everything else comes in a small, quick chest.",
             small: "Every chest is small and opens quickly.",
             vanilla: "Every chest keeps its normal size." } },
+  { key: "skulltulas_anytime", group: "time", label: "Gold Skulltulas Any Time", type: "toggle",
+    desc: "Every Gold Skulltula is out day or night. No waiting for nighttime or playing the Sun's Song." },
+  { key: "open_fairy_fountains", group: "time", label: "Open Fairy Fountains", type: "toggle",
+    desc: "The rocks and walls in front of every Great Fairy Fountain are already gone, so you can walk in at any age. Logic counts them as open." },
   { key: "mask_quest", group: "time", label: "Complete Mask Quest", type: "toggle", desc: "The Happy Mask Shop lends all eight masks from the start." },
 
   { key: "map_markers", group: "help", label: "Map Markers", type: "toggle", desc: "Every chest, and every important item outside a chest, gets a chest icon on the pause map that disappears once collected. Each area's name shows how many there are." },
@@ -190,22 +220,23 @@ const SETTINGS = [
 const PRESETS = [
   ["Beginner", "Forgiving logic, no traps", { logic: "safe", traps: "off", small_anything: false, shuffle_pots: false, shuffle_crates: false, shuffle_beehives: false, shuffle_grass: false, shuffle_rocks: false, shuffle_rupees: false, open_forest: "open" }],
   ["Standard", "What I usually play", null],
-  ["Full Randomizer", "Everything shuffled, with logic", { logic: "relaxed", traps: "some", small_anything: true,
+  ["Full Randomizer", "Everything shuffled, with logic", { logic: "relaxed", traps: "5", small_anything: true,
     shuffle_chests: true, cutscene_chests: true, shuffle_npcs: true, shuffle_shops: true, shuffle_floor: true,
     shuffle_rupees: true, shuffle_hearts: true, shuffle_pots: true, shuffle_crates: true, shuffle_beehives: true,
     shuffle_grass: true, shuffle_rocks: true, shuffle_maps_compasses: true, shuffle_songs: true, tokens: "all",
-    scrubs: true, shuffle_gerudo_card: true, shuffle_frogs: true, small_keys: "anywhere", boss_keys: "anywhere",
+    scrubs: true, shuffle_gerudo_card: true, shuffle_ocarinas: true, shuffle_frogs: true, small_keys: "anywhere", boss_keys: "anywhere",
     shuffle_minigames: true, shuffle_sidequests: true, shuffle_skulltula_rewards: true, shuffle_great_fairies: true,
     shuffle_story_gifts: true, shuffle_trade_rewards: true,
     color_breakables: true, map_markers: true, hints: "balanced" }],
-  ["Chaos", "No logic, everything shuffled, many traps", { logic: "none", traps: "lots", small_anything: true,
+  ["Chaos", "No logic, everything shuffled, many traps", { logic: "none", traps: "30", small_anything: true,
     shuffle_pots: true, shuffle_crates: true, shuffle_beehives: true, shuffle_grass: true, shuffle_rocks: true, shuffle_rupees: true, shuffle_hearts: true, shuffle_floor: true, open_forest: "open", shuffle_songs: true,
     tokens: "all", scrubs: true, small_keys: "anywhere", boss_keys: "anywhere", chest_size: "match", hints: "balanced",
-    shuffle_gerudo_card: true, shuffle_frogs: true, shuffle_minigames: true, shuffle_sidequests: true,
+    shuffle_gerudo_card: true, shuffle_ocarinas: true, shuffle_frogs: true, shuffle_minigames: true, shuffle_sidequests: true,
     shuffle_skulltula_rewards: true, shuffle_great_fairies: true, shuffle_story_gifts: true,
     shuffle_trade_rewards: true }],
 ];
 
+const LEGACY_TRAPS = { some: "5", lots: "20" };
 const TITLE_ID = "0400486024DEC000";
 const EMULATORS = [
   ["Lichii", "Tested", `%APPDATA%\\lichii\\load\\${TITLE_ID}\\`, `~/.local/share/lichii/load/${TITLE_ID}/`],
@@ -222,9 +253,9 @@ function renderInstall() {
   const html = `
     <ol class="install-steps">
       <li>Download the mod zip above.</li>
-      <li>Open your emulator's mod folder for Ocarina of Time. The quickest way is to right-click the game in the emulator's game list and choose <b>Open Mod Data Location</b> (yuzu family) or <b>Open Mods Directory</b> (Ryujinx family). The folders are listed below.</li>
-      <li>Unzip the download into that folder. You should end up with <code>${TITLE_ID}/OoT Randomizer/romfs/</code>. If an older seed is there, replace it.</li>
-      <li>Start the game and begin a <b>new save file</b>.</li>
+      <li>${T("Open your emulator's mod folder for Ocarina of Time. The quickest way is to right-click the game in the emulator's game list and choose <b>Open Mod Data Location</b> (yuzu family) or <b>Open Mods Directory</b> (Ryujinx family). The folders are listed below.")}</li>
+      <li>${T("Unzip the download into that folder. You should end up with <code>{0}/OoT Randomizer/romfs/</code>. If an older seed is there, replace it.", TITLE_ID)}</li>
+      <li>${T("Start the game and begin a <b>new save file</b>.")}</li>
     </ol>
     <div class="emu-table">
       <div class="emu-row head"><span>Emulator</span><span>Windows</span><span>Linux</span></div>
@@ -267,13 +298,17 @@ function renderSettings() {
   if (state.group === "cosmetics") renderColors(box);
   for (const s of list) {
     const el = document.createElement("div");
-    el.className = "setting" + (s.soon ? " planned" : "");
+    // A setting that only does something while another one is on (or off) is greyed out, with a line saying why.
+    const blocker = s.needs && Object.entries(s.needs).find(([k, want]) => Boolean(state.options[k]) !== want);
+    const off = !!s.soon || !!blocker;
+    el.className = "setting" + (s.soon ? " planned" : "") + (blocker ? " blocked" : "");
     const value = s.soon ? (s.options ? s.options[0][0] : false) : state.options[s.key];
     el.innerHTML = `<div class="head"><span class="label">${esc(s.label)}</span>${s.soon ? '<i class="badge planned">Coming Soon</i>' : ""}</div>`;
     if (s.type === "choice") {
       const sel = document.createElement("select");
+      sel.setAttribute("aria-label", s.label);
       sel.innerHTML = s.options.map(([v, l]) => `<option value="${v}"${String(v) === String(value) ? " selected" : ""}>${esc(l)}</option>`).join("");
-      sel.disabled = !!s.soon;
+      sel.disabled = off;
       sel.onchange = () => { state.options[s.key] = sel.value; renderSettings(); updateString(); };
       el.appendChild(sel);
     } else if (s.type === "multi") {
@@ -302,11 +337,20 @@ function renderSettings() {
       });
       el.appendChild(actions);
     } else if (s.type === "toggle") {
-      el.appendChild(switchEl(value, s.soon, () => { state.options[s.key] = !state.options[s.key]; renderSettings(); updateString(); }));
+      const sw = switchEl(value, off, () => { state.options[s.key] = !state.options[s.key]; renderSettings(); updateString(); });
+      sw.setAttribute("role", "switch");
+      sw.setAttribute("aria-checked", value ? "true" : "false");
+      sw.setAttribute("aria-label", s.label);
+      el.appendChild(sw);
     } else {
       el.insertAdjacentHTML("beforeend", `<span class="always">Always on</span>`);
     }
     el.insertAdjacentHTML("beforeend", `<div class="desc">${esc(descFor(s, value))}</div>`);
+    if (blocker) {
+      const other = SETTINGS.find(x => x.key === blocker[0]);
+      const why = blocker[1] ? T("Turn on {0} to use this.", T(other.label)) : T("Turn off {0} to use this.", T(other.label));
+      el.insertAdjacentHTML("beforeend", `<div class="needs">${esc(why)}</div>`);
+    }
     box.appendChild(el);
   }
 }
@@ -317,8 +361,8 @@ function renderModels(box) {
     el.className = "setting";
     const current = state.options.cosmetics[key] || slot.default;
     el.innerHTML = `<div class="head"><span class="label">${esc(slot.label)}</span></div>
-      <select>${slot.choices.map(n => `<option${n === current ? " selected" : ""}>${esc(n)}</option>`).join("")}</select>
-      <div class="desc">Lunk puts adult Link's body on young Link. Lank stretches young Link's body over adult Link. Purely cosmetic.</div>`;
+      <select>${slot.choices.map(n => `<option value="${esc(n)}"${n === current ? " selected" : ""}>${esc(n)}</option>`).join("")}</select>
+      ${slot.desc ? `<div class="desc">${esc(slot.desc)}</div>` : ""}`;
     el.querySelector("select").onchange = e => { state.options.cosmetics[key] = e.target.value; updateString(); };
     box.appendChild(el);
   }
@@ -338,7 +382,7 @@ function renderColors(box) {
     const specials = slot.match ? ["Contrast", "Match Tunic", ...SPECIAL] : SPECIAL;
     el.innerHTML = `<div class="head"><span class="label">${esc(slot.label)}</span></div>
       <div class="color-row"><div class="swatch"></div><select>${
-        [...specials, ...Object.keys(slot.palette)].map(n => `<option${(isCustom ? n === "Custom" : n === current) ? " selected" : ""}>${esc(n)}</option>`).join("")
+        [...specials, ...Object.keys(slot.palette)].map(n => `<option value="${esc(n)}"${(isCustom ? n === "Custom" : n === current) ? " selected" : ""}>${esc(n)}</option>`).join("")
       }</select><input type="color" style="display:none"></div>
       <div class="desc">${slot.match ? "Contrast picks a complementary trim color for the chosen tunic." : "Classic color names, a random pick tied to the seed, or any color you like."}</div>`;
     const sel = el.querySelector("select"), pick = el.querySelector("input"), swatch = el.querySelector(".swatch");
@@ -372,9 +416,13 @@ function updateString() {
   markPreset();
 }
 
+// Choice menus hand back strings, so Ganon's Trials reads "6" while the defaults say 6. Both mean the same thing.
+const same = (a, b) => (a !== null && typeof a === "object") || (b !== null && typeof b === "object")
+  ? JSON.stringify(a) === JSON.stringify(b) : String(a) === String(b);
+
 function presetMatches(values) {
   const want = Object.assign({}, state.defaults, values || {});
-  return liveKeys().every(k => JSON.stringify(state.options[k]) === JSON.stringify(want[k]));
+  return liveKeys().every(k => same(state.options[k], want[k]));
 }
 
 function markPreset() {
@@ -386,17 +434,62 @@ function markPreset() {
   });
 }
 
-function loadString() {
+// The value a settings string holds for one setting, or undefined when it isn't one this setting can take.
+function cleanValue(s, v) {
+  if (s.type === "choice") {
+    const hit = s.options.find(([o]) => String(o) === String(v));
+    return hit ? hit[0] : undefined;
+  }
+  if (s.type === "toggle") return typeof v === "boolean" ? v : undefined;
+  if (s.type === "multi") {
+    const known = (state.defaults && state.defaults.starting_choices) || {};
+    return Array.isArray(v) ? v.filter(x => typeof x === "string" && x in known) : undefined;
+  }
+  return undefined;
+}
+
+// Reads a settings string into the settings above. Returns false when it can't be read at all.
+function loadString(text, quiet) {
+  const input = String(text === undefined ? $("settings-string").value : text).trim();
   try {
-    const data = JSON.parse(decodeURIComponent(escape(atob($("settings-string").value.trim()))));
-    for (const k of liveKeys()) if (k in data) state.options[k] = data[k];
-    if (data.cosmetics) state.options.cosmetics = data.cosmetics;
+    const data = JSON.parse(decodeURIComponent(escape(atob(input))));
+    if (!data || typeof data !== "object" || Array.isArray(data)) throw new TypeError(Array.isArray(data) ? "array" : typeof data);
+    if ("shuffle_breakables" in data) {  // strings from before pots, crates, beehives and grass were split up
+      for (const k of ["shuffle_pots", "shuffle_crates", "shuffle_beehives", "shuffle_grass"]) if (!(k in data)) data[k] = data.shuffle_breakables;
+    }
+    if (data.traps in LEGACY_TRAPS) data.traps = LEGACY_TRAPS[data.traps];
+    let skipped = 0;
+    for (const s of SETTINGS) {
+      if (s.soon || s.type === "always" || !(s.key in data)) continue;
+      const v = cleanValue(s, data[s.key]);
+      if (v === undefined) skipped++;
+      else state.options[s.key] = v;
+    }
+    if (data.cosmetics && typeof data.cosmetics === "object" && !Array.isArray(data.cosmetics)) {
+      state.options.cosmetics = Object.fromEntries(Object.entries(data.cosmetics).filter(([, v]) => typeof v === "string"));
+    }
+    $("settings-string").value = input;
     renderSettings();
-    markPreset();
-    setStatus("Settings loaded.");
+    // Keep the string exactly as given, so two players can compare theirs, unless part of it had to be dropped.
+    if (skipped) updateString();
+    else markPreset();
+    if (!quiet) {
+      setStatus(skipped ? "Settings loaded. A few values in the string weren't recognized, so those settings kept their current values." : "Settings loaded.");
+    }
+    return true;
   } catch (e) {
-    reportError("settings-string", e, { input: $("settings-string").value.slice(0, 2000) });
+    reportError("settings-string", e, { input: input.slice(0, 2000) });
     setStatus("That settings string could not be read.", "error");
+    return false;
+  }
+}
+
+async function copyText(text, done) {
+  try {
+    await navigator.clipboard.writeText(text);
+    setStatus(done);
+  } catch {
+    setStatus("Your browser wouldn't let the page copy. Select the text and copy it yourself.", "error");
   }
 }
 
@@ -417,12 +510,91 @@ function renderPresets() {
     b.onclick = () => { applyPreset(values); setStatus(`${name} settings applied.`); };
     box.appendChild(b);
   }
+  const s = document.createElement("button");
+  s.className = "preset";
+  s.classList.add("surprise");
+  s.innerHTML = `<div class="name">Surprise Me</div><div class="desc">Random rules, still beatable</div>`;
+  s.onclick = surprise;
+  box.appendChild(s);
+  renderMyPresets();
+}
+
+// Rolls the rule settings at random, leaving timesavers, help and cosmetics as they are. Logic is never turned off,
+// and chests and gifts stay shuffled so there's always room to place everything.
+function surprise() {
+  const pick = list => list[Math.floor(Math.random() * list.length)];
+  for (const s of SETTINGS) {
+    if (s.soon || !["main", "shuffle", "world", "items"].includes(s.group)) continue;
+    if (s.type === "choice") state.options[s.key] = pick(s.options)[0];
+    else if (s.type === "toggle") state.options[s.key] = Math.random() < 0.5;
+  }
+  Object.assign(state.options, {
+    logic: pick(["safe", "relaxed"]), traps: pick(["off", "5", "5", "10"]), shuffle_chests: true, shuffle_npcs: true,
+  });
+  renderSettings();
+  updateString();
+  setStatus("Random rules rolled. Logic still makes sure the seed can be finished. Peek at the settings, or don't.");
+}
+
+const MY_PRESETS_KEY = "ootrando-my-presets";
+
+function myPresets() {
+  try {
+    const list = JSON.parse(localStorage.getItem(MY_PRESETS_KEY) || "[]");
+    return Array.isArray(list) ? list.filter(p => p && typeof p.name === "string" && typeof p.string === "string") : [];
+  } catch { return []; }
+}
+
+function storeMyPresets(list) {
+  try { localStorage.setItem(MY_PRESETS_KEY, JSON.stringify(list.slice(0, 12))); return true; } catch { return false; }
+}
+
+function renderMyPresets(naming) {
+  const box = $("my-presets");
+  if (!box) return;
+  const list = myPresets();
+  const chips = list.map((p, i) => `<span class="my-preset"><button type="button" class="link" data-use="${i}" translate="no">${esc(p.name)}</button><button type="button" class="x" data-del="${i}" aria-label="${esc(T("Delete {0}", p.name))}">&times;</button></span>`).join("");
+  const tail = naming
+    ? `<span class="my-name"><input id="my-name" type="text" maxlength="40" spellcheck="false" aria-label="${esc(T("Preset name"))}" value="${esc(T("My settings {0}", list.length + 1))}"><button type="button" class="link" id="my-ok">Save</button><button type="button" class="link" id="my-cancel">Cancel</button></span>`
+    : `<button type="button" class="link" id="my-save">${list.length ? "Save current settings" : "Save these settings as your own preset"}</button>`;
+  box.innerHTML = (list.length ? `<span class="my-label">Your presets:</span>` : "") + chips + tail;
+  box.querySelectorAll("[data-use]").forEach(b => b.onclick = () => {
+    const p = myPresets()[+b.dataset.use];
+    if (p && loadString(p.string, true)) setStatus(T("{0} settings applied.", p.name));
+  });
+  box.querySelectorAll("[data-del]").forEach(b => b.onclick = () => {
+    const all = myPresets();
+    const [gone] = all.splice(+b.dataset.del, 1);
+    storeMyPresets(all);
+    renderMyPresets();
+    if (gone) setStatus(T("Deleted the preset {0}.", gone.name));
+  });
+  if (naming) {
+    const input = $("my-name");
+    const save = () => {
+      const name = input.value.trim().slice(0, 40);
+      if (!name) return input.focus();
+      const all = myPresets().filter(p => p.name !== name);
+      all.unshift({ name, string: $("settings-string").value });
+      const ok = storeMyPresets(all);
+      renderMyPresets();
+      if (ok) setStatus(T("Saved as {0}. It stays in this browser.", name));
+      else setStatus("Your browser wouldn't let the page save it.", "error");
+    };
+    $("my-ok").onclick = save;
+    $("my-cancel").onclick = () => renderMyPresets();
+    input.onkeydown = e => { if (e.key === "Enter") save(); else if (e.key === "Escape") renderMyPresets(); };
+    input.focus();
+    input.select();
+  } else {
+    $("my-save").onclick = () => renderMyPresets(true);
+  }
 }
 
 function renderPicker(info, error, warning) {
   const box = $("game-box");
   box.className = "game-box picker" + (info ? "" : " missing");
-  const meta = info && [info.size_gb ? `${info.size_gb} GB` : info.source, `Title ${info.title_id}`, info.version].filter(Boolean).map(esc).join(" &middot; ");
+  const meta = info && [info.size_gb ? `${info.size_gb} GB` : info.source, T("Title {0}", info.title_id), info.version].filter(Boolean).map(esc).join(" &middot; ");
   box.innerHTML = info
     ? `<div class="name"><span class="ok-dot"></span>${esc(info.name)}</div>
        <div class="meta">${meta}</div>
@@ -437,7 +609,7 @@ function renderPicker(info, error, warning) {
          <button class="primary" id="pick-game">Choose Game File</button>
          <button class="ghost" id="pick-folder">Choose Extracted Folder</button>
        </div>
-       <div class="meta">Fully supported: <b>.nup</b> files and extracted <b>RomFS folders</b>.</div>
+       <div class="meta">${T("Fully supported: <b>.nup</b> files and extracted <b>RomFS folders</b>.")}</div>
        <div class="meta">NSP, XCI and similar files: it will try. If it can't read one, it sends me a short note about how the file is laid out so I can add support. No game data is ever sent.</div>
        ${error ? `<div class="pick-error">${esc(error)}</div>` : ""}`;
   const input = document.createElement("input");
@@ -479,6 +651,7 @@ async function loadGame(kind, getSource, file) {
     const info = kind === "file" ? await api.openGame(source) : await api.openFolder(source);
     state.gameReady = true;
     state.gameInfo = info;
+    window.dispatchEvent(new CustomEvent("oot-game"));
     let warning = "";
     if (info.known_version === false) {
       warning = "I couldn't recognise this game version. The mod may not match it, so if anything goes wrong, try a .nup file instead. A short report was sent to me so I can look into it.";
@@ -493,13 +666,20 @@ async function loadGame(kind, getSource, file) {
     if (e.unsupported) {
       reportError("unsupported-format", e, what);
       const known = e.format !== "unknown";
-      const message = (known
-        ? `This looks like an ${e.format} file (${e.contents}). It is encrypted, so it can't be read in the browser yet. `
-        : "This isn't a game format we recognise yet. ") +
-        `A short report about how the file is laid out (${known ? "file names and sizes only, " : ""}no game data) was sent to me so I can add support. ` +
-        "For now, please use a .nup file or an extracted RomFS folder.";
+      const ext = file && file.name.includes(".") ? file.name.split(".").pop().toLowerCase() : "";
+      const OTHER = { n64: "N64", z64: "N64", v64: "N64", "3ds": "3DS", cia: "3DS", cci: "3DS", iso: "GameCube or Wii", gcm: "GameCube", rvz: "GameCube or Wii", wbfs: "Wii", wad: "Wii" };
+      const message = (ext === "exe"
+        ? [T("That's a program, not the game. Choose your Ocarina of Time .nup file or the romfs folder you extracted from it.")]
+        : OTHER[ext]
+        ? [T("This looks like a {0} ROM. This randomizer only works with the Nintendo Switch 2 version of Ocarina of Time.", OTHER[ext]),
+           OTHER[ext] === "N64" ? T("For the N64 version, the original randomizer at ootrandomizer.com is what you want.") : ""]
+        : [known ? T("This looks like an {0} file ({1}). It is encrypted, so it can't be read in the browser yet.", e.format, e.contents)
+                 : T("This isn't a game format we recognise yet."),
+           known ? T("A short report about how the file is laid out (file names and sizes only, no game data) was sent to me so I can add support.")
+                 : T("A short report about how the file is laid out (no game data) was sent to me so I can add support."),
+           T("For now, please use a .nup file or an extracted RomFS folder.")]).filter(Boolean).join(" ");
       renderPicker(null, message);
-      setStatus("This game format isn't supported yet.", "error");
+      setStatus(ext === "exe" ? "That file isn't the game." : OTHER[ext] ? "That's not the Switch 2 version of the game." : "This game format isn't supported yet.", "error");
     } else {
       reportError(kind === "file" ? "open-game" : "open-folder", e, what);
       renderPicker(null, e.message);
@@ -534,15 +714,24 @@ async function folderFromHandle(dir) {
     const name = parts.pop();
     return (await (await dirFor(root, parts)).getFileHandle(name)).getFile();
   };
+  const isRoot = async d => {
+    try { await (await d.getDirectoryHandle("Pack")).getFileHandle("ZsDic.pack.zs"); return true; } catch { return false; }
+  };
   let root = null;
-  for (const candidate of ["", "romfs", "RomFS"]) {
-    try {
-      const sub = candidate ? await dir.getDirectoryHandle(candidate) : dir;
-      await (await sub.getDirectoryHandle("Pack")).getFileHandle("ZsDic.pack.zs");
-      root = sub;
-      break;
-    } catch {}
+  let level = [dir];
+  for (let depth = 0; depth < 4 && level.length && !root; depth++) {
+    const next = [];
+    for (const d of level) {
+      if (await isRoot(d)) { root = d; break; }
+      if (depth < 3) {
+        try {
+          for await (const [, h] of d.entries()) if (h.kind === "directory" && next.length < 200) next.push(h);
+        } catch {}
+      }
+    }
+    level = next;
   }
+  if (!root && list.dirs.some(d => d.split("/")[0] === dir.name)) throw new Error("That folder is inside the RomFS. Choose the romfs folder that contains it instead.");
   if (!root) throw new Error("Couldn't find the game files in that folder. Choose the romfs folder you extracted from Ocarina of Time.");
   dirs.clear();
   const found = new Map();
@@ -583,7 +772,13 @@ async function folderFromList(fileList) {
 }
 
 function updateGenerate() {
-  $("generate").disabled = state.busy || !state.gameReady || !state.defaults;
+  $("generate").disabled = state.busy || state.trackerBusy || !state.gameReady || !state.defaults;
+  if (!$("track-old")) return;
+  const off = $("generate").disabled;
+  $("track-old").hidden = !api.webTracker;
+  $("track-only").disabled = off;
+  $("track-zip").disabled = off;
+  $("track-zip-label").classList.toggle("disabled", off);
 }
 
 function renderGame(g) {
@@ -612,6 +807,9 @@ function renderResult(r) {
   const stats = [[r.locations, "Locations"], [r.moved, "Items Moved"], [r.hidden, "Gold Treasures"], [r.traps, "Traps"]];
   if (!noLogic) stats.push([r.rounds.length, "Rounds"]);
   $("r-stats").innerHTML = stats.map(([n, l]) => `<div class="stat"><div class="n">${n}</div><div class="l">${l}</div></div>`).join("");
+  const code = Array.isArray(r.code) ? r.code : [];
+  $("r-verify").hidden = !code.length;
+  $("r-code").textContent = code.join(" · ");
   $("r-download").href = r.download;
   $("r-spoiler").href = r.spoiler_url;
   if (r.download_name) $("r-download").download = r.download_name;
@@ -623,18 +821,221 @@ function renderResult(r) {
   $("result").scrollIntoView({ behavior: "smooth" });
 }
 
+function setTrackerStatus(text, kind, id) {
+  const el = $(id || state.trackerStatus || "r-tracker-status");
+  el.hidden = false;
+  el.className = "note" + (kind === "error" ? " error" : "");
+  el.innerHTML = kind === "busy" ? `<span class="spinner"></span>${esc(text)}` : esc(text);
+}
+
+function resetTracker(seed) {
+  state.trackerData = null;
+  $("tracker-part").hidden = !(api.tracker || api.webTracker);
+  $("t-title").textContent = T("Tracker for seed {0}", seed);
+  $("t-open").hidden = true;
+  $("t-save").hidden = true;
+  $("t-status").hidden = true;
+  $("r-tracker-box").hidden = !api.tracker;
+  $("r-tracker").hidden = false;
+  $("r-tracker").disabled = false;
+  $("r-tracker-file").hidden = true;
+  $("r-tracker-status").hidden = true;
+}
+
+async function buildWebTracker() {
+  if (!api.webTracker) return;
+  state.trackerBusy = true;
+  state.trackerStatus = "t-status";
+  updateGenerate();
+  setTrackerStatus("Drawing the maps for your tracker", "busy");
+  try {
+    const data = await api.buildWebTracker();
+    state.trackerData = data;
+    $("t-save").hidden = false;
+    let stored = false;
+    try {
+      await window.OOT_TRACKERS.save(data);
+      stored = true;
+    } catch (e) {
+      reportError("tracker-store", e);
+    }
+    if (stored) {
+      $("t-open").href = `tracker.html#seed=${encodeURIComponent(data.seed)}`;
+      $("t-open").hidden = false;
+      $("t-status").hidden = true;
+    } else {
+      setTrackerStatus("Your browser wouldn't let the site save the tracker, so it can't open in a new tab. Download it instead and open the file.", "error");
+    }
+  } catch (e) {
+    reportError("web-tracker", e);
+    setTrackerStatus(e.message, "error");
+  } finally {
+    state.trackerBusy = false;
+    state.trackerStatus = null;
+    updateGenerate();
+  }
+}
+
+async function saveWebTracker() {
+  if (!state.trackerData) return;
+  $("t-save").disabled = true;
+  try {
+    const html = await window.OOT_TRACKERS.html(state.trackerData);
+    const url = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
+    const a = Object.assign(document.createElement("a"), { href: url, download: `OoT-Randomizer-${state.trackerData.seed}-tracker.html` });
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  } catch (e) {
+    reportError("tracker-html", e);
+    setTrackerStatus(e.message, "error", "t-status");
+  } finally {
+    $("t-save").disabled = false;
+  }
+}
+
+const SEEDS_KEY = "ootrando-seed-settings";
+
+function seedBook() {
+  try { return JSON.parse(localStorage.getItem(SEEDS_KEY) || "{}") || {}; } catch { return {}; }
+}
+
+function rememberSeed(typed, seed, string) {
+  const book = seedBook();
+  const entry = { string, saved: Date.now() };
+  book[String(seed)] = entry;
+  const word = String(typed || "").trim().toLowerCase();
+  if (word && word !== String(seed)) book[word] = entry;
+  const keep = Object.entries(book).sort((a, b) => b[1].saved - a[1].saved).slice(0, 60);
+  try { localStorage.setItem(SEEDS_KEY, JSON.stringify(Object.fromEntries(keep))); } catch {}
+}
+
+function setTrackWarn(text, kind) {
+  const el = $("track-warn");
+  el.hidden = !text;
+  el.className = "note" + (kind === "error" ? " error" : "");
+  el.textContent = text || "";
+}
+
+function clearTrackWarn() {
+  state.trackWarned = null;
+  setTrackWarn("");
+  $("track-only").textContent = T("Tracker only");
+}
+
+function trackSeedClick() {
+  const typed = $("seed").value.trim();
+  if (!typed) {
+    setTrackWarn(T("Type the seed you want a tracker for first."), "error");
+    return;
+  }
+  const saved = seedBook()[typed.toLowerCase()];
+  if (saved) {
+    if (saved.string !== $("settings-string").value) {
+      $("settings-string").value = saved.string;
+      loadString();
+    }
+    clearTrackWarn();
+    setTrackWarn(T("This browser made seed {0}, so its tracker uses the exact settings it was made with.", typed));
+  } else {
+    const key = typed + "|" + $("settings-string").value;
+    if (state.trackWarned !== key) {
+      state.trackWarned = key;
+      setTrackWarn(T("This browser didn't make seed {0}, so the tracker will use the settings string above. If it isn't exactly the one the seed was made with, the map won't match your game. Loading the mod .zip is the safer choice for seeds made after December 2, 2026.", typed), "error");
+      $("track-only").textContent = T("Build it anyway");
+      return;
+    }
+    clearTrackWarn();
+  }
+  trackerOnly(() => api.trackFromSeed(seedOptions()));
+}
+
+async function trackerOnly(load) {
+  if (state.busy || state.trackerBusy || !state.gameReady) return;
+  state.trackerBusy = true;
+  state.trackerStatus = "status";
+  updateGenerate();
+  setStatus("Getting the seed ready", "busy");
+  try {
+    const info = await load();
+    $("seed").value = info.seed;
+    $("result").hidden = true;
+    setStatus(T("Seed {0} is loaded. Building its tracker below.", info.seed));
+    resetTracker(info.seed);
+    $("tracker-part").scrollIntoView({ behavior: "smooth" });
+  } catch (e) {
+    reportError("track-old", e);
+    setStatus(e.message, "error");
+    return;
+  } finally {
+    state.trackerBusy = false;
+    state.trackerStatus = null;
+    updateGenerate();
+  }
+  await buildWebTracker();
+}
+
+async function downloadTracker() {
+  if (state.busy || state.trackerBusy) return;
+  state.trackerBusy = true;
+  state.trackerStatus = "r-tracker-status";
+  $("r-tracker").disabled = true;
+  updateGenerate();
+  setTrackerStatus("Building the tracker pack from your game files. This takes about a minute.", "busy");
+  try {
+    const pack = await api.trackerPack();
+    const link = $("r-tracker-file");
+    link.href = pack.url;
+    link.download = pack.name;
+    link.hidden = false;
+    $("r-tracker").hidden = true;
+    $("r-tracker-status").hidden = true;
+    link.click();
+  } catch (e) {
+    reportError("tracker", e);
+    setTrackerStatus(e.message, "error");
+    $("r-tracker").disabled = false;
+  } finally {
+    state.trackerBusy = false;
+    state.trackerStatus = null;
+    updateGenerate();
+  }
+}
+
+function usage(seed, secs) {
+  const match = PRESETS.find(p => presetMatches(p[2]));
+  const settings = {};
+  for (const k of liveKeys()) {
+    const v = state.options[k];
+    if (["string", "number", "boolean"].includes(typeof v)) settings[k] = String(v);
+  }
+  const cosmetics = {};
+  for (const [k, v] of Object.entries(state.options.cosmetics || {})) if (typeof v === "string") cosmetics[k] = v;
+  return { seed: String(seed || ""), string: $("settings-string").value, preset: match ? match[0] : "Custom", secs, settings, cosmetics, models: window.OOT_LAB ? window.OOT_LAB.usage() : {}, lang: LANG };
+}
+
 async function generate() {
   state.busy = true;
   updateGenerate();
   setStatus("Placing items, checking the playthrough and building the mod. This takes a minute or two.", "busy");
-  const options = { cosmetics: state.options.cosmetics, seed: $("seed").value };
-  for (const k of liveKeys()) options[k] = state.options[k];
+  const options = seedOptions();
+  const madeWith = $("settings-string").value;
+  if (window.OOT_LAB) options.custom_models = window.OOT_LAB.queued();
+  const started = performance.now();
+  let made = null;
   try {
     const r = await api.generate(options);
     if (!r.ok) { setStatus(r.error, "error"); return; }
     $("seed").value = r.seed;
     setStatus(`Seed ${r.seed} is ready.`);
+    state.made = { seed: r.seed, string: madeWith };
     renderResult(r);
+    rememberSeed(options.seed, r.seed, madeWith);
+    clearTrackWarn();
+    resetTracker(r.seed);
+    made = r.seed;
+    if (api.hosted) fetch("count.php", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify(usage(r.seed, Math.round((performance.now() - started) / 100) / 10)) }).catch(() => {});
   } catch (e) {
     reportError("generate", e);
     setStatus(api.hosted ? e.message : "The generator stopped responding. Is the OoT Website window still open?", "error");
@@ -642,9 +1043,104 @@ async function generate() {
     state.busy = false;
     updateGenerate();
   }
+  if (made !== null) await buildWebTracker();
+}
+
+// A link that opens the site with this seed and settings filled in, ready to generate the same game.
+function shareLink(seed, string) {
+  const url = new URL(location.href);
+  url.hash = new URLSearchParams({ seed: String(seed), s: string }).toString();
+  return url.toString();
+}
+
+function loadFromLink() {
+  const params = new URLSearchParams(location.hash.slice(1));
+  const seed = (params.get("seed") || "").trim().slice(0, 100), string = params.get("s");
+  if (!seed && !string) return false;
+  if (!state.defaults || state.busy) return false;
+  history.replaceState(null, "", location.pathname + location.search);
+  if (string && !loadString(string, true)) return true;
+  if (seed) $("seed").value = seed;
+  clearTrackWarn();
+  setStatus(seed && string ? T("Loaded seed {0} and its settings from the link. Same seed and settings make the same game.", seed)
+    : seed ? T("Loaded seed {0} from the link.", seed) : "Loaded the settings from the link.");
+  return true;
+}
+
+function seedOptions() {
+  const options = { cosmetics: state.options.cosmetics, seed: $("seed").value };
+  for (const k of liveKeys()) options[k] = state.options[k];
+  return options;
 }
 
 const CONTACT = "IcePeten@gmail.com";
+const DISCORD = "https://discord.gg/Tg7pqHkNaF";
+
+function setupCarousels() {
+  document.querySelectorAll(".carousel").forEach(box => {
+    const track = box.querySelector(".carousel-track");
+    const slides = [...track.children];
+    const prev = box.querySelector(".prev"), next = box.querySelector(".next");
+    const dots = slides.map((_, i) => {
+      const dot = document.createElement("button");
+      dot.type = "button";
+      dot.setAttribute("aria-label", `Picture ${i + 1}`);
+      dot.onclick = () => go(i);
+      box.querySelector(".carousel-dots").append(dot);
+      return dot;
+    });
+    const current = () => track.clientWidth ? Math.round(track.scrollLeft / track.clientWidth) : 0;
+    const go = i => track.scrollTo({ left: Math.max(0, Math.min(slides.length - 1, i)) * track.clientWidth });
+    const sync = () => {
+      const i = current();
+      dots.forEach((d, n) => d.classList.toggle("on", n === i));
+      prev.disabled = i <= 0;
+      next.disabled = i >= slides.length - 1;
+    };
+    prev.onclick = () => go(current() - 1);
+    next.onclick = () => go(current() + 1);
+    track.addEventListener("scroll", () => requestAnimationFrame(sync), { passive: true });
+    sync();
+  });
+}
+
+function setupLatestFixes() {
+  const list = $("latest-fixes");
+  if (!list) return;
+  document.querySelectorAll("#view-fixes .fix:not(.roadmap)").forEach((fix, i) => {
+    if (i >= 3) return;
+    const li = document.createElement("li");
+    const time = document.createElement("time");
+    time.textContent = fix.querySelector(".fix-date").textContent;
+    const p = fix.querySelector("p");
+    const text = fix.dataset.summary || p.textContent.replace(/^[^:]+:\s*/, "");
+    li.append(time, text);
+    list.append(li);
+  });
+}
+
+function setupUpdateNews() {
+  const box = $("update-news");
+  if (!box) return;
+  const since = Date.parse(box.dataset.since);
+  const list = $("update-list");
+  document.querySelectorAll("#view-fixes .fix:not(.roadmap)").forEach((fix) => {
+    const tag = fix.querySelector(".fix-tag");
+    if (Date.parse(fix.querySelector(".fix-date").textContent) < since || tag.classList.contains("broken")) return;
+    const p = fix.querySelector("p:not(.request-from)");
+    const li = document.createElement("li");
+    li.textContent = fix.dataset.summary || p.textContent.replace(/^[^:]+:\s*/, "");
+    if (tag.classList.contains("testing")) {
+      const note = document.createElement("span");
+      note.className = "update-testing";
+      note.textContent = "needs testing";
+      li.append(" ", note);
+    }
+    list.append(li);
+  });
+  $("update-count").textContent = list.children.length;
+  box.hidden = !list.children.length;
+}
 
 function setupFeedback() {
   const modal = $("feedback"), form = $("feedback-form"), status = $("fb-status"), send = $("fb-send");
@@ -652,6 +1148,11 @@ function setupFeedback() {
   const open = () => { modal.hidden = false; say(""); form.message.focus(); };
   const close = () => { modal.hidden = true; };
   $("open-feedback").onclick = open;
+  document.querySelectorAll("[data-open-feedback]").forEach(a => a.onclick = e => { e.preventDefault(); open(); });
+  if (DISCORD) {
+    document.querySelectorAll("[data-discord]").forEach(a => a.href = DISCORD);
+    document.querySelectorAll(".discord-only").forEach(el => el.hidden = false);
+  }
   document.querySelectorAll("[data-report-logic]").forEach(a => a.onclick = e => {
     e.preventDefault();
     form.kind.value = "Logic Problem";
@@ -676,19 +1177,24 @@ function setupFeedback() {
     }
     send.disabled = true;
     say(`<span class="spinner"></span>Sending`);
-    const fallback = `You can also email <a href="mailto:${CONTACT}?subject=${encodeURIComponent("OoT Randomizer " + data.get("kind"))}">${CONTACT}</a> directly.`;
+    const fallback = T("You can also email {0} directly.", `<a href="mailto:${CONTACT}?subject=${encodeURIComponent("OoT Randomizer " + data.get("kind"))}">${CONTACT}</a>`);
     try {
       const res = await fetch("feedback.php", { method: "POST", body: data });
       const r = await res.json();
       if (!r.ok) {
         if (res.status >= 500) reportError("feedback", r.error, { status: res.status });
-        return say(`${esc(r.error)} ${fallback}`, true);
+        return say(`${esc(T(r.error))} ${fallback}`, true);
       }
       form.message.value = "";
-      say("Thanks, I got it. I'll read it soon.");
+      if (data.get("kind") === "Logic Problem" && !String(data.get("email") || "").trim()) {
+        say(T(`Thanks, I got it. Since there's no email, I'll answer on the <a href="#" data-goto-logic>Logic Help</a> tab.`));
+        status.querySelector("[data-goto-logic]").onclick = ev => { ev.preventDefault(); close(); showView("logic"); $("views").scrollIntoView({ behavior: "smooth" }); };
+      } else {
+        say("Thanks, I got it. I'll read it soon.");
+      }
     } catch (e) {
       reportError("feedback", e);
-      say(`The message could not be sent from here. ${fallback}`, true);
+      say(`${T("The message could not be sent from here.")} ${fallback}`, true);
     } finally {
       send.disabled = false;
     }
@@ -696,18 +1202,10 @@ function setupFeedback() {
 }
 
 function setupGallery() {
-  const shots = [...document.querySelectorAll(".showcase .shot")];
   const box = $("lightbox");
-  if (!shots.length || !box) return;
-  const items = shots.map(f => ({
-    src: f.querySelector("a").getAttribute("href"),
-    alt: f.querySelector("img").alt,
-    title: f.querySelector("figcaption b").textContent,
-    text: f.querySelector("figcaption").lastChild.textContent.trim(),
-  }));
+  if (!box) return;
   const img = $("lb-img"), cap = $("lb-caption"), dots = $("lb-dots");
-  let index = 0;
-  dots.innerHTML = items.map((it, i) => `<button type="button" aria-label="Screenshot ${i + 1}: ${esc(it.title)}"></button>`).join("");
+  let items = [], index = 0;
   const show = i => {
     index = (i + items.length) % items.length;
     const it = items[index];
@@ -717,10 +1215,26 @@ function setupGallery() {
     [...dots.children].forEach((d, n) => d.classList.toggle("on", n === index));
     [index - 1, index + 1].forEach(n => { new Image().src = items[(n + items.length) % items.length].src; });
   };
-  const open = i => { show(i); box.hidden = false; document.body.style.overflow = "hidden"; $("lb-next").focus(); };
+  const open = (group, i) => {
+    items = group;
+    dots.innerHTML = items.map((it, n) => `<button type="button" aria-label="Screenshot ${n + 1}: ${esc(it.title)}"></button>`).join("");
+    [...dots.children].forEach((d, n) => { d.onclick = () => show(n); });
+    show(i);
+    box.hidden = false;
+    document.body.style.overflow = "hidden";
+    $("lb-next").focus();
+  };
   const close = () => { box.hidden = true; document.body.style.overflow = ""; };
-  shots.forEach((f, i) => { f.querySelector("a").onclick = e => { e.preventDefault(); open(i); }; });
-  [...dots.children].forEach((d, i) => { d.onclick = () => show(i); });
+  document.querySelectorAll(".showcase .shots").forEach(strip => {
+    const shots = [...strip.querySelectorAll(".shot")];
+    const group = shots.map(f => ({
+      src: f.querySelector("a").getAttribute("href"),
+      alt: f.querySelector("img").alt,
+      title: f.querySelector("figcaption b").textContent,
+      text: f.querySelector("figcaption").lastChild.textContent.trim(),
+    }));
+    shots.forEach((f, i) => { f.querySelector("a").onclick = e => { e.preventDefault(); open(group, i); }; });
+  });
   $("lb-prev").onclick = () => show(index - 1);
   $("lb-next").onclick = () => show(index + 1);
   $("lb-close").onclick = close;
@@ -744,14 +1258,30 @@ function setupGallery() {
 function showView(name) {
   document.querySelectorAll("#views button").forEach(b => b.classList.toggle("on", b.dataset.view === name));
   document.querySelectorAll(".view").forEach(v => v.hidden = v.id !== `view-${name}`);
+  document.querySelectorAll(".view[hidden] video").forEach(v => v.pause());
+  window.dispatchEvent(new CustomEvent("oot-view", { detail: name }));
 }
 
 async function init() {
   renderInstall();
+  setupLatestFixes();
+  setupUpdateNews();
+  setupCarousels();
   setupFeedback();
   setupGallery();
   document.querySelectorAll("#views button").forEach(b => b.onclick = () => showView(b.dataset.view));
-  api.onStatus(text => setStatus(text, "busy"));
+  api.onStatus(text => state.trackerBusy && state.trackerStatus !== "status" ? setTrackerStatus(text, "busy")
+    : window.OOT_LAB && window.OOT_LAB.busy() ? window.OOT_LAB.status(text) : setStatus(text, "busy"));
+  $("r-tracker").onclick = downloadTracker;
+  $("t-save").onclick = saveWebTracker;
+  $("track-only").onclick = trackSeedClick;
+  $("seed").addEventListener("input", clearTrackWarn);
+  $("track-zip").onchange = () => {
+    const file = $("track-zip").files[0];
+    $("track-zip").value = "";
+    clearTrackWarn();
+    if (file) trackerOnly(() => api.trackFromZip(file));
+  };
   $("generate").disabled = true;
   if (api.hosted) setStatus("Loading the randomizer engine. The first visit downloads about 15 MB.", "busy");
   let d;
@@ -759,7 +1289,7 @@ async function init() {
     d = await api.defaults();
   } catch (e) {
     reportError("engine-load", e);
-    setStatus("The randomizer engine could not load: " + e.message, "error");
+    setStatus([T("The randomizer engine could not load."), T(e.message), /reload/i.test(e.message) ? "" : T("Reloading the page usually fixes this.")].filter(Boolean).join(" "), "error");
     return;
   }
   state.defaults = d;
@@ -772,9 +1302,14 @@ async function init() {
   renderSettings();
   updateString();
   $("reroll").onclick = async () => { $("seed").value = await api.randomSeed(); };
-  $("copy-string").onclick = () => { navigator.clipboard.writeText($("settings-string").value); setStatus("Settings string copied."); };
-  $("load-string").onclick = loadString;
+  $("copy-string").onclick = () => copyText($("settings-string").value, "Settings string copied.");
+  $("load-string").onclick = () => loadString();
+  $("settings-string").addEventListener("keydown", e => { if (e.key === "Enter") loadString(); });
+  $("r-share").onclick = () => state.made && copyText(shareLink(state.made.seed, state.made.string),
+    "Link copied. Anyone who opens it gets this seed with these settings.");
+  $("r-copy-code").onclick = () => copyText($("r-code").textContent, "Verification code copied.");
   $("use-video-seed").onclick = () => {
+    showView("generate");
     $("seed").value = "145878048";
     $("settings-string").value = document.querySelector(".seed-used code.long").textContent.trim();
     loadString();
@@ -784,6 +1319,8 @@ async function init() {
   $("generate").onclick = generate;
   updateGenerate();
   setStatus(api.hosted ? "Ready. Choose your game file to begin." : "");
+  loadFromLink();
+  window.addEventListener("hashchange", () => { if (loadFromLink()) showView("generate"); });
 }
 
 init();

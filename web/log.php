@@ -62,6 +62,7 @@ $fields = [
     'Source' => $line($text('source', 300)),
     'Status' => $line($text('status', 10)),
     'Build' => $line($text('build', 20)),
+    'Language' => $line($text('lang', 12)),
     'Device' => $line('memory ' . $text('memory', 10) . ' GB, ' . $text('cores', 10) . ' cores, screen ' . $text('screen', 20)),
     'Browser' => $line(mb_substr($_SERVER['HTTP_USER_AGENT'] ?? '', 0, 300)),
     'Visitor' => $visitor,

@@ -65,7 +65,20 @@ class ModBuilder:
             self.loaded[path] = (root, version, endian)
         return self.loaded[path][0]
 
+    def _twin(self, path):
+        if path.startswith("Event/EventFlow/") and path.endswith(".bfevfl.zs") and ".110." not in path:
+            twin = path[: -len(".bfevfl.zs")] + ".110.bfevfl.zs"
+            if twin in self.game.files:
+                return twin
+        return None
+
     def _store(self, path, data):
+        twin = self._twin(path)
+        if twin:
+            self._store_one(twin, data)
+        self._store_one(path, data)
+
+    def _store_one(self, path, data):
         original = len(self.game.read(path))
         key = path[:-3] if path.endswith(".zs") else path
         entry = self.restbl.get(key)
@@ -89,6 +102,12 @@ class ModBuilder:
         self.files[path] = self.game.compress(path, data) if path.endswith(".zs") else data
 
     def put_compressed(self, path, compressed, size):
+        twin = self._twin(path)
+        if twin:
+            self._put_compressed_one(twin, compressed, size)
+        self._put_compressed_one(path, compressed, size)
+
+    def _put_compressed_one(self, path, compressed, size):
         original = len(self.game.read(path))
         key = path[:-3]
         entry = self.restbl.get(key)

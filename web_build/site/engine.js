@@ -1,5 +1,5 @@
 (() => {
-  const worker = new Worker("worker.js");
+  const worker = new Worker("/worker.js");
   const waiting = {};
   let statusHandler = () => {};
   let seedId = 0;
@@ -75,6 +75,48 @@
         download: zipUrl, download_name: `OoT-Randomizer-${summary.seed}.zip`,
         spoiler_url: spoilerUrl, spoiler_name: `OoT-Randomizer-${summary.seed}-spoiler.txt`,
       });
+    },
+    tracker: true,
+    async trackerPack() {
+      const p = once("tracker");
+      worker.postMessage({ type: "tracker" });
+      const { info, zip } = await p;
+      const url = URL.createObjectURL(new Blob([zip], { type: "application/zip" }));
+      urls.push(url);
+      return { url, name: `OoT-Randomizer-${info.seed}-tracker.zip` };
+    },
+    webTracker: true,
+    async buildWebTracker() {
+      const p = once("webtracker");
+      worker.postMessage({ type: "webtracker" });
+      const { json } = await p;
+      return JSON.parse(json);
+    },
+    async trackFromZip(file) {
+      const p = once("track-zip");
+      worker.postMessage({ type: "track-zip", file });
+      return (await p).info;
+    },
+    async trackFromSeed(options) {
+      const p = once("track-seed");
+      worker.postMessage({ type: "track-seed", options });
+      return (await p).info;
+    },
+    lab: true,
+    async labTarget(key) {
+      const p = once("lab-target");
+      worker.postMessage({ type: "lab-target", key });
+      return (await p).info;
+    },
+    async labFit(key, file) {
+      const p = once("lab-fit");
+      worker.postMessage({ type: "lab-fit", key, file });
+      return (await p).info;
+    },
+    async labDrop(key) {
+      const p = once("lab-drop");
+      worker.postMessage({ type: "lab-drop", key });
+      await p;
     },
   };
 })();

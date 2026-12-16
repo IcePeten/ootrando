@@ -15,6 +15,7 @@ Written with an AI coding assistant, directed and play-tested by the project own
 | Component | Use | License |
 |---|---|---|
 | [evfl](https://github.com/leoetlino/evfl) by leoetlino | Reading and writing event flowcharts | GPL-2.0-or-later |
+| [AINB](https://github.com/dt-12345/AINB) by dt-12345 | Reading and writing the game's AI files, included in `vendor/ainb` | GPL-2.0 (see `vendor/ainb/LICENSE`) |
 | [astc-encoder](https://github.com/ARM-software/astc-encoder) by Arm | Texture encoding, compiled to WebAssembly for the site | Apache-2.0 |
 | [Pyodide](https://pyodide.org) | Running the Python engine in the browser | MPL-2.0 |
 | [python-zstandard](https://github.com/indygreg/python-zstandard) | Zstandard compression | BSD-3-Clause |

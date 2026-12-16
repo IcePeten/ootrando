@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>OoT Model Lab</title>
+<style>
+  :root {
+    --bg: #0d1411;
+    --panel: #141e1a;
+    --panel-2: #1a2621;
+    --line: #26362f;
+    --text: #e7ece9;
+    --muted: #8fa39a;
+    --gold: #d8b25c;
+    --gold-2: #f0d48a;
+    --green: #3fa66b;
+    --red: #d36060;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font-family: "Segoe UI", system-ui, sans-serif; }
+  body {
+    background: radial-gradient(ellipse at top, #1b2a22 0%, var(--bg) 60%);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  header { text-align: center; padding: 22px 0 16px; }
+  h1 {
+    margin: 0; font-family: "Palatino Linotype", Georgia, serif; font-weight: 600;
+    font-size: 30px; letter-spacing: 3px; color: var(--gold-2);
+  }
+  .subtitle { margin-top: 6px; color: var(--muted); font-size: 12px; letter-spacing: 2px; text-transform: uppercase; }
+  .layout { flex: 1; display: grid; grid-template-columns: 360px 1fr; gap: 16px; padding: 0 20px 20px; min-height: 0; }
+  aside { display: flex; flex-direction: column; gap: 14px; overflow-y: auto; min-height: 0; padding-right: 2px; }
+  section {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+    padding: 18px 18px 20px; text-align: center;
+  }
+  h2 {
+    margin: 0 0 14px; font-size: 11.5px; font-weight: 600; letter-spacing: 2.5px;
+    text-transform: uppercase; color: var(--gold);
+  }
+  button {
+    font: inherit; cursor: pointer; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--panel-2); color: var(--text); padding: 9px 14px; transition: .15s;
+  }
+  button:hover { border-color: var(--gold); color: var(--gold-2); }
+  button:disabled { opacity: .45; cursor: default; border-color: var(--line); color: var(--text); }
+  button.primary { background: var(--gold); border-color: var(--gold); color: #1a1408; font-weight: 600; }
+  button.primary:hover { background: var(--gold-2); border-color: var(--gold-2); color: #1a1408; }
+  button.primary:disabled { background: var(--gold); color: #1a1408; }
+  .seed-line { text-align: center; color: var(--muted); font-size: 12.5px; margin-bottom: 10px; }
+  .seed-line b { color: var(--text); font-weight: 600; }
+  select#seed {
+    display: block; width: 100%; margin-bottom: 10px; font: inherit; font-size: 13px; padding: 7px 10px;
+    border-radius: 10px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text);
+    text-align: center; text-align-last: center;
+  }
+  select#seed.hidden { display: none; }
+  .slots { list-style: none; margin: 10px 0 0; padding: 0; font-size: 12px; color: var(--muted); line-height: 1.6; text-align: center; }
+  .slots b { color: var(--text); font-weight: 600; }
+  #send-status { text-align: center; }
+  .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .choice {
+    padding: 14px 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel-2);
+    cursor: pointer; transition: .15s; user-select: none;
+  }
+  .choice .name { font-weight: 600; font-size: 15px; }
+  .choice .desc { color: var(--muted); font-size: 11.5px; margin-top: 4px; }
+  .choice.wide { grid-column: span 2; }
+  .choice.active { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold) inset; }
+  .choice.active .name { color: var(--gold-2); }
+  .drop {
+    border: 1.5px dashed #3a5047; border-radius: 12px; padding: 26px 14px; background: var(--panel-2);
+    transition: .15s; cursor: pointer;
+  }
+  .drop:hover, .drop.hot { border-color: var(--gold); background: #1f2d27; }
+  .drop .big { font-size: 15px; font-weight: 600; }
+  .drop .small { color: var(--muted); font-size: 12px; margin-top: 6px; line-height: 1.5; }
+  .drop .file { margin-top: 10px; color: var(--gold-2); font-size: 13px; word-break: break-all; }
+  .status { min-height: 20px; color: var(--muted); font-size: 13px; margin-top: 14px; line-height: 1.5; }
+  .status.error { color: var(--red); white-space: pre-wrap; }
+  .status.ok { color: var(--green); }
+  .spinner {
+    display: inline-block; width: 12px; height: 12px; border: 2px solid var(--muted); border-top-color: var(--gold);
+    border-radius: 50%; animation: spin .8s linear infinite; vertical-align: -1px; margin-right: 8px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 10px; margin-bottom: 14px; }
+  .stat .n { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .stat .l { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 1.4px; margin-top: 2px; }
+  .meter { height: 8px; border-radius: 4px; background: #24332c; overflow: hidden; margin: 6px auto 4px; max-width: 260px; }
+  .meter > div { height: 100%; background: var(--green); border-radius: 4px; transition: width .3s; }
+  .meter.full > div { background: var(--gold); }
+  .meter-label { font-size: 11.5px; color: var(--muted); }
+  .notes { list-style: none; padding: 0; margin: 14px 0 0; font-size: 12.5px; line-height: 1.55; }
+  .notes li { margin-bottom: 6px; }
+  .notes li.warn { color: #e2bf6c; }
+  .parts { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 12px; }
+  .chip { font-size: 11.5px; padding: 3px 9px; border-radius: 20px; border: 1px solid var(--line); color: var(--muted); }
+  .hidden { display: none !important; }
+  .viewer {
+    position: relative; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; min-height: 0;
+    background: radial-gradient(ellipse at 50% 35%, #22332b 0%, #101814 70%);
+  }
+  canvas { display: block; width: 100%; height: 100%; }
+  .toolbar {
+    position: absolute; left: 50%; transform: translateX(-50%); bottom: 16px; display: flex; gap: 14px;
+    background: rgba(13, 20, 17, .82); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px;
+    backdrop-filter: blur(6px); align-items: center;
+  }
+  .group { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .group .gl { font-size: 9.5px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); }
+  .group .row { display: flex; gap: 6px; }
+  .toolbar button { padding: 6px 11px; font-size: 12.5px; }
+  .toolbar button.on { border-color: var(--gold); color: var(--gold-2); }
+  .sep { width: 1px; align-self: stretch; background: var(--line); }
+  .empty {
+    position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; color: var(--muted); pointer-events: none;
+  }
+  .empty .t { font-family: "Palatino Linotype", Georgia, serif; font-size: 22px; color: var(--gold-2); letter-spacing: 1px; }
+  .empty .s { font-size: 13px; margin-top: 8px; line-height: 1.6; }
+  .caption {
+    position: absolute; top: 14px; left: 50%; transform: translateX(-50%); font-size: 12px; color: var(--muted);
+    letter-spacing: 1.5px; text-transform: uppercase; background: rgba(13, 20, 17, .7); padding: 6px 14px;
+    border-radius: 20px; border: 1px solid var(--line);
+  }
+  .overlay {
+    position: fixed; inset: 0; background: rgba(8, 12, 10, .78); display: flex; align-items: center; justify-content: center;
+    z-index: 10; pointer-events: none;
+  }
+  .overlay .box {
+    border: 2px dashed var(--gold); border-radius: 20px; padding: 48px 70px; text-align: center; background: rgba(20, 30, 26, .9);
+  }
+  .overlay .t { font-family: "Palatino Linotype", Georgia, serif; font-size: 26px; color: var(--gold-2); letter-spacing: 1px; }
+  .overlay .s { color: var(--muted); font-size: 13px; margin-top: 8px; }
+  .actions { display: flex; gap: 8px; justify-content: center; margin-top: 14px; flex-wrap: wrap; }
+  #presets { display: contents; }
+  footer { text-align: center; color: var(--muted); font-size: 11.5px; line-height: 1.6; padding: 0 6px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "./vendor/three/build/three.module.js",
+  "three/addons/": "./vendor/three/addons/"
+} }
+</script>
+</head>
+<body>
+<header>
+  <h1>OoT Model Lab</h1>
+  <div class="subtitle">Test custom characters before they go in the game</div>
+</header>
+
+<div class="layout">
+  <aside>
+    <section>
+      <h2>Character</h2>
+      <div class="choices" id="targets"></div>
+    </section>
+
+    <section>
+      <h2>Model</h2>
+      <div class="drop" id="drop">
+        <div class="big" id="drop-big">Drop a model here</div>
+        <div class="small" id="drop-small"></div>
+        <div class="file hidden" id="file"></div>
+      </div>
+      <div class="actions">
+        <span id="presets"></span>
+        <button id="refit" disabled>Fit Again</button>
+      </div>
+      <div class="status" id="status">Pick a character, then drop in a model.</div>
+    </section>
+
+    <section id="report" class="hidden">
+      <h2>Fit Report</h2>
+      <div class="stats">
+        <div class="stat"><div class="n" id="r-bones">–</div><div class="l" id="l-bones">Bones matched</div></div>
+        <div class="stat"><div class="n" id="r-fingers">–</div><div class="l" id="l-fingers">Fingers</div></div>
+        <div class="stat"><div class="n" id="r-scale">–</div><div class="l" id="l-scale">Body scale</div></div>
+        <div class="stat"><div class="n" id="r-head">–</div><div class="l" id="l-head">Head scale</div></div>
+      </div>
+      <div class="meter" id="r-meter"><div></div></div>
+      <div class="meter-label" id="r-tris">–</div>
+      <div class="parts" id="r-parts"></div>
+      <ul class="notes" id="r-notes"></ul>
+      <div class="actions">
+        <button id="open">Open Files</button>
+      </div>
+    </section>
+
+    <section id="send" class="hidden">
+      <h2>Send to Game</h2>
+      <div class="seed-line" id="seed-line">No seed installed</div>
+      <select id="seed" class="hidden"></select>
+      <div class="actions">
+        <button id="export" class="primary">Export to Current Seed</button>
+        <button id="restore" disabled>Restore Original</button>
+      </div>
+      <div class="status" id="send-status">Replaces the character in your installed seed so you can try it in game.</div>
+    </section>
+
+    <footer>Previews don't change the game. Only Export to Current Seed does.<br>Fitted files are saved to Models\Lab.</footer>
+  </aside>
+
+  <div class="viewer" id="viewer">
+    <canvas id="canvas"></canvas>
+    <div class="empty" id="empty">
+      <div class="t">No model loaded</div>
+      <div class="s">Drop a model on the left to see it<br>fitted onto the character's skeleton.</div>
+    </div>
+    <div class="caption hidden" id="caption"></div>
+    <div class="toolbar">
+      <div class="group">
+        <div class="gl">View</div>
+        <div class="row">
+          <button data-view="front">Front</button>
+          <button data-view="side">Side</button>
+          <button data-view="back">Back</button>
+          <button data-view="face">Face</button>
+        </div>
+      </div>
+      <div class="sep"></div>
+      <div class="group">
+        <div class="gl">Pose</div>
+        <div class="row">
+          <button data-pose="tpose" class="on">T-Pose</button>
+          <button data-pose="relaxed">Relaxed</button>
+          <button data-pose="fists">Fists</button>
+          <button data-pose="walk">Walk</button>
+        </div>
+      </div>
+      <div class="sep"></div>
+      <div class="group">
+        <div class="gl">Show</div>
+        <div class="row">
+          <button id="t-ghost">Original</button>
+          <button id="t-wire">Wireframe</button>
+          <button id="t-spin">Spin</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="overlay">
+  <div class="box"><div class="t">Drop to fit</div><div class="s" id="overlay-sub"></div></div>
+</div>
+
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+
+const $ = (id) => document.getElementById(id);
+const state = { target: "impa", targets: [], file: null, busy: false, pose: "tpose", ghost: false, wire: false, seeds: [], fitTarget: null };
+
+const canvas = $("canvas");
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setPixelRatio(window.devicePixelRatio);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(32, 1, 0.01, 100);
+camera.position.set(0, 1.2, 5);
+const controls = new OrbitControls(camera, canvas);
+controls.target.set(0, 1, 0);
+controls.enableDamping = true;
+controls.autoRotateSpeed = 1.6;
+
+scene.add(new THREE.HemisphereLight(0xeaf2ee, 0x2a3a32, 1.4));
+const sun = new THREE.DirectionalLight(0xfff3dc, 2.2);
+sun.position.set(2.5, 5, 4);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -2, right: 2, top: 3, bottom: -1, near: 0.5, far: 15 });
+scene.add(sun);
+const rim = new THREE.DirectionalLight(0xbfd8ff, 0.9);
+rim.position.set(-3, 3, -4);
+scene.add(rim);
+
+const ground = new THREE.Mesh(new THREE.CircleGeometry(1.6, 64), new THREE.ShadowMaterial({ opacity: 0.35 }));
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+const ring = new THREE.Mesh(new THREE.RingGeometry(1.58, 1.6, 96), new THREE.MeshBasicMaterial({ color: 0x3a5047 }));
+ring.rotation.x = -Math.PI / 2;
+ring.position.y = 0.001;
+scene.add(ring);
+
+const loader = new GLTFLoader();
+let model = null, ghost = null, rest = new Map();
+
+function resize() {
+  const r = $("viewer").getBoundingClientRect();
+  renderer.setSize(r.width, r.height, false);
+  camera.aspect = r.width / r.height;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener("resize", resize);
+resize();
+
+function remember(root) {
+  root.traverse((o) => { if (o.isBone) rest.set(o, o.quaternion.clone()); });
+}
+
+function resetPose(root) {
+  root.traverse((o) => { if (o.isBone && rest.has(o)) o.quaternion.copy(rest.get(o)); });
+  root.updateMatrixWorld(true);
+}
+
+const tmpA = new THREE.Quaternion(), tmpB = new THREE.Quaternion(), tmpC = new THREE.Quaternion();
+function turn(root, name, axis, angle) {
+  const bone = root.getObjectByName(name);
+  if (!bone) return;
+  bone.parent.updateWorldMatrix(true, false);
+  bone.updateWorldMatrix(false, false);
+  bone.parent.getWorldQuaternion(tmpA);
+  bone.getWorldQuaternion(tmpB);
+  tmpC.setFromAxisAngle(axis, angle).multiply(tmpB);
+  bone.quaternion.copy(tmpA.invert().multiply(tmpC));
+  bone.updateMatrixWorld(true);
+}
+
+function worldPos(root, name) {
+  const b = root.getObjectByName(name);
+  return b ? b.getWorldPosition(new THREE.Vector3()) : null;
+}
+
+const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
+
+function makeFists(root) {
+  for (const s of ["L", "R"]) {
+    const b1 = worldPos(root, `Finger_B_1_${s}`), e1 = worldPos(root, `Finger_E_1_${s}`);
+    if (!b1 || !e1) continue;
+    const axis = b1.clone().sub(e1).normalize();
+    const palm = new THREE.Vector3(0, -1, 0);
+    const before = worldPos(root, `Finger_C_3_${s}`);
+    turn(root, `Finger_C_1_${s}`, axis, 0.3);
+    const sign = worldPos(root, `Finger_C_3_${s}`).sub(before).dot(palm) >= 0 ? 1 : -1;
+    turn(root, `Finger_C_1_${s}`, axis, -0.3);
+    for (const f of ["B", "C", "D", "E"]) for (const k of [1, 2, 3]) turn(root, `Finger_${f}_${k}_${s}`, axis, sign * 1.15);
+    const b2 = worldPos(root, `Finger_B_2_${s}`), c2 = worldPos(root, `Finger_C_2_${s}`);
+    if (b2 && c2) curlThumb(root, s, b2.add(c2).multiplyScalar(0.5));
+  }
+}
+
+const THUMB_CURL = [0.3, 0.55, 0.6];
+function curlThumb(root, s, target) {
+  for (const k of [1, 2, 3]) {
+    const joint = worldPos(root, `Finger_A_${k}_${s}`);
+    if (!joint) continue;
+    let next = k < 3 ? worldPos(root, `Finger_A_${k + 1}_${s}`) : null;
+    if (k === 3) {
+      const prev = worldPos(root, `Finger_A_2_${s}`);
+      if (prev) next = joint.clone().add(joint.clone().sub(prev));
+    }
+    if (!next) continue;
+    const along = next.sub(joint), toward = target.clone().sub(joint);
+    const axis = along.clone().cross(toward);
+    if (axis.lengthSq() < 1e-12) continue;
+    turn(root, `Finger_A_${k}_${s}`, axis.normalize(), Math.min(THUMB_CURL[k - 1], along.angleTo(toward)));
+  }
+}
+
+function armsDown(root, swing = 0) {
+  turn(root, "Arm_1_L", Z, -1.2);
+  turn(root, "Arm_1_R", Z, 1.2);
+  turn(root, "Arm_1_L", X, swing);
+  turn(root, "Arm_1_R", X, -swing);
+  turn(root, "Arm_2_L", X, -0.25);
+  turn(root, "Arm_2_R", X, -0.25);
+}
+
+function applyPose(root, t) {
+  resetPose(root);
+  const pose = state.pose;
+  if (pose === "tpose") return;
+  if (pose === "fists") { makeFists(root); return; }
+  if (pose === "relaxed") { armsDown(root); return; }
+  if (pose === "walk") {
+    const p = Math.sin(t * 4.2);
+    armsDown(root, p * 0.45);
+    turn(root, "Leg_1_L", X, -p * 0.5);
+    turn(root, "Leg_1_R", X, p * 0.5);
+    turn(root, "Leg_2_L", X, Math.max(0, p) * 0.7);
+    turn(root, "Leg_2_R", X, Math.max(0, -p) * 0.7);
+    turn(root, "Spine_2", Y, p * 0.08);
+    turn(root, "Head", Y, -p * 0.05);
+  }
+}
+
+function frameView(view) {
+  if (!model) return;
+  const box = new THREE.Box3().setFromObject(model);
+  const size = box.getSize(new THREE.Vector3()), center = box.getCenter(new THREE.Vector3());
+  const head = worldPos(model, "Head") || new THREE.Vector3(0, box.max.y - size.y * 0.1, 0);
+  const dist = size.y * 1.9;
+  const views = {
+    front: [new THREE.Vector3(0, center.y, dist), center],
+    side: [new THREE.Vector3(dist, center.y, 0), center],
+    back: [new THREE.Vector3(0, center.y, -dist), center],
+    face: [new THREE.Vector3(0, head.y + 0.1, 0.75), new THREE.Vector3(0, head.y + 0.1, 0)],
+  };
+  const [pos, look] = views[view];
+  camera.position.copy(pos);
+  controls.target.copy(look);
+  controls.update();
+}
+
+function styleGhost(root) {
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    o.material = new THREE.MeshBasicMaterial({ color: 0xd8b25c, transparent: true, opacity: 0.16, depthWrite: false });
+    o.renderOrder = 2;
+  });
+}
+
+function applyWire(root) {
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    for (const m of [].concat(o.material)) m.wireframe = state.wire;
+  });
+}
+
+function loadGlb(url) {
+  return new Promise((ok, bad) => loader.load(`${url}?v=${Date.now()}`, (g) => ok(g.scene), undefined, bad));
+}
+
+const FLOAT_HEIGHT = 0.5;
+function lift(root) {
+  if (!isProp(state.fitTarget || state.target)) return;
+  const box = new THREE.Box3().setFromObject(root);
+  root.position.y += FLOAT_HEIGHT - box.min.y;
+}
+
+async function showModel(url) {
+  if (model) scene.remove(model);
+  model = await loadGlb(url);
+  model.traverse((o) => {
+    if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; }
+  });
+  lift(model);
+  remember(model);
+  scene.add(model);
+  applyWire(model);
+  $("empty").classList.add("hidden");
+  frameView("front");
+  await refreshGhost();
+}
+
+async function refreshGhost() {
+  if (ghost) { scene.remove(ghost); ghost = null; }
+  if (!state.ghost) return;
+  const res = await window.pywebview.api.reference(state.target);
+  if (!res.ok) { setStatus(res.error, "error"); return; }
+  ghost = await loadGlb(res.url);
+  if (isProp()) {
+    const box = new THREE.Box3().setFromObject(model || ghost);
+    ghost.position.y = model ? model.position.y : FLOAT_HEIGHT - box.min.y;
+  }
+  styleGhost(ghost);
+  ghost.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
+  remember(ghost);
+  scene.add(ghost);
+}
+
+const clock = new THREE.Clock();
+function tick() {
+  const t = clock.getElapsedTime();
+  if (model) applyPose(model, t);
+  if (ghost) applyPose(ghost, t);
+  controls.update();
+  renderer.render(scene, camera);
+  requestAnimationFrame(tick);
+}
+tick();
+
+let timer = null;
+function setStatus(text, kind = "", spin = false) {
+  const el = $("status");
+  el.className = "status" + (kind ? " " + kind : "");
+  el.innerHTML = (spin ? '<span class="spinner"></span>' : "") + escapeHtml(text);
+}
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+}
+
+function label(id) { return (state.targets.find((t) => t.id === id) || {}).label || id; }
+function target(id = state.target) { return state.targets.find((t) => t.id === id) || {}; }
+function isProp(id) { return target(id).kind === "prop"; }
+
+function renderTargets() {
+  const odd = state.targets.length % 2 === 1;
+  $("targets").innerHTML = state.targets.map((t, i) =>
+    `<div class="choice${t.id === state.target ? " active" : ""}${odd && i === state.targets.length - 1 ? " wide" : ""}" data-id="${t.id}">
+       <div class="name">${escapeHtml(t.label)}</div>
+       <div class="desc">${escapeHtml(t.desc || "")}</div>
+     </div>`).join("");
+  document.querySelectorAll(".choice").forEach((el) => el.addEventListener("click", () => {
+    if (state.busy) return;
+    const was = state.target;
+    state.target = el.dataset.id;
+    renderTargets();
+    refreshGhost();
+    if (state.file && (isProp(was) === isProp(state.target) || !/\.(png|jpe?g|webp|bmp)$/i.test(state.file))) startFit();
+  }));
+  const prop = isProp();
+  $("drop-big").textContent = prop ? "Drop a model or image here" : "Drop a model here";
+  $("drop-small").innerHTML = prop
+    ? "or click to browse<br>.blend · .fbx · .glb · .obj · .png · .jpg<br>No skeleton needed. It becomes her body."
+    : "or click to browse<br>.blend · .fbx · .glb · .gltf · .obj<br>The model needs a skeleton.";
+  $("presets").innerHTML = (target().presets || []).map((p) =>
+    `<button data-preset="${p.id}">${escapeHtml(p.label)}</button>`).join("");
+  document.querySelectorAll("[data-preset]").forEach((b) => b.addEventListener("click", () => usePreset(b.dataset.preset)));
+  if (!state.file) setStatus(prop ? `Drop in a model or image for ${label(state.target)}.` : "Pick a character, then drop in a model.");
+}
+
+async function usePreset(id) {
+  if (state.busy) return;
+  state.busy = true;
+  $("refit").disabled = true;
+  setStatus("Preparing the preset…", "", true);
+  const res = await window.pywebview.api.preset(id);
+  state.busy = false;
+  if (!res.ok) { setStatus(res.error, "error"); return; }
+  pickFile(res.path);
+}
+
+async function startFit() {
+  if (!state.file || state.busy) return;
+  state.busy = true;
+  $("refit").disabled = true;
+  refreshSendButtons();
+  const began = Date.now();
+  setStatus(`Fitting onto ${label(state.target)}…`, "", true);
+  clearInterval(timer);
+  timer = setInterval(() => {
+    const el = $("status").querySelector(".elapsed");
+    if (el) el.textContent = ` · ${Math.round((Date.now() - began) / 1000)}s`;
+  }, 1000);
+  const res = await window.pywebview.api.fit(state.file, state.target);
+  if (!res.ok) finish({ ok: false, error: res.error });
+}
+
+function finish(result) {
+  state.busy = false;
+  clearInterval(timer);
+  $("refit").disabled = !state.file;
+  refreshSendButtons();
+  if (!result.ok) { setStatus(result.error, "error"); return; }
+  setStatus(`Fitted onto ${result.target_label} in ${result.seconds}s`, "ok");
+  showReport(result);
+  showModel(result.url).catch((e) => setStatus("Couldn't display the model: " + e, "error"));
+  $("caption").textContent = `${result.source} as ${result.target_label}`;
+  $("caption").classList.remove("hidden");
+}
+
+function showReport(r) {
+  $("report").classList.remove("hidden");
+  const prop = r.kind === "prop";
+  $("l-bones").textContent = prop ? "Size" : "Bones matched";
+  $("l-fingers").textContent = prop ? "Vertices" : "Fingers";
+  $("l-scale").textContent = prop ? "Scale" : "Body scale";
+  $("l-head").textContent = prop ? "Source size" : "Head scale";
+  if (prop) {
+    $("r-bones").textContent = `${r.size_cm} cm`;
+    $("r-fingers").textContent = r.max_verts ? `${r.verts.toLocaleString()}/${r.max_verts.toLocaleString()}` : r.verts.toLocaleString();
+    $("r-scale").textContent = `${r.scale.toFixed(3)}×`;
+    $("r-head").textContent = r.image ? "Image" : `${r.source_size.toFixed(2)} m`;
+  } else {
+    $("r-bones").textContent = `${r.bones_matched}/${r.bones_total}`;
+    $("r-fingers").textContent = r.fingers;
+    $("r-scale").textContent = `${r.scale.toFixed(2)}×`;
+    $("r-head").textContent = `${r.head_scale.toFixed(2)}×`;
+  }
+  const used = Math.min(1, r.final_tris / r.budget);
+  $("r-meter").firstElementChild.style.width = `${Math.round(used * 100)}%`;
+  $("r-meter").classList.toggle("full", r.tris > r.budget);
+  $("r-tris").textContent = r.tris > r.budget
+    ? `${r.final_tris.toLocaleString()} triangles · reduced from ${r.tris.toLocaleString()} to fit ${r.budget.toLocaleString()}`
+    : `${r.final_tris.toLocaleString()} of ${r.budget.toLocaleString()} triangles`;
+  const names = { clav: "Shoulders", upper: "Upper arms", fore: "Forearms", hand: "Hands", finger: "Fingers", palm: "Palms",
+    thigh: "Thighs", shin: "Shins", foot: "Feet", toe: "Toes", hips: "Hips", spine: "Spine", neck: "Neck", head: "Head",
+    eye: "Eyes", jaw: "Jaw", hair: "Hair bones" };
+  $("r-parts").innerHTML = (r.parts || []).map((p) => `<span class="chip">${names[p] || p}</span>`).join("");
+  const notes = [];
+  notes.push(`<li>${r.meshes.length} mesh${r.meshes.length === 1 ? "" : "es"}: ${r.meshes.map((m) => escapeHtml(m.name)).join(", ")}</li>`);
+  if (prop) notes.push("<li>Replaces her glowing body. Her wings stay, in normal play and in cutscenes.</li>");
+  else notes.push(`<li>${r.hair_physics ? "Hair will sway on the character's hair physics." : "No hair physics for this character."}</li>`);
+  for (const w of r.warnings) notes.push(`<li class="warn">${escapeHtml(w)}</li>`);
+  $("r-notes").innerHTML = notes.join("");
+  state.folder = r.folder;
+  state.fitTarget = r.target;
+  loadSeeds();
+}
+
+function setSend(html, kind = "", spin = false) {
+  const el = $("send-status");
+  el.className = "status" + (kind ? " " + kind : "");
+  el.innerHTML = (spin ? '<span class="spinner"></span>' : "") + html;
+}
+
+function currentSeed() {
+  return state.seeds.length > 1 ? $("seed").value : (state.seeds[0] || {}).name;
+}
+
+function refreshSendButtons() {
+  const seed = state.seeds.find((s) => s.name === currentSeed());
+  $("export").disabled = state.busy || !seed || !state.folder;
+  $("restore").disabled = state.busy || !seed || !seed.backup;
+}
+
+async function loadSeeds() {
+  if (!state.fitTarget) return;
+  const keep = currentSeed();
+  state.seeds = await window.pywebview.api.seeds(state.fitTarget);
+  $("send").classList.remove("hidden");
+  if (!state.seeds.length) {
+    $("seed-line").textContent = "No seed installed. Generate one in OoT Studio first.";
+    $("seed").classList.add("hidden");
+  } else if (state.seeds.length === 1) {
+    $("seed-line").innerHTML = `Seed: <b>${escapeHtml(state.seeds[0].name)}</b>`;
+    $("seed").classList.add("hidden");
+  } else {
+    $("seed-line").textContent = "Choose the seed to install into:";
+    $("seed").innerHTML = state.seeds.map((s) => `<option${s.name === keep ? " selected" : ""}>${escapeHtml(s.name)}</option>`).join("");
+    $("seed").classList.remove("hidden");
+  }
+  refreshSendButtons();
+}
+
+async function startExport() {
+  const seed = currentSeed();
+  if (!seed || state.busy) return;
+  state.busy = true;
+  $("refit").disabled = true;
+  refreshSendButtons();
+  setSend(`Exporting to ${escapeHtml(seed)}…`, "", true);
+  const res = await window.pywebview.api.export(state.folder, state.fitTarget, seed);
+  if (!res.ok) exported({ ok: false, error: res.error });
+}
+
+function exported(r) {
+  state.busy = false;
+  $("refit").disabled = !state.file;
+  if (!r.ok) {
+    setSend(escapeHtml(r.error), "error");
+  } else {
+    const slots = r.slots.map((s) => `<li><b>${escapeHtml(s.slot.replace(/^Mt_/, ""))}</b> · ${escapeHtml(s.parts.map((p) => p.split(" / ")[0]).filter((v, i, a) => a.indexOf(v) === i).join(", "))}</li>`).join("");
+    setSend(`Installed as ${escapeHtml(r.target_label)} in ${escapeHtml(r.mod)} (${r.seconds}s).<br>Restart the game to see it.<ul class="slots">${slots}</ul>`, "ok");
+  }
+  loadSeeds();
+}
+
+async function restoreOriginal() {
+  const seed = currentSeed();
+  if (!seed || state.busy) return;
+  const res = await window.pywebview.api.restore(state.fitTarget, seed);
+  if (res.ok) setSend(`Restored the original ${escapeHtml(res.target_label)} in ${escapeHtml(seed)}.`, "ok");
+  else setSend(escapeHtml(res.error), "error");
+  loadSeeds();
+}
+
+window.labExportProgress = (p) => { if (state.busy) setSend(escapeHtml(p.stage), "", true); };
+window.labExported = exported;
+$("export").addEventListener("click", startExport);
+$("restore").addEventListener("click", restoreOriginal);
+$("seed").addEventListener("change", refreshSendButtons);
+
+window.labProgress = (p) => {
+  if (!state.busy) return;
+  setStatus(p.stage, "", true);
+  $("status").insertAdjacentHTML("beforeend", '<span class="elapsed"></span>');
+};
+window.labDone = finish;
+window.labDropped = (path) => {
+  $("overlay").classList.add("hidden");
+  if (state.busy) return;
+  pickFile(path);
+};
+
+function pickFile(path) {
+  state.file = path;
+  const name = path.split(/[\\/]/).pop();
+  $("file").textContent = name;
+  $("file").classList.remove("hidden");
+  startFit();
+}
+
+$("drop").addEventListener("click", async () => {
+  if (state.busy) return;
+  const path = await window.pywebview.api.browse();
+  if (path) pickFile(path);
+});
+$("refit").addEventListener("click", startFit);
+$("open").addEventListener("click", () => window.pywebview.api.open_folder(state.folder));
+
+let depth = 0;
+window.addEventListener("dragenter", (e) => {
+  e.preventDefault();
+  depth++;
+  $("overlay-sub").textContent = `Fit onto ${label(state.target)}`;
+  $("overlay").classList.remove("hidden");
+  $("drop").classList.add("hot");
+});
+window.addEventListener("dragleave", () => {
+  depth = Math.max(0, depth - 1);
+  if (!depth) { $("overlay").classList.add("hidden"); $("drop").classList.remove("hot"); }
+});
+window.addEventListener("dragover", (e) => e.preventDefault());
+window.addEventListener("drop", (e) => {
+  e.preventDefault();
+  depth = 0;
+  $("overlay").classList.add("hidden");
+  $("drop").classList.remove("hot");
+});
+
+document.querySelectorAll("[data-view]").forEach((b) => b.addEventListener("click", () => frameView(b.dataset.view)));
+document.querySelectorAll("[data-pose]").forEach((b) => b.addEventListener("click", () => {
+  state.pose = b.dataset.pose;
+  document.querySelectorAll("[data-pose]").forEach((x) => x.classList.toggle("on", x === b));
+}));
+$("t-ghost").addEventListener("click", async (e) => {
+  state.ghost = !state.ghost;
+  e.currentTarget.classList.toggle("on", state.ghost);
+  if (state.ghost && !model) setStatus("Loading the original character…", "", true);
+  await refreshGhost();
+  if (state.ghost && !model && !state.busy) setStatus(`Showing the original ${label(state.target)}.`);
+});
+$("t-wire").addEventListener("click", (e) => {
+  state.wire = !state.wire;
+  e.currentTarget.classList.toggle("on", state.wire);
+  if (model) applyWire(model);
+});
+$("t-spin").addEventListener("click", (e) => {
+  controls.autoRotate = !controls.autoRotate;
+  e.currentTarget.classList.toggle("on", controls.autoRotate);
+});
+
+window.addEventListener("pywebviewready", async () => {
+  state.targets = await window.pywebview.api.targets();
+  renderTargets();
+});
+</script>
+</body>
+</html>

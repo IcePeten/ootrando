@@ -6,7 +6,10 @@
 <title>Ocarina of Time Randomizer for Switch 2</title>
 <meta name="description" content="A fan-made item randomizer for The Legend of Zelda: Ocarina of Time on Nintendo Switch 2. Runs in your browser using your own copy of the game.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7342449783892085"
+     crossorigin="anonymous"></script>
 <link rel="stylesheet" href="style.css">
+<script src="i18n.js"></script>
 </head>
 <body>
 <div class="page">
@@ -16,39 +19,61 @@
   <span aria-hidden="true">&middot;</span>
   <button id="open-feedback" type="button">Send feedback</button>
   <span aria-hidden="true">&middot;</span>
+  <a href="savefix.html">Save Fixer</a>
+  <span aria-hidden="true">&middot;</span>
+  <span class="discord-only" hidden><a href="#" data-discord target="_blank" rel="noopener">Join the Discord</a></span>
+  <span class="discord-only" hidden aria-hidden="true">&middot;</span>
   <a href="https://github.com/IcePeten/ootrando" target="_blank" rel="noopener">Source on GitHub</a>
 </nav>
+
+<div class="updated-banner" role="status">
+  <p class="major-update">Major Update</p>
+  <p class="updated-line"><span class="updated-label">Mod last updated</span> <time datetime="{{UPDATED_ISO}}" data-local translate="no">{{UPDATED}}</time></p>
+  <p class="updated-sub">Made a seed before this? Make a new one to get the latest fixes. <a href="#" data-goto="fixes">See what changed</a></p>
+  <details class="update-news" id="update-news" data-since="Nov 30, 2026" hidden>
+    <summary class="update-news-title">In this update: <span id="update-count"></span> fixes and additions <span class="update-toggle"></span></summary>
+    <ul class="update-list" id="update-list"></ul>
+  </details>
+</div>
 
 <header class="hero">
   <h1 class="logo-text"><small>The Legend of Zelda</small>Ocarina of Time<em>Randomizer</em></h1>
   <p class="edition">for the Nintendo Switch&nbsp;2 edition</p>
-  <p class="intro">I wanted to play an Ocarina of Time randomizer on the Switch 2 version, and there wasn't one, so I made one. Pick your settings, point it at your own copy of the game, and it builds a mod folder for your emulator. Nothing leaves your computer.</p>
-  <p class="made-with">AI-coded, play-tested by hand. <a href="#" data-goto="credits">More about how it was made</a>.</p>
+  <p class="intro">I wanted to play an Ocarina of Time randomizer on the Switch 2 version, so I made one. There are plenty of them out there now, but this one is ours. Pick your settings, point it at your own copy of the game, and it builds a mod folder for your emulator. Nothing leaves your computer.</p>
+  <div class="hero-grid">
+  <div class="feature-new">
+    <p class="feature-tag">New Feature</p>
+    <h2 class="feature-title">Unstuck</h2>
+    <p>Stuck behind a wall or on a ledge you can't get down from? Press <b>+</b>, open the <b>System</b> tab, and choose <b>Unstuck</b>. Link goes straight back to the entrance of the area you're in, and you keep every item, rupee and check.</p>
+    <p class="feature-more"><a href="#" data-goto="fixes">See what's coming next</a></p>
+  </div>
+  <div class="notice">
+    <div class="notice-col">
+      <h2 class="notice-title">Good to know</h2>
+      <p>This is a mod for your own copy of the game. No game files are hosted here, and nothing you load is uploaded.</p>
+      <p>It was coded with AI and tested by hand, one seed at a time. <a href="#" data-goto="credits">How it was made</a></p>
+      <p>New here? Read <a href="#" data-goto="how">How It Works</a> before your first seed.</p>
+    </div>
+    <div class="notice-col">
+      <h2 class="notice-title">Latest fixes</h2>
+      <ul class="latest" id="latest-fixes"></ul>
+      <p class="latest-more"><a href="#" data-goto="fixes">See all fixes</a><span class="discord-only" hidden> &middot; <a href="#" data-discord target="_blank" rel="noopener">Report a bug on Discord</a></span></p>
+    </div>
+  </div>
+  </div>
   <nav class="tabs" id="views">
     <button data-view="generate" class="on">Make a Seed</button>
+    <button data-view="models">Model Loader <span class="tab-tag">Experimental</span></button>
+    <button data-view="videos">Videos</button>
     <button data-view="how">How It Works</button>
+    <button data-view="fixes">Fixes</button>
+    <button data-view="logic">Logic Help</button>
     <button data-view="credits">About &amp; Credits</button>
   </nav>
 </header>
 
 <main>
   <div class="view" id="view-generate">
-    <section class="playthrough">
-      <video controls preload="none" playsinline poster="playthrough-poster.jpg" width="1280" height="716">
-        <source src="playthrough.mp4" type="video/mp4">
-      </video>
-      <h2>Two minutes of a real seed</h2>
-      <p>This is a proof of concept, recorded on my laptop. The frame rate dips are my laptop struggling with the emulator, not the randomizer. A stronger PC runs it much more smoothly.</p>
-      <p>Things to watch for: items turning up where they don't belong, like the Goron's Bracelet sitting in a Kokiri Forest chest; grass, pots and rocks that can hold anything; trap enemies hiding among the items; and map markers showing checks you haven't found yet, which is still a work in progress. Oh, and that's Lunk in a black tunic.</p>
-      <details class="seed-used">
-        <summary>Seed and settings used in this video</summary>
-        <p><b>Seed:</b> <code>145878048</code></p>
-        <p><b>Settings string:</b></p>
-        <code class="long">eyJsb2dpYyI6InJlbGF4ZWQiLCJvcGVuX2ZvcmVzdCI6Im9wZW4iLCJrYWthcmlrb19nYXRlIjoiY2xvc2VkIiwiZG9vcl9vZl90aW1lIjoiY2xvc2VkIiwiem9yYV9mb3VudGFpbiI6ImNsb3NlZCIsImdlcnVkb19mb3J0cmVzcyI6InZhbmlsbGEiLCJicmlkZ2UiOiJ2YW5pbGxhIiwiZ2Fub25fYm9zc19rZXkiOiJ2YW5pbGxhIiwidHJpYWxzIjo2LCJzaHVmZmxlX2NoZXN0cyI6dHJ1ZSwiY3V0c2NlbmVfY2hlc3RzIjp0cnVlLCJzaHVmZmxlX25wY3MiOnRydWUsInNodWZmbGVfc2hvcHMiOnRydWUsInNodWZmbGVfZmxvb3IiOnRydWUsInNodWZmbGVfcnVwZWVzIjp0cnVlLCJzaHVmZmxlX2hlYXJ0cyI6dHJ1ZSwic2h1ZmZsZV9wb3RzIjp0cnVlLCJzaHVmZmxlX2NyYXRlcyI6dHJ1ZSwic2h1ZmZsZV9iZWVoaXZlcyI6dHJ1ZSwic2h1ZmZsZV9ncmFzcyI6dHJ1ZSwic2h1ZmZsZV9yb2NrcyI6dHJ1ZSwic21hbGxfYW55dGhpbmciOnRydWUsInNodWZmbGVfbWFwc19jb21wYXNzZXMiOnRydWUsInNodWZmbGVfc29uZ3MiOnRydWUsInRva2VucyI6ImFsbCIsInNjcnVicyI6dHJ1ZSwic2h1ZmZsZV9nZXJ1ZG9fY2FyZCI6dHJ1ZSwic2h1ZmZsZV9mcm9ncyI6dHJ1ZSwic2h1ZmZsZV9taW5pZ2FtZXMiOnRydWUsInNodWZmbGVfc2lkZXF1ZXN0cyI6dHJ1ZSwic2h1ZmZsZV9za3VsbHR1bGFfcmV3YXJkcyI6dHJ1ZSwic2h1ZmZsZV9ncmVhdF9mYWlyaWVzIjp0cnVlLCJzaHVmZmxlX3N0b3J5X2dpZnRzIjp0cnVlLCJzaHVmZmxlX3RyYWRlX3Jld2FyZHMiOnRydWUsInNtYWxsX2tleXMiOiJhbnl3aGVyZSIsImJvc3Nfa2V5cyI6ImFueXdoZXJlIiwidHJhcHMiOiJzb21lIiwiY29sb3JfYnJlYWthYmxlcyI6dHJ1ZSwiaXRlbV9wb29sIjoiYmFsYW5jZWQiLCJzdGFydGluZ19pdGVtcyI6W10sInNraXBfaW50cm8iOnRydWUsInNraXBfYXJlYV9pbnRyb3MiOnRydWUsInNraXBfemVsZGEiOmZhbHNlLCJmcmVlX3NjYXJlY3JvdyI6ZmFsc2UsImNoZXN0X3NpemUiOiJtYXRjaCIsIm1hc2tfcXVlc3QiOmZhbHNlLCJtYXBfbWFya2VycyI6dHJ1ZSwiaGludHMiOiJiYWxhbmNlZCIsImNvc21ldGljcyI6eyJrb2tpcmlfdHVuaWMiOiJCbGFjayIsImtva2lyaV91bmRlciI6IldoaXRlIiwiZ29yb25fdHVuaWMiOiJHb2xkIiwiem9yYV90dW5pYyI6IlZpdmlkIEN5YW4iLCJzaWx2ZXJfZ2F1bnRsZXRzIjoiTGltZSIsImdvbGRlbl9nYXVudGxldHMiOiJTa3kgQmx1ZSIsImNoaWxkX21vZGVsIjoiTHVuayAoU3RvdXQgTGluaykiLCJhZHVsdF9tb2RlbCI6IkxhbmsgKFN0cmV0Y2hlZCBMaW5rKSJ9fQ</code>
-        <button type="button" class="ghost" id="use-video-seed">Use this seed and these settings</button>
-      </details>
-    </section>
-
     <section class="showcase">
       <div class="shots">
         <figure class="shot">
@@ -109,6 +134,7 @@
       <h2><span class="num">2</span>Settings</h2>
       <p class="lead">Start from one of these, then change whatever you like.</p>
       <div class="presets" id="presets"></div>
+      <div class="my-presets" id="my-presets"></div>
       <nav class="tabs small" id="groups"></nav>
       <p class="group-desc" id="group-desc"></p>
       <div class="settings" id="settings"></div>
@@ -130,21 +156,187 @@
         </div>
         <p class="note">Send this to a friend and you'll both be playing the same rules.</p>
       </div>
+      <div class="lab-summary" id="lab-summary" hidden></div>
       <button id="generate" class="primary">Generate</button>
-      <div id="status" class="status"></div>
+      <div id="status" class="status" role="status" aria-live="polite"></div>
+      <div class="track-old" id="track-old" hidden>
+        <p>Already made this seed and just want its tracker?</p>
+        <div class="row center">
+          <button id="track-only" class="ghost" type="button">Tracker only</button>
+          <label class="ghost button" id="track-zip-label">Load the mod .zip<input id="track-zip" type="file" accept=".zip,application/zip" hidden></label>
+        </div>
+        <p class="note" id="track-warn" hidden></p>
+        <p class="note">If you made the seed in this browser, Tracker only remembers the settings you used. Otherwise it uses the settings string above, so paste in the one you made the seed with. The mod .zip always matches for any seed made after December 2, 2026. Your game still needs to be loaded for the map pictures.</p>
+      </div>
     </section>
 
     <section class="part result" id="result" hidden>
       <h2 id="r-title"></h2>
       <div class="stats" id="r-stats"></div>
+      <div class="verify" id="r-verify" hidden>
+        <div class="verify-label">Verification code</div>
+        <button type="button" class="verify-code" id="r-copy-code" title="Copy the code"><span id="r-code" translate="no"></span></button>
+        <p class="note">Racing or playing alongside friends? Everyone with the same seed and rules sees this same code, whatever colors they picked. If yours differ, you aren't playing the same game.</p>
+      </div>
       <div class="row center">
         <a id="r-download" class="primary button">Download the mod (.zip)</a>
         <a id="r-spoiler" class="ghost button" target="_blank">Spoiler log</a>
+        <button type="button" id="r-share" class="ghost">Copy share link</button>
       </div>
       <p class="note">The spoiler log says where every item ended up. Save it for when you're truly stuck.</p>
       <p class="note" id="r-installed"></p>
       <h3>Installing it</h3>
       <div class="install" data-install></div>
+      <div class="play-along discord-only" hidden>
+        <h3>Playing this seed?</h3>
+        <p>Tell us how it goes. If something breaks, feels off, or you get stuck, post it with your seed and settings string. Most of the fixes so far started with someone playing a seed and noticing something.</p>
+        <a href="#" data-discord target="_blank" rel="noopener" class="ghost button">Join the Discord</a>
+      </div>
+    </section>
+
+    <section class="part tracker-part" id="tracker-part" hidden>
+      <h2 id="t-title">Tracker</h2>
+      <p class="lead">Can't remember where you still need to go? The tracker puts every check on the map and lights up the ones you can reach with what you've found. It never shows what's inside them.</p>
+      <div class="row center">
+        <a id="t-open" class="primary button" target="_blank" rel="noopener" hidden>Open the tracker</a>
+        <button id="t-save" class="ghost button" type="button" hidden>Download it (.html)</button>
+      </div>
+      <p class="note" id="t-status" hidden></p>
+      <p class="note">It opens in a new tab and remembers what you've marked in this browser. The download is one file you can open any time, even offline. Click items as you find them, click a square on the map to see its checks, and right-click a square to mark the whole spot done.</p>
+      <div class="tracker-pack" id="r-tracker-box" hidden>
+        <h3>Using PopTracker instead?</h3>
+        <p>The same tracker is also available as a pack for <a href="https://github.com/black-sliver/PopTracker/releases/latest" target="_blank" rel="noopener">PopTracker</a>, if that's what you already use.</p>
+        <div class="row center">
+          <button id="r-tracker" class="ghost button" type="button">Download the tracker pack</button>
+          <a id="r-tracker-file" class="ghost button" hidden>Save the tracker pack (.zip)</a>
+        </div>
+        <p class="note" id="r-tracker-status" hidden></p>
+        <p class="note">Drag the .zip onto the PopTracker window, then click the folder icon at the top left and pick it. Click items as you find them and the map updates. Each seed gets its own pack, so swap it out when you start a new seed.</p>
+      </div>
+    </section>
+  </div>
+
+  <div class="view" id="view-models" hidden>
+    <section class="lab-intro">
+      <h2>Model Loader</h2>
+      <p class="lead">Put your own 3D models into the game as Link, Zelda, Impa or Navi.</p>
+      <div class="experimental">
+        <div class="experimental-tag">Experimental</div>
+        <p>This is a work in progress. The fitting happens in your browser and is rougher than the desktop version I used for the screenshots below, so expect the odd bent finger or floating strand of hair.</p>
+        <p>Try as many models as you like, on as many characters as you like. Nothing changes in the game until you press <b>Generate</b> on the Make a Seed page, and your model files never leave your computer.</p>
+      </div>
+    </section>
+
+    <section class="showcase">
+      <div class="shots">
+        <figure class="shot">
+          <a href="shot-model-zelda-talk.webp" target="_blank"><img src="shot-model-zelda-talk.webp" alt="A pink-haired anime girl model in place of young Zelda, talking to Link in the castle courtyard" width="1024" height="707" loading="lazy"></a>
+          <figcaption><b>Zelda, reimagined</b>A downloaded anime model standing in for young Zelda.</figcaption>
+        </figure>
+        <figure class="shot">
+          <a href="shot-model-zelda-steps.webp" target="_blank"><img src="shot-model-zelda-steps.webp" alt="The anime Zelda model waiting at the top of the courtyard steps as Link approaches" width="1024" height="854" loading="lazy"></a>
+          <figcaption><b>Castle Courtyard</b>She keeps Zelda's spot and her idle animation.</figcaption>
+        </figure>
+        <figure class="shot">
+          <a href="shot-model-zelda-stones.webp" target="_blank"><img src="shot-model-zelda-stones.webp" alt="The anime Zelda model asking Link to find the Spiritual Stones" width="1024" height="700" loading="lazy"></a>
+          <figcaption><b>Spiritual Stones</b>Cutscenes and dialogue play as normal.</figcaption>
+        </figure>
+        <figure class="shot">
+          <a href="shot-model-impa-courtyard.webp" target="_blank"><img src="shot-model-impa-courtyard.webp" alt="A raptor model in place of Impa, standing over Link in the castle" width="1024" height="576" loading="lazy"></a>
+          <figcaption><b>Impa, the raptor</b>Not every model has to be a person.</figcaption>
+        </figure>
+        <figure class="shot">
+          <a href="shot-model-impa-field.webp" target="_blank"><img src="shot-model-impa-field.webp" alt="The raptor Impa sending Link off toward Kakariko Village" width="1024" height="519" loading="lazy"></a>
+          <figcaption><b>Off to Kakariko</b>She still sends you on to Kakariko and Death Mountain.</figcaption>
+        </figure>
+        <figure class="shot">
+          <a href="shot-model-link-head.webp" target="_blank"><img src="shot-model-link-head.webp" alt="A giant floating young Link head drifting through Kakariko Village at night" width="970" height="1024" loading="lazy"></a>
+          <figcaption><b>Big head mode</b>Young Link's own head, fitted onto a whole Link as a joke.</figcaption>
+        </figure>
+      </div>
+      <p class="note">Screenshots from my own copy, made with the desktop version of this tool. Scroll sideways, or click one to see it bigger.</p>
+    </section>
+
+    <section class="part lab-part">
+      <h2><span class="step">Step 1</span>Pick a character</h2>
+      <div class="presets lab-targets" id="lab-targets"></div>
+      <div class="lab-locked" id="lab-locked">
+        <p>Choose your game first, in step 1 of <a href="#" data-goto="generate">Make a Seed</a>. The characters are read from your own copy, so nothing is downloaded from this site.</p>
+      </div>
+    </section>
+
+    <section class="part lab-part" id="lab-work" hidden>
+      <h2><span class="step">Step 2</span>Look it over, then add your model</h2>
+      <div class="lab-viewer" id="lab-viewer">
+        <canvas id="lab-canvas"></canvas>
+        <div class="lab-caption" id="lab-caption"></div>
+        <div class="lab-overlay" id="lab-overlay" hidden></div>
+      </div>
+      <div class="lab-tools">
+        <div class="lab-group"><span>Show</span>
+          <button type="button" data-show="original" class="on">Original</button>
+          <button type="button" data-show="custom" disabled>Your model</button>
+        </div>
+        <div class="lab-group"><span>View</span>
+          <button type="button" data-view3d="front" class="on">Front</button>
+          <button type="button" data-view3d="side">Side</button>
+          <button type="button" data-view3d="back">Back</button>
+        </div>
+        <div class="lab-group"><span>Pose</span>
+          <button type="button" data-pose="rest" class="on">Rest</button>
+          <button type="button" data-pose="relaxed">Relaxed</button>
+          <button type="button" data-pose="walk">Walk</button>
+        </div>
+        <div class="lab-group"><span>Extras</span>
+          <button type="button" id="lab-bones" class="on">Bones</button>
+          <button type="button" id="lab-wire">Wireframe</button>
+          <button type="button" id="lab-spin">Spin</button>
+        </div>
+      </div>
+      <p class="note">Drag to turn, scroll to zoom. The pose buttons bend the skeleton so you can check that arms and legs move with it.</p>
+
+      <div class="lab-upload" id="lab-drop">
+        <p class="lab-upload-title" id="lab-upload-title">Add a model</p>
+        <p class="lab-upload-hint" id="lab-upload-hint">.glb, .gltf or .vrm. Drop a file here, or</p>
+        <label class="ghost button lab-pick"><input type="file" id="lab-file" hidden>Choose a file</label>
+        <div class="status" id="lab-status"></div>
+      </div>
+      <div class="lab-report" id="lab-report" hidden></div>
+      <p class="note">Humanoid models with a skeleton work best (Mixamo, VRM, VRoid, Blender rigs). Models without one are fitted by shape. For .blend or .fbx files, open them in Blender and use File &gt; Export &gt; glTF 2.0 (.glb). Please only use models you have the right to use.</p>
+    </section>
+
+    <section class="part lab-part" id="lab-queue-part" hidden>
+      <h2><span class="step">Step 3</span>Your models</h2>
+      <p class="lead">These go into your next seed. Change or remove them as often as you like.</p>
+      <div class="lab-queue" id="lab-queue"></div>
+      <button type="button" class="primary" data-goto="generate">Continue to Make a Seed</button>
+    </section>
+  </div>
+
+  <div class="view" id="view-videos" hidden>
+    <section class="playthrough">
+      <video controls preload="none" playsinline poster="playthrough-poster.jpg" width="1280" height="716">
+        <source src="playthrough.mp4" type="video/mp4">
+      </video>
+      <h2>Two minutes of a real seed</h2>
+      <p>This is a proof of concept, recorded on my laptop. The frame rate dips are my laptop struggling with the emulator, not the randomizer. A stronger PC runs it much more smoothly.</p>
+      <p>Things to watch for: items turning up where they don't belong, like the Goron's Bracelet sitting in a Kokiri Forest chest; grass, pots and rocks that can hold anything; trap enemies hiding among the items; and map markers showing checks you haven't found yet, which is still a work in progress. Oh, and that's Lunk in a black tunic.</p>
+      <details class="seed-used">
+        <summary>Seed and settings used in this video</summary>
+        <p><b>Seed:</b> <code>145878048</code></p>
+        <p><b>Settings string:</b></p>
+        <code class="long">eyJsb2dpYyI6InJlbGF4ZWQiLCJvcGVuX2ZvcmVzdCI6Im9wZW4iLCJrYWthcmlrb19nYXRlIjoiY2xvc2VkIiwiZG9vcl9vZl90aW1lIjoiY2xvc2VkIiwiem9yYV9mb3VudGFpbiI6ImNsb3NlZCIsImdlcnVkb19mb3J0cmVzcyI6InZhbmlsbGEiLCJicmlkZ2UiOiJ2YW5pbGxhIiwiZ2Fub25fYm9zc19rZXkiOiJ2YW5pbGxhIiwidHJpYWxzIjo2LCJzaHVmZmxlX2NoZXN0cyI6dHJ1ZSwiY3V0c2NlbmVfY2hlc3RzIjp0cnVlLCJzaHVmZmxlX25wY3MiOnRydWUsInNodWZmbGVfc2hvcHMiOnRydWUsInNodWZmbGVfZmxvb3IiOnRydWUsInNodWZmbGVfcnVwZWVzIjp0cnVlLCJzaHVmZmxlX2hlYXJ0cyI6dHJ1ZSwic2h1ZmZsZV9wb3RzIjp0cnVlLCJzaHVmZmxlX2NyYXRlcyI6dHJ1ZSwic2h1ZmZsZV9iZWVoaXZlcyI6dHJ1ZSwic2h1ZmZsZV9ncmFzcyI6dHJ1ZSwic2h1ZmZsZV9yb2NrcyI6dHJ1ZSwic21hbGxfYW55dGhpbmciOnRydWUsInNodWZmbGVfbWFwc19jb21wYXNzZXMiOnRydWUsInNodWZmbGVfc29uZ3MiOnRydWUsInRva2VucyI6ImFsbCIsInNjcnVicyI6dHJ1ZSwic2h1ZmZsZV9nZXJ1ZG9fY2FyZCI6dHJ1ZSwic2h1ZmZsZV9mcm9ncyI6dHJ1ZSwic2h1ZmZsZV9taW5pZ2FtZXMiOnRydWUsInNodWZmbGVfc2lkZXF1ZXN0cyI6dHJ1ZSwic2h1ZmZsZV9za3VsbHR1bGFfcmV3YXJkcyI6dHJ1ZSwic2h1ZmZsZV9ncmVhdF9mYWlyaWVzIjp0cnVlLCJzaHVmZmxlX3N0b3J5X2dpZnRzIjp0cnVlLCJzaHVmZmxlX3RyYWRlX3Jld2FyZHMiOnRydWUsInNtYWxsX2tleXMiOiJhbnl3aGVyZSIsImJvc3Nfa2V5cyI6ImFueXdoZXJlIiwidHJhcHMiOiJzb21lIiwiY29sb3JfYnJlYWthYmxlcyI6dHJ1ZSwiaXRlbV9wb29sIjoiYmFsYW5jZWQiLCJzdGFydGluZ19pdGVtcyI6W10sInNraXBfaW50cm8iOnRydWUsInNraXBfYXJlYV9pbnRyb3MiOnRydWUsInNraXBfemVsZGEiOmZhbHNlLCJmcmVlX3NjYXJlY3JvdyI6ZmFsc2UsImNoZXN0X3NpemUiOiJtYXRjaCIsIm1hc2tfcXVlc3QiOmZhbHNlLCJtYXBfbWFya2VycyI6dHJ1ZSwiaGludHMiOiJiYWxhbmNlZCIsImNvc21ldGljcyI6eyJrb2tpcmlfdHVuaWMiOiJCbGFjayIsImtva2lyaV91bmRlciI6IldoaXRlIiwiZ29yb25fdHVuaWMiOiJHb2xkIiwiem9yYV90dW5pYyI6IlZpdmlkIEN5YW4iLCJzaWx2ZXJfZ2F1bnRsZXRzIjoiTGltZSIsImdvbGRlbl9nYXVudGxldHMiOiJTa3kgQmx1ZSIsImNoaWxkX21vZGVsIjoiTHVuayAoU3RvdXQgTGluaykiLCJhZHVsdF9tb2RlbCI6IkxhbmsgKFN0cmV0Y2hlZCBMaW5rKSJ9fQ</code>
+        <button type="button" class="ghost" id="use-video-seed">Use this seed and these settings</button>
+      </details>
+
+      <div class="clip">
+        <video controls preload="none" playsinline poster="playthrough-redead-poster.jpg" width="1280" height="720">
+          <source src="playthrough-redead.mp4" type="video/mp4">
+        </video>
+        <h3>The pot room, and a ReDead</h3>
+        <p>Pots and rocks hiding something worth having are tinted gold, so you can tell which ones are worth breaking, though a few are decoys. Not every surprise is a good one, either. One of these spots was a trap, a ReDead climbed out, grabbed me, and that was the end of that run.</p>
+        <p>The check markers on the map are new additions to the game and still a work in progress. They do work, but they need more testing across the whole map.</p>
+      </div>
     </section>
   </div>
 
@@ -160,13 +352,455 @@
       <p>It hasn't been through enough full playthroughs to be called finished. If a seed ever expects you to reach something you can't, please <a href="#" data-report-logic>tell me</a> and include your settings string. I read every report.</p>
       <h3>What the mod changes</h3>
       <p>Item spots are written into each area's layout files, rewards into the characters' scripts, starting items into the new-save defaults, and colors into Link's textures. Important items that land on the ground become objects you pick up by walking into them.</p>
+      <h3>Custom models</h3>
+      <p>The Model Loader reads each character's model and skeleton from your own copy of the game, fits your file onto that skeleton in your browser, and writes the result into the same mod folder as the rest of the seed. Your model files aren't uploaded anywhere, and no character models from the game are stored on this site.</p>
       <h3>Installing</h3>
       <div class="install" data-install></div>
       <h3>Which game files work</h3>
       <p><b>.nup</b> files and extracted <b>RomFS folders</b> both work fully. For a folder, extract the RomFS with your emulator, including the update you play on.</p>
       <p>NSP, XCI, NSZ and XCZ files are encrypted. The site will still try, and if it can't read one it sends me a short description of how the file is laid out (the names and sizes of the parts inside) so I can add support. No game data, keys or personal files are ever sent.</p>
+      <h3>What the site keeps track of</h3>
+      <p>When a seed finishes, the site sends me its seed number, the settings you picked, how long it took to build, and which characters got custom models. That lets me see which options people use and rebuild a seed exactly if someone reports a problem with it. It doesn't send your name, IP address, game data or model files. If something breaks, a short error report is sent so I can fix it.</p>
       <h3>Game updates</h3>
       <p>A mod is built for the exact game version you give it. After the game updates, make a new seed from the updated copy.</p>
+    </section>
+  </div>
+
+  <div class="view" id="view-fixes" hidden>
+    <section class="part fixes">
+      <h2>Fixes</h2>
+      <p class="fixes-intro">Every problem found so far, whether a player reported it or we caught it while testing, and what was done about it. Found something new? <a href="#" data-open-feedback>Send it in</a><span class="discord-only" hidden> or bring it to the <a href="#" data-discord target="_blank" rel="noopener">Discord</a></span>.</p>
+      <h3 class="fix-section">Fixes</h3>
+      <ul class="fix-list">
+        <li class="fix" data-summary="Small keys and Boss Keys count for their own dungeon now, wherever you find them.">
+          <div class="fix-head"><span class="fix-date" translate="no">Dec 15, 2026</span><span class="fix-tag testing">Needs testing</span></div>
+          <p><b>Issue:</b> A small key or Boss Key that came out of a pot, a rock or a Gold Skulltula, or was lying on the ground, could count for the place you found it in instead of its own dungeon. It got that place's name too, so a door could stay locked even though you'd found its key. Keys in chests were fine.</p>
+          <p><b>Fix:</b> Every key now counts for its own dungeon and is named after it, wherever it turns up. For a seed you've already started, make it again with the same seed and settings string and swap in the new mod. Keys you picked up before that won't move over, so if one of them has you stuck, <a href="#" data-open-feedback>let me know</a>.</p>
+        </li>
+        <li class="fix request" data-summary="Reported by BZ: the two sunken chests at the Bottom of the Well need Zelda's Lullaby now.">
+          <div class="fix-head"><span class="fix-date" translate="no">Dec 15, 2026</span><span class="fix-tag testing">Needs testing</span></div>
+          <p class="request-from">Reported by <b>BZ</b>, seed 491041409</p>
+          <p><b>Issue:</b> BZ couldn't get to a Piece of Heart at the Bottom of the Well. Looking into it, I found two chests there that sit under the water in the main room, and that water only drains when you play Zelda's Lullaby. The randomizer thought the Lens of Truth was enough to reach them, so it could expect you to open them before you had the song.</p>
+          <p><b>Fix:</b> The randomizer now makes sure you can get Zelda's Lullaby before it counts on those two chests. In an older seed, stand on the Triforce symbol in the main room and play the song, and the water drains. In rare cases the new rule can move items around, but none of the 64 seeds I rebuilt to check changed at all. Thanks for the report, BZ!</p>
+        </li>
+        <li class="fix request" data-summary="Reported by BZ: a map marker no longer disappears because you found another copy of the same item.">
+          <div class="fix-head"><span class="fix-date" translate="no">Dec 15, 2026</span><span class="fix-tag testing">Needs testing</span></div>
+          <p class="request-from">Reported by <b>BZ</b>, seed 491041409</p>
+          <p><b>Issue:</b> BZ was finding items that had no marker on the map, and wondered if it came from the item pool setting that puts the same item in a seed more than once. It can: with Plentiful, as soon as you had one copy, the markers for the other copies that weren't in chests went away too, even though those were still out there.</p>
+          <p><b>Fix:</b> Each marker now goes by its own spot, so it stays for as long as there's still something there to pick up. If you find a big item that never had a marker, <a href="#" data-open-feedback>send me</a> your seed and settings string and tell me where it was. Thanks for the report, BZ!</p>
+        </li>
+        <li class="fix" data-summary="Hearts from Gold Skulltulas, pots, rocks and crates fall to the ground now, and the Boomerang and Hookshot can grab them.">
+          <div class="fix-head"><span class="fix-date" translate="no">Dec 15, 2026</span><span class="fix-tag testing">Needs testing</span></div>
+          <p><b>Issue:</b> A Piece of Heart or Heart Container from a Gold Skulltula stayed floating in the air where the spider had been. High up on a wall there was no way to reach it, and the Boomerang couldn't grab it either.</p>
+          <p><b>Fix:</b> Hearts now drop to the ground, whether they come from a Gold Skulltula, a pot, a rock or a crate. You can also pull them in with the Boomerang or Hookshot, just like the other items lying around, such as Deku Nuts, songs, bottles and keys. If a heart is stuck in your seed, make it again with the same seed and settings string and swap in the new mod. The Gold Skulltula comes back until you've picked up its item.</p>
+        </li>
+        <li class="fix" data-summary="The randomizer's own text is in your game's language now: hints, item messages, the menus and the sign.">
+          <div class="fix-head"><span class="fix-date" translate="no">Dec 12, 2026</span><span class="fix-tag testing">Needs testing</span></div>
+          <p><b>Issue:</b> The text the randomizer adds to the game, like the Gossip Stone hints, the messages for keys and other items, the Business Scrubs' offers, the sign at Saria's bridge and the Unstuck button, was in English even when your game was set to another language.</p>
+          <p><b>Fix:</b> All of it is translated now, into every language the game has: German, French, Spanish, Italian, Dutch, Portuguese, Russian, Polish, Japanese, Korean and Chinese (Simplified and Traditional). Places and items keep the names your game itself gives them, so a hint names things the same way the rest of the game does. English reads exactly as before. If something reads oddly in your language, <a href="#" data-open-feedback>let me know</a>.</p>
+        </li>
+        <li class="fix request" data-summary="Reported by BZ: the blue warp out of the Deku Tree no longer freezes the game after Gohma.">
+          <div class="fix-head"><span class="fix-date" translate="no">Dec 12, 2026</span><span class="fix-tag done">Fixed</span></div>
+          <p class="request-from">Reported by <b>BZ</b>, seed 910428280</p>
+          <p><b>Issue:</b> Every time BZ beat Gohma and stepped into the blue warp to leave the Deku Tree, the game froze. With Skip Saria's Farewell on, which it is by default, you get Saria's gift during that warp. Every event in the game carries a list of the other events it uses, and the item window for her gift never got added to the warp's list.</p>
+          <p><b>Fix:</b> This is fixed now, and the warp no longer freezes. The item window is on the warp's list, and I checked every other event the randomizer changes the same way: this was the only one missing. If the freeze stopped your game, you don't have to start over. Your items stay in the same places, so make your seed again with the same seed and settings string and swap in the new mod. Then drop your save in the <a href="savefix.html">Save Fixer</a>: it tells you where your game stands and how to carry on, including how to get Saria's gift back if the freeze cost you it. Thanks for the report, BZ!</p>
+        </li>
+        <li class="fix" data-summary="The expert game at the Shooting Gallery gives you a random item now, not just rupees.">
+          <div class="fix-head"><span class="fix-date" translate="no">Dec 5, 2026</span><span class="fix-tag testing">Needs testing</span></div>
+          <p><b>Issue:</b> Beating the expert game at the Shooting Gallery only ever paid out rupees, even though the guy running it says there's a special prize for it. Only the basic game's prize got shuffled, so if that one rolled rupees too, it looked like the gallery wasn't randomized at all.</p>
+          <p><b>Fix:</b> Your first perfect score in the expert game now gets its own random item, at both the Castle Town and Kakariko galleries. It's either a Piece of Heart or a big rupee, and it's listed in the spoiler log. After that, the expert game pays out rupees like normal.</p>
+        </li>
+        <li class="fix" data-summary="Songs on the ground don't sink into the floor anymore, and every song is its own colored ocarina now.">
+          <div class="fix-head"><span class="fix-date" translate="no">Dec 5, 2026</span><span class="fix-tag testing">Needs testing</span></div>
+          <p><b>Issue:</b> Songs lying on the ground were half stuck in the floor. They got placed at the height a rupee would sit at, but Sheik's harp hangs a lot lower than a rupee does.</p>
+          <p><b>Fix:</b> Songs are an ocarina now instead of the harp, and every song has its own color so you can tell which one it is before you grab it. The warp songs match their medallions. They also get placed based on the ocarina's size, so they sit on top of the ground.</p>
+        </li>
+        <li class="fix" data-summary="The randomizer loads on phones and browsers that were blocking it.">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 30, 2026</span><span class="fix-tag done">Fixed</span></div>
+          <p><b>Issue:</b> This was the biggest source of errors on the site. On some phones and in-app browsers, the site's own security settings blocked its own files, so the randomizer never finished loading and you were stuck on the first step.</p>
+          <p><b>Fix:</b> The security settings now name the site's addresses directly, so those browsers let the files load.</p>
+        </li>
+        <li class="fix" data-summary="Picking the wrong file now tells you what it actually is.">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 30, 2026</span><span class="fix-tag done">Fixed</span></div>
+          <p><b>Issue:</b> Choosing an N64 ROM or a .nup of a different game just said it wasn't supported, with no idea why.</p>
+          <p><b>Fix:</b> N64, 3DS, GameCube and Wii files now get told this is for the Switch 2 version only, and N64 players get pointed to the original randomizer. A .nup of a different game shows its title ID next to Ocarina of Time's so you can see the mixup.</p>
+        </li>
+        <li class="fix" data-summary="Playing in a language other than English works now. The randomizer's text shows up in every language.">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 30, 2026</span><span class="fix-tag done">Fixed</span></div>
+          <p><b>Issue:</b> Every copy of the game has all 16 languages in it, and your console's language picks which one you see. The randomizer only wrote its text into the English files, so if your Switch was set to French, German, Japanese or anything else, things like key names, scrub sales and the Unstuck option had no text at all.</p>
+          <p><b>Fix:</b> The randomizer's text now goes into all 16 languages, so nothing is missing anymore. It started out in English in every language, and since Dec 12 it's translated too.</p>
+        </li>
+        <li class="fix" data-summary="Seeds no longer fail when your browser translates the page.">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 30, 2026</span><span class="fix-tag done">Fixed</span></div>
+          <p><b>Issue:</b> Over half of the seeds that failed to build came from people with their browser translating the page. The translator renamed the color choices (like "Par défaut" instead of "Default"), and the randomizer didn't know what those were.</p>
+          <p><b>Fix:</b> The color and model choices keep their real names no matter how the page is translated, and anything the randomizer doesn't recognize falls back to the default instead of failing.</p>
+        </li>
+        <li class="fix" data-summary="Extracted RomFS folders open properly again, and incomplete folders get a clear message.">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 30, 2026</span><span class="fix-tag done">Fixed</span></div>
+          <p><b>Issue:</b> Choosing an extracted RomFS folder could fail right away, and some folders that did open crashed partway through building the seed because a game file was missing.</p>
+          <p><b>Fix:</b> Folders open properly again. The site now checks for every file the randomizer needs before you start, and if some are missing it tells you the extraction didn't finish instead of failing halfway through.</p>
+        </li>
+        <li class="fix" data-summary="Clearer messages when your game is missing its update or the file can't be read.">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 30, 2026</span><span class="fix-tag done">Fixed</span></div>
+          <p><b>Issue:</b> A dump of the base game without its update would open fine and then fail when you built a seed. A .nup with only the update in it was called "not Ocarina of Time", and files in OneDrive or on a USB drive were called broken when the browser just couldn't read them.</p>
+          <p><b>Fix:</b> Each of these now tells you exactly what's wrong and what to do about it, right when you pick the file.</p>
+        </li>
+        <li class="fix" data-summary="Custom models from the Model Loader no longer fail on certain textures.">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 30, 2026</span><span class="fix-tag done">Fixed</span></div>
+          <p><b>Issue:</b> Some characters use texture types the website couldn't save yet, so putting a custom model on them failed with "no browser encoder".</p>
+          <p><b>Fix:</b> The website can save every texture type the game uses now.</p>
+        </li>
+        <li class="fix" data-summary="Turning off lots of shuffle options no longer breaks the seed.">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 30, 2026</span><span class="fix-tag done">Fixed</span></div>
+          <p><b>Issue:</b> With chests and Pieces of Heart both left unshuffled, some seeds couldn't find a place for every heart or Gold Skulltula token and gave up.</p>
+          <p><b>Fix:</b> Items can always go back to their own spot now, and hearts and tokens get moved around to make room if they need it. I tried 1,200 random setting combinations and the only ones that still fail turn off nearly everything. Those now tell you which options to turn back on.</p>
+        </li>
+        <li class="fix" data-summary="The randomizer retries if the download hiccups while the page loads.">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 30, 2026</span><span class="fix-tag done">Fixed</span></div>
+          <p><b>Issue:</b> If any part of the randomizer failed to download while the page loaded, the whole thing stopped and you had to reload.</p>
+          <p><b>Fix:</b> It tries again on its own now, and if it still can't load, it tells you why.</p>
+        </li>
+        <li class="fix" data-summary="The Gerudo Valley ledge chest no longer expects adult Link to reach it without the Longshot.">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 30, 2026</span><span class="fix-tag done">Fixed</span></div>
+          <p><b>Issue:</b> The logic thought adult Link could reach the chest on the Gerudo Valley ledge with nothing, which isn't true.</p>
+          <p><b>Fix:</b> Adult Link only counts if he has the Longshot. Young Link can still glide down with the cucco. See Logic Help for the full report.</p>
+        </li>
+        <li class="fix" data-summary="Shuffled shop items can actually be bought now.">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 28, 2026</span><span class="fix-tag done">Fixed</span></div>
+          <p><b>Issue:</b> The Kokiri Shop had bombs on the shelf and I had the bomb bag, but the shop owner said "Oh, wait. Actually..." and wouldn't sell them. Shop Stock was swapping what sat on the shelves, but each shopkeeper still had the old list of what they sell, so anything that got moved couldn't be bought.</p>
+          <p><b>Fix:</b> Every shopkeeper's list now matches their shelves. Where the young and adult versions of a shop share one list, both get the same item in that slot.</p>
+        </li>
+        <li class="fix" data-summary="Mido doesn't blame you for the Deku Tree before you've even been inside.">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 28, 2026</span><span class="fix-tag done">Fixed</span></div>
+          <p><b>Issue:</b> Mido got upset that the Deku Tree was dead when I hadn't finished it yet. That scene is set off by walking past a certain spot, and normally you can't get there that early. With the forest open you can walk right through it.</p>
+          <p><b>Fix:</b> That scene only plays once the Deku Tree is actually done.</p>
+        </li>
+        <li class="fix" data-summary="Saria stays off the bridge until the Deku Tree is done.">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 28, 2026</span><span class="fix-tag done">Fixed</span></div>
+          <p><b>Issue:</b> Saria was standing on the bridge waiting to say goodbye before I'd beaten the Deku Tree. In the normal game Mido blocks you from ever reaching the bridge that early, so nothing else stops her scene from starting.</p>
+          <p><b>Fix:</b> Saria and the spot that starts her goodbye both wait until the Deku Tree is done.</p>
+        </li>
+        <li class="fix" data-summary="The rock-throwing Kokiri kid gives his reward again.">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 28, 2026</span><span class="fix-tag done">Fixed</span></div>
+          <p><b>Issue:</b> Couldn't get the check from the Kokiri kid who wants you to throw rocks. He just kept asking when Mido was coming back. His reward needs every rock in his practice area broken, and some of those rocks had been turned into randomizer rocks that he doesn't count.</p>
+          <p><b>Fix:</b> His practice rocks stay normal rocks, so breaking them all works like it should.</p>
+        </li>
+        <li class="fix" data-summary="The Death Mountain gate stays shut until you show Zelda's Letter.">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 28, 2026</span><span class="fix-tag done">Fixed</span></div>
+          <p><b>Issue:</b> The gate up to Death Mountain was open and I never had the letter. The randomizer was setting the wrong guard's flag, the castle guard's instead of the Kakariko gate guard's.</p>
+          <p><b>Fix:</b> It sets the right guard's flag now, and the gate stays closed until you've shown the letter.</p>
+        </li>
+        <li class="fix" data-summary="Business Scrubs sell once and then leave.">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 28, 2026</span><span class="fix-tag done">Fixed</span></div>
+          <p><b>Issue:</b> A Business Scrub kept selling me Zelda's Letter over and over, and his map marker never went away. Nothing told him he'd already sold his item.</p>
+          <p><b>Fix:</b> Once you buy from one, he and his leaf pile are gone the next time the area loads, and so is his marker.</p>
+        </li>
+        <li class="fix" data-summary="Songs no longer look like rupees when you get them.">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 28, 2026</span><span class="fix-tag done">Fixed</span></div>
+          <p><b>Issue:</b> Got Song of Storms out of a chest and Link held up a rupee. The song item's own model in the game files is literally a rupee.</p>
+          <p><b>Fix:</b> Songs show up as Sheik's harp, both out of chests and lying on the ground. There's no 3D music note in the game, so the harp is the closest thing.</p>
+        </li>
+        <li class="fix" data-summary="Map markers work again and cover what matters, including stuff hidden in rocks and pots.">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 28, 2026</span><span class="fix-tag done">Fixed</span></div>
+          <p><b>Issue:</b> Check markers stopped showing up, and some of the ones that did were enemies hiding underwater.</p>
+          <p><b>Fix:</b> Gold Skulltulas, swords, hearts, keys, songs, Rupoors and real progression items all get a marker, even inside rocks and pots. Plain rupees and enemy traps don't.</p>
+        </li>
+        <li class="fix" data-summary="New settings: Gold Skulltulas any time, open Fairy Fountains and songs anywhere.">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 28, 2026</span><span class="fix-tag done">Added</span></div>
+          <p><b>Request:</b> Skulltulas should all be out day or night, every Fairy Fountain should let you in at any age, and songs should be shuffled into the pool too.</p>
+          <p><b>Added:</b> Three new settings. Gold Skulltulas Any Time brings out the 30 night-only Skulltulas all day. Open Fairy Fountains clears the rocks and walls in front of all six, and logic knows they're open. Songs Anywhere puts the ten learnable songs in the item pool and the teachers give random items instead. All three are on by default and you can turn any of them off.</p>
+        </li>
+        <li class="fix" data-summary="New settings: no ammo before its bag, shop bombs with the bag, Even More Anywhere and One Check Per Spot.">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 28, 2026</span><span class="fix-tag done">Added</span></div>
+          <p><b>Request:</b> Bombs and arrows shouldn't show up before you can carry them. If I have the bomb bag, the shop should sell me bombs. And if a rock is there for both young and adult Link, it shouldn't count as two checks.</p>
+          <p><b>Added:</b> No Ammo Without the Bag keeps loose bombs, Bombchus and arrows out until you have something to carry them in. Shop Bombs With the Bag lets the Market shop sell bombs once you own a bag, instead of after Dodongo's Cavern. One Check Per Spot makes rocks and pots that are in the same place for both ages count once, and grabbing it as either age clears it for both. Even More Anywhere lets Gold Skulltulas and every pot, rock and crate hold the big stuff. The first three are on by default, Even More Anywhere is off.</p>
+        </li>
+        <li class="fix" data-summary="Saria's gift can't be missed anymore. You get it right after the Deku Tree.">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 27, 2026</span><span class="fix-tag done">Fixed</span></div>
+          <p><b>Issue:</b> Beat the Deku Tree and Saria wasn't at the bridge. With the forest open, you can go meet Zelda before the Deku Tree. Once that's done, the game thinks you're past Saria's goodbye and never sets it up, so her gift was gone for good.</p>
+          <p><b>Fix:</b> Her gift comes right after the Deku Tree scene when you warp out, no matter what order you did things in. The bridge scene is skipped either way, so you won't get it twice.</p>
+        </li>
+        <li class="fix" data-summary="Saving works again after using Unstuck inside a dungeon.">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 27, 2026</span><span class="fix-tag done">Fixed</span></div>
+          <p><b>Issue:</b> Using Unstuck in the Deku Tree greyed out the Save button. Rooms that lock you in with bars turn saving off until you leave the normal way, and Unstuck skipped the part that turns it back on.</p>
+          <p><b>Fix:</b> Unstuck turns saving back on before it sends you to the entrance. If it already happened to you, loading your save clears it.</p>
+        </li>
+        <li class="fix" data-summary="Your first slingshot or bow comes with its seed bag or quiver, so the shop sells you ammo.">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 27, 2026</span><span class="fix-tag done">Fixed</span></div>
+          <p><b>Issue:</b> Had the slingshot, but the Kokiri Shop said I couldn't buy seeds without one. The shop actually checks for the seed bag, and a slingshot from a rock or chest came without it, so you could hold zero seeds.</p>
+          <p><b>Fix:</b> The first Progressive Slingshot gives you the seed bag and the first Progressive Bow gives you the quiver, wherever you find them. Shops and Business Scrubs sell you ammo like normal.</p>
+        </li>
+        <li class="fix" data-summary="More checks show up on the map, including rocks, pots and odd chests that were missing.">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 27, 2026</span><span class="fix-tag done">Fixed</span></div>
+          <p><b>Issue:</b> Found rocks and pots with real items in them that had no chest marker on the map. Some chests were missing markers too, like the invisible ones you need the Lens of Truth for.</p>
+          <p><b>Fix:</b> Rocks, pots, Skulltulas and ground spots holding upgrades, keys or tokens get a marker now, and it clears once you take the item. The unusual chests get markers too. Spots that only hold rupees, hearts or magic still don't get one, for now.</p>
+        </li>
+        <li class="fix" data-summary="Pots, rocks, grass, crates, beehives and Gold Skulltulas can hold anything now, including keys, maps and progressive upgrades.">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 26, 2026</span><span class="fix-tag done">Added</span></div>
+          <p><b>Request:</b> Everything should be shuffled. If you break a pot, there's no reason it can't be the Hammer or a sword or a boss key.</p>
+          <p><b>Added:</b> With Anything Anywhere on, pots, rocks, grass, crates, beehives, Gold Skulltulas and items lying on the ground can hold anything in the pool. That means progressive upgrades, small keys, boss keys, maps, compasses and wallet, quiver and bag upgrades too, and it's all in logic. Each one shows its real name in the item window and counts toward the right dungeon. Once you grab it, that spot stays empty.</p>
+          <p>A few spots are left out on purpose, because the item could come back after you take it: anything underwater, spots that only show up after an event (like bean patch Skulltulas or the Gerudo Fortress keys), and boss Heart Containers.</p>
+        </li>
+        <li class="fix" data-summary="Items that drop out of rocks don't fall through the ground anymore, and you can pick them up.">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 26, 2026</span><span class="fix-tag done">Fixed</span></div>
+          <p><b>Issue:</b> Lifting a gold rock that had something other than a heart in it dropped the item straight through the floor. It wasn't a height thing. The item had no floor collision at all, so it just kept falling. Once that was fixed, the item landed fine but walking into it didn't do anything.</p>
+          <p><b>Fix:</b> Rock drops land on the ground and bounce like a normal dropped rupee, and walking into one picks it up. Hearts out of rocks were already working and still are.</p>
+        </li>
+        <li class="fix" data-summary="Big items in pots, rocks, Skulltulas and on the ground can actually be picked up now.">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 26, 2026</span><span class="fix-tag done">Fixed</span></div>
+          <p><b>Issue:</b> The Megaton Hammer was in a pot in the Market. Touching it did nothing and the game never gave it to you. Every big item in a pot, rock, Skulltula or on the ground had the same problem. Those spots borrow how a Piece of Heart remembers being taken, and they also borrowed its pickup scene, which only works for hearts.</p>
+          <p><b>Fix:</b> Those items use their own pickup scene and animation now, and keep only the part that remembers you took them.</p>
+        </li>
+        <li class="fix" data-summary="Rupoors from characters and minigames actually take your 10 rupees now.">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 26, 2026</span><span class="fix-tag done">Fixed</span></div>
+          <p><b>Issue:</b> Winning a Rupoor at the shooting gallery did nothing. No sad jingle, and no rupees taken. The game opens the item window before it notes which item you got, so the Rupoor check was looking at whatever you got before it.</p>
+          <p><b>Fix:</b> Every gift scene notes the item first now. A Rupoor from a character or minigame takes 10 rupees, plays the game over jingle and Link makes a face. This also stops a leftover name from charging you on a later gift that wasn't a Rupoor.</p>
+          <p>The gallery only has one first-time prize. Every win after that pays the normal repeat prize, same as the original game.</p>
+        </li>
+        <li class="fix" data-summary="The map marker at the castle moat waits until the Ocarina of Time is actually there.">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 26, 2026</span><span class="fix-tag done">Fixed</span></div>
+          <p><b>Issue:</b> With Ocarinas shuffled, the moat check had a map marker from the very start, pointing at an empty moat. The item only shows up after Zelda's escape, which needs all three Spiritual Stones, so it looked like the check was missing.</p>
+          <p><b>Fix:</b> The marker stays hidden until you have all three stones, and it clears once you take the item.</p>
+        </li>
+        <li class="fix" data-summary="Din's Fire, Farore's Wind, Nayru's Love and the magic arrows don't give you free magic anymore.">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 26, 2026</span><span class="fix-tag done">Fixed</span></div>
+          <p><b>Issue:</b> Same thing the Lens was doing. Picking up Din's Fire, Farore's Wind, Nayru's Love or the Fire, Ice or Light Arrows also gave you a magic meter, even if you hadn't found the Magic Meter. This version of the game hands out magic with all of them, which is fine normally, but in a randomizer it meant you could skip the Magic Meter entirely.</p>
+          <p><b>Fix:</b> None of them give magic anymore. Magic only comes from the Magic Meter or Double Magic, and the logic already makes sure you have one before it expects you to use Din's Fire, Fire Arrows or Light Arrows.</p>
+        </li>
+        <li class="fix" data-summary="Bombs work without the Goron's Bracelet. Link doesn't put them right back anymore.">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 26, 2026</span><span class="fix-tag done">Fixed</span></div>
+          <p><b>Issue:</b> If you found a bomb bag before the Goron's Bracelet, you couldn't use bombs. Link would start to pull one out and put it right back. In this version of the game, your own bombs count as the same weight as Bomb Flowers, and those need the Bracelet. The normal game always hands you the Bracelet before you can get bombs, so it never came up until the randomizer shuffled them.</p>
+          <p><b>Fix:</b> Your bombs don't need a strength upgrade anymore, same as the original N64 game. Bomb Flowers still need the Goron's Bracelet.</p>
+        </li>
+        <li class="fix" data-summary="Items on the ground don't sink into the floor anymore, so things like Double Defense and Nayru's Love can be picked up.">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 26, 2026</span><span class="fix-tag done">Fixed</span></div>
+          <p><b>Issue:</b> Some items placed on the ground sat halfway in the floor and couldn't be picked up at all. Din's Fire, Farore's Wind, Nayru's Love, Magic, Double Magic, Double Defense and the Gerudo Card got hit the hardest, because those models are centered instead of resting on their base.</p>
+          <p><b>Fix:</b> Items on the ground are raised so they sit on top of the floor like a Piece of Heart, and you can grab them like normal. Smaller items that were sinking a little sit right on the ground now too.</p>
+        </li>
+        <li class="fix" data-summary="Small rocks count as liftable from the start, like the normal game.">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 26, 2026</span><span class="fix-tag done">Fixed</span></div>
+          <p><b>Issue:</b> The randomizer thought young Link needed the Goron's Bracelet to lift small rocks, so it wouldn't put anything you needed as a kid under one until you had it. In the game anyone can lift small rocks, which is how the rock kid's quest in Kokiri Forest works.</p>
+          <p><b>Fix:</b> Small rocks are fair game from the start now. The big silver and gold rocks still need their Gauntlets.</p>
+        </li>
+        <li class="fix" data-summary="New Ocarinas setting: the Ocarina of Time can be shuffled, and the two Ocarinas come in order.">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 25, 2026</span><span class="fix-tag done">Added</span></div>
+          <p><b>Added:</b> The new <b>Ocarinas</b> setting turns the Ocarina of Time at the castle moat into a shuffled check, and puts both Ocarinas in the item pool. With Progressive Upgrades on, the first Ocarina you find is always the Fairy Ocarina and the second is the Ocarina of Time.</p>
+          <p><b>Logic:</b> The randomizer now makes sure you have an Ocarina before it expects you to open the Door of Time.</p>
+        </li>
+        <li class="fix" data-summary="The Lens of Truth no longer gives you magic for free.">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 25, 2026</span><span class="fix-tag done">Fixed</span></div>
+          <p><b>Issue:</b> Picking up the Lens of Truth also gave you a magic meter, even if you hadn't found the Magic Meter yet. In the normal game you always have magic by the time you get the Lens, so nobody noticed.</p>
+          <p><b>Fix:</b> The Lens is just the Lens now. Magic only comes from the Magic Meter or Double Magic, and the logic makes sure you have one of them before it expects you to use the Lens, Din's Fire or Fire Arrows.</p>
+        </li>
+        <li class="fix" data-summary="Gold rocks that never showed up are back, including the Fairy Ocarina and Boomerang rocks in Kokiri Forest.">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 25, 2026</span><span class="fix-tag done">Fixed</span></div>
+          <p><b>Issue:</b> Some gold rocks holding important items never appeared at all. In front of Mido's house there should be five gold rocks, but only three showed up, and the Fairy Ocarina and Boomerang were stuck inside the two missing ones.</p>
+          <p><b>Fix:</b> Those rocks now use the same kind of rock as the ones that were already working. They show up, and once broken they come back until you pick up what was inside.</p>
+        </li>
+        <li class="fix" data-summary="Heart Containers and other big items drop out of rocks instead of leaving an empty gold rock.">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 25, 2026</span><span class="fix-tag done">Fixed</span></div>
+          <p><b>Issue:</b> Breaking certain gold rocks gave you nothing. The rock was holding a Heart Container, which silently failed to appear.</p>
+          <p><b>Fix:</b> Big items like Heart Containers, Bottles, the Gerudo Card and the Lens are now built on the same base as a Piece of Heart, which drops reliably, and still look like themselves.</p>
+        </li>
+        <li class="fix" data-summary="Rocks that were stacked on top of each other are spread apart.">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 25, 2026</span><span class="fix-tag done">Fixed</span></div>
+          <p><b>Issue:</b> A few spots in the original game have two liftable rocks sitting in almost the same place. Breaking one could drop its item right inside the other rock.</p>
+          <p><b>Fix:</b> When two rocks overlap, the second one is moved a short distance to the side with the most open space.</p>
+        </li>
+        <li class="fix" data-summary="Map markers for NPC checks, like the rock-throwing kid, clear once you finish them.">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 25, 2026</span><span class="fix-tag done">Fixed</span></div>
+          <p><b>Issue:</b> Finishing an NPC's task, like throwing the rocks for the kid in Kokiri Forest, didn't clear its marker. It shared one marker with nearby rocks, so it stayed until every one of them was done.</p>
+          <p><b>Fix:</b> Every NPC check gets its own marker now, and it clears as soon as you get the reward.</p>
+        </li>
+        <li class="fix" data-summary="A Rupoor in a chest plays the right jingle and takes your rupees.">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 25, 2026</span><span class="fix-tag done">Fixed</span></div>
+          <p><b>Issue:</b> Opening a chest with a Rupoor in it sometimes played the normal treasure fanfare, because the chest was checking what was in the previous chest you opened.</p>
+          <p><b>Fix:</b> The chest now waits a moment before checking, so a Rupoor always gets the game-over jingle, Link's scowl and the 10 rupee charge.</p>
+        </li>
+        <li class="fix" data-summary="Traps are now a percentage, from 5% up to 50%, and they're disguised as gold treasure or hidden in chests.">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 25, 2026</span><span class="fix-tag testing">Needs testing</span></div>
+          <p><b>Added:</b> The <b>Traps</b> setting now lets you pick how many: Off, 5%, 10%, 20%, 30%, 40% or 50%. The default is 5%.</p>
+          <p><b>Changed:</b> Traps no longer give themselves away. In pots, rocks and crates, every trap is painted gold like real treasure and releases an enemy when you break it open. Chests can now hold traps too: a Rupoor that takes 10 rupees. Old settings strings with Some or Lots still work and load as 5% and 20%.</p>
+        </li>
+        <li class="fix" data-summary="The Rupoor's game-over jingle plays properly now, cut to its first two seconds.">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 25, 2026</span><span class="fix-tag done">Fixed</span></div>
+          <p><b>Issue:</b> Picking up a Rupoor played a happy pickup chime instead of the game-over jingle, and the jingle ran on far longer than the moment needed.</p>
+          <p><b>Fix:</b> The game-over jingle plays every time now, and it's cut to its first two seconds, the familiar "dun, dun-dun-dun, dun", with a short fade at the end.</p>
+        </li>
+        <li class="fix" data-summary="Rupoors feel like a real penalty: the rupee counter ticks down, a sad jingle plays, and Link scowls.">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 25, 2026</span><span class="fix-tag done">Fixed</span></div>
+          <p><b>Issue:</b> Picking up a Rupoor felt like a reward. It played the happy item fanfare, Link looked pleased, and with an empty wallet it could even fill your rupees to the max instead of taking any away.</p>
+          <p><b>Fix:</b> A Rupoor now works like paying at a shop with nothing in return. The rupee counter opens and counts down by 10, and it never drops below zero. A short game-over jingle replaces the fanfare. Link holds the black rupee up and his face slowly sinks into a scowl, which he keeps until you close the message.</p>
+        </li>
+        <li class="fix" data-summary="Gold Skulltula Tokens on the ground stay collected.">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 24, 2026</span><span class="fix-tag done">Fixed</span></div>
+          <p><b>Issue:</b> A Gold Skulltula Token placed on the ground came back after it was picked up and the area was reloaded.</p>
+          <p><b>Fix:</b> Every token on the ground is now tied to its own spot, so it stays collected once you pick it up, no matter how many times you come back.</p>
+        </li>
+        <li class="fix" data-summary="Death Mountain no longer gets stuck loading after the guard opens the gate.">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 24, 2026</span><span class="fix-tag testing">Needs testing</span></div>
+          <p><b>Issue:</b> After showing Zelda's Letter to the guard in Kakariko, the gate opened, but walking up to Death Mountain Trail left the game on the loading screen forever. It wasn't frozen, the next area just never appeared.</p>
+          <p><b>Fix:</b> The bombable boulders on Death Mountain were the first breakables of their kind holding a shuffled item, and the "come back until the item is taken" version of them crashed the area while it loaded. Those boulders now use the game's normal version. If you bomb one and leave without picking up what was inside, the boulder may not come back, so grab the item before you go. Pots, crates, beehives and liftable rocks still come back.</p>
+        </li>
+        <li class="fix" data-summary="Business Scrubs now actually sell their shuffled item.">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 23, 2026</span><span class="fix-tag done">Fixed</span></div>
+          <p><b>Issue:</b> A Deku Scrub said "I'll sell you something special" and then didn't sell anything.</p>
+          <p><b>Fix:</b> The game only knew how to sell three things from a scrub: a Piece of Heart, a stick upgrade and a nut upgrade. Anything else the shuffle put there ended the conversation. Scrubs can now sell any shuffled item, and they tell you what it is and what it costs.</p>
+        </li>
+        <li class="fix" data-summary="A scrub's map marker goes away once you buy from it.">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 25, 2026</span><span class="fix-tag done">Fixed</span></div>
+          <p><b>Issue:</b> After buying from a scrub, its check marker stayed on the map.</p>
+          <p><b>Fix:</b> Every shuffled scrub now remembers that you bought from it, and its marker clears as soon as you do.</p>
+          <p><b>Update:</b> The first attempt missed it because a scrub runs off and disappears right after a sale, before the purchase was saved. The purchase is now saved just before he leaves.</p>
+        </li>
+        <li class="fix" data-summary="Zelda's Letter and the Cucco have their own item slots.">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 23, 2026</span><span class="fix-tag done">Fixed</span></div>
+          <p><b>Issue:</b> Holding Zelda's Letter and the Cucco at the same time, they shared one slot in the item menu, and only the letter showed.</p>
+          <p><b>Fix:</b> Zelda's Letter now has its own slot, so both show up and either one can be put on a button.</p>
+        </li>
+        <li class="fix" data-summary="Heart Containers and Pieces of Heart inside pots and crates drop out properly.">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 23, 2026</span><span class="fix-tag testing">Needs testing</span></div>
+          <p><b>Issue:</b> A gold pot and a gold crate in the Market's pot room broke open with nothing inside.</p>
+          <p><b>Fix:</b> A Heart Container or Piece of Heart inside a pot or crate never came out. They now drop out like any other item, and you pick them up by walking into them.</p>
+        </li>
+        <li class="fix" data-summary="Rupoors are in: black rupees that take 10 rupees away.">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 23, 2026</span><span class="fix-tag done">Added</span></div>
+          <p><b>Request:</b> Add Rupoors, the rupees that take money away.</p>
+          <p><b>Added:</b> Black Rupoors now mix in with the rupees in pots, rocks, crates and on the ground. Touching one takes 10 rupees. They're on by default, and you can turn them off with the <b>Rupoors</b> setting.</p>
+        </li>
+        <li class="fix" data-summary="The sign where Saria waits can be read now.">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 23, 2026</span><span class="fix-tag done">Fixed</span></div>
+          <p><b>Issue:</b> The sign that tells you to beat the Great Deku Tree first sat inside the exit to Hyrule Field, so walking up to read it played Saria's scene or loaded the next area instead.</p>
+          <p><b>Fix:</b> The sign moved back toward the forest, clear of both, so it reads like a normal sign.</p>
+        </li>
+        <li class="fix" data-summary="Skipping the first owl no longer leaves a long black screen.">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 23, 2026</span><span class="fix-tag testing">Needs testing</span></div>
+          <p><b>Issue:</b> With owls skipped, the first owl left the screen black for a long time before the game came back.</p>
+          <p><b>Fix:</b> The scene before the owl faded to black and expected the owl to fade back in. With the owl skipped, nothing did. The screen now fades back in on its own.</p>
+        </li>
+        <li class="fix" data-summary="Lunk's hair no longer flies off when rolling and jumping as young Link.">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 23, 2026</span><span class="fix-tag done">Fixed</span></div>
+          <p><b>Issue:</b> Using Lunk as young Link's body, rolling and then jumping sent his hair flying off.</p>
+          <p><b>Fix:</b> Young Link's body didn't know how to move adult hair and clothes. It now uses adult Link's settings for those while keeping young Link's size.</p>
+        </li>
+        <li class="fix" data-summary="Emulator tip: turn off Max Resolution and Texture Pool x2 if the screen flashes.">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 23, 2026</span><span class="fix-tag done">Workaround</span></div>
+          <p><b>Issue:</b> The screen started flashing and tearing, textures broke, and the game dropped to single-digit frame rates.</p>
+          <p><b>Fix:</b> This comes from two patches built into Lichii, not from the randomizer. Right-click the game in Lichii, open <b>Properties</b>, then <b>Add-Ons</b>, and untick <b>Max Resolution</b> and <b>Texture Pool x2</b>. The same spot went from 13 frames a second to a steady 60. Changing the window while playing (alt-tab, or switching in and out of fullscreen) can also set off the flashing. Pick windowed or fullscreen before you load your save, and if it starts, save and restart Lichii.</p>
+        </li>
+        <li class="fix" data-summary="Saves no longer freeze on the Triforce loading screen.">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 23, 2026</span><span class="fix-tag done">Fixed</span></div>
+          <p><b>Issue:</b> Loading a save could freeze forever on the Triforce loading screen. Starting a new game and walking between areas worked fine. Only loading a save froze.</p>
+          <p><b>Fix:</b> The game keeps a fixed amount of room in each save for its progress flags, and the randomizer's extra flags (map markers, collected checks) went past it. The game wrote them, but when loading it stopped reading at the old limit and lost whatever came after, including the name of the area you saved in. Seeds now make that room bigger to fit every flag they add. Older seeds also quietly dropped a bit of save data each time, so generating a new seed is recommended.</p>
+        </li>
+        <li class="fix" data-summary="Pots, rocks and crates come back until you pick up what was inside.">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 23, 2026</span><span class="fix-tag done">Fixed</span></div>
+          <p><b>Issue:</b> I broke a pot up high and a Gold Skulltula Token fell somewhere I couldn't reach. After leaving and coming back, the pot was gone for good, and so was the token.</p>
+          <p><b>Fix:</b> A pot, rock or crate holding a shuffled item now works like a Gold Skulltula. If you leave without picking the item up, the pot is back the next time you enter, with the same item inside. Once you pick the item up, it stays gone, so nothing can be farmed. This holds through saving and loading.</p>
+        </li>
+        <li class="fix" data-summary="New Unstuck option in the System menu sends you back to the entrance and keeps all your progress.">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 23, 2026</span><span class="fix-tag done">Added</span></div>
+          <p><b>Issue:</b> It's possible to get stuck somewhere with no way out, like behind a wall or on a ledge you can't climb down from.</p>
+          <p><b>Fix:</b> Press <b>+</b>, open the <b>System</b> tab, and choose <b>Unstuck</b>. Link goes straight back to the entrance of the area or dungeon room you're in. Nothing is lost: your items, rupees, opened chests and collected checks all stay exactly as they were, and you don't need to save first.</p>
+        </li>
+        <li class="fix request" data-summary="Requested by Vol: upgrades now always arrive in order (Progressive Upgrades).">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 21, 2026</span><span class="fix-tag done">Complete</span></div>
+          <p class="request-from">Requested by <b>Vol</b></p>
+          <blockquote class="request-quote">“Do you think you can make the items progressive? There have been times when the first strength upgrade I received were the golden gauntlets instead of the Goron bracelet.”</blockquote>
+          <p><b>Done:</b> The new <b>Progressive Upgrades</b> setting, on by default, makes upgrades arrive in order. Where they're hidden is still random, but the first strength item you find is always the Goron's Bracelet, then the Silver Gauntlets, then the Golden Gauntlets. Scales, bomb bags, quivers, seed bags and wallets work the same way. Each chest or reward checks what you already have and gives you the next one, and Link holds up the right model. Turn the setting off to go back to fixed items. The Hookshot and Longshot stay separate for now.</p>
+          <div class="carousel">
+            <button type="button" class="carousel-btn prev" aria-label="Previous picture">‹</button>
+            <div class="carousel-track">
+              <figure><img src="request-progressive-1.webp" alt="First strength chest gives the Goron Bracelet" loading="lazy"><figcaption>1st: Goron Bracelet</figcaption></figure>
+              <figure><img src="request-progressive-2.webp" alt="Second strength chest gives the Silver Gauntlets" loading="lazy"><figcaption>2nd: Silver Gauntlets</figcaption></figure>
+              <figure><img src="request-progressive-3.webp" alt="Third strength chest gives the Golden Gauntlets" loading="lazy"><figcaption>3rd: Golden Gauntlets</figcaption></figure>
+            </div>
+            <button type="button" class="carousel-btn next" aria-label="Next picture">›</button>
+            <div class="carousel-dots"></div>
+          </div>
+        </li>
+        <li class="fix" data-summary="Pieces of Heart and Heart Containers on the ground are picked up by walking into them.">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 21, 2026</span><span class="fix-tag testing">Needs testing</span></div>
+          <p><b>Issue:</b> I had to press A to pick up a Piece of Heart. Every item should be picked up by touching it.</p>
+          <p><b>Fix:</b> Swords, bows and other items on the ground were already picked up by walking into them, but a Piece of Heart or Heart Container that landed on the ground still used the game's original press-A version. They now use the walk-into version too.</p>
+        </li>
+        <li class="fix" data-summary="Map markers now sit on the right map, including grottos and graves.">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 20, 2026</span><span class="fix-tag done">Fixed</span></div>
+          <p><b>Issue:</b> Some check markers on the map were off the edge of the map, out in the middle of nowhere.</p>
+          <p><b>Fix:</b> Lake Hylia's checks were being drawn on the Hyrule Field map. They now go on Lake Hylia's own map. Checks inside grottos and graves are now marked on the entrance you go in by, so every marker sits on the drawn map.</p>
+        </li>
+        <li class="fix" data-summary="Boss Heart Containers and the Gerudo Valley Piece of Heart are shuffled now.">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 20, 2026</span><span class="fix-tag done">Fixed</span></div>
+          <p><b>Issue:</b> Are all the items lying on the ground really shuffled?</p>
+          <p><b>Fix:</b> Not quite. The Gerudo Valley Piece of Heart and the eight boss Heart Containers were always left in place. All of them are shuffled now. Whatever replaces a boss's Heart Container only appears once that boss is beaten.</p>
+        </li>
+        <li class="fix" data-summary="Four NPC rewards that were never shuffled, including the rock-throwing kid, are in the pool.">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 20, 2026</span><span class="fix-tag done">Fixed</span></div>
+          <p><b>Issue:</b> The Kokiri kid who pays you for throwing the rocks always gave a rupee. Are all rewards really randomized?</p>
+          <p><b>Fix:</b> Four rewards were never randomized: the rock-throwing kid, the grass-cutting kid, the man on the Kakariko roof, and the Lakeside Laboratory dive. All four are part of the shuffle now.</p>
+        </li>
+        <li class="fix">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 18, 2026</span><span class="fix-tag done">Fixed</span></div>
+          <p><b>Issue:</b> Malon gave me Bombchus instead of the Weird Egg, but the egg still hatched into a Cucco.</p>
+          <p><b>Fix:</b> The hatch was set off by a timer that started when you talked to Malon, whether or not you had the egg. It now only happens if the Weird Egg is actually in your inventory.</p>
+        </li>
+        <li class="fix">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 15, 2026</span><span class="fix-tag done">Fixed</span></div>
+          <p><b>Issue:</b> Map markers stayed on the map after the check was already collected.</p>
+          <p><b>Fix:</b> Each marker is now tied to its check, so it disappears from the map as soon as you collect it.</p>
+        </li>
+        <li class="fix">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 15, 2026</span><span class="fix-tag done">Fixed</span></div>
+          <p><b>Issue:</b> The C-button items and the minimap disappeared from the screen.</p>
+          <p><b>Fix:</b> One of the cutscene skips was hiding the on-screen HUD. That skip was reworked so the HUD stays on.</p>
+        </li>
+        <li class="fix">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 15, 2026</span><span class="fix-tag done">Fixed</span></div>
+          <p><b>Issue:</b> The chest where Saria usually stands came back after it was opened and gave the item again.</p>
+          <p><b>Fix:</b> The chest now remembers that it was opened and stays gone.</p>
+        </li>
+        <li class="fix">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 15, 2026</span><span class="fix-tag done">Fixed</span></div>
+          <p><b>Issue:</b> Big chests wouldn't open at all, and there was no opening animation.</p>
+          <p><b>Fix:</b> Big chests now hand out their items the same way the small chests do.</p>
+        </li>
+        <li class="fix">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 15, 2026</span><span class="fix-tag done">Fixed</span></div>
+          <p><b>Issue:</b> Small keys and boss keys didn't say which dungeon they belonged to, and the key counter stayed at zero.</p>
+          <p><b>Fix:</b> Key messages now name the dungeon, and the key goes to the right dungeon's count.</p>
+        </li>
+        <li class="fix">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 15, 2026</span><span class="fix-tag done">Fixed</span></div>
+          <p><b>Issue:</b> The chests in Link's house wouldn't open, or opened to a blank message and soft-locked.</p>
+          <p><b>Fix:</b> The way chests are rewritten was rebuilt, and all four chests open and give their items.</p>
+        </li>
+        <li class="fix">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 13, 2026</span><span class="fix-tag done">Fixed</span></div>
+          <p><b>Issue:</b> The site showed the spoiler log right away after making a seed.</p>
+          <p><b>Fix:</b> The spoiler log only opens if you choose to view it. The result screen shows how to install the mod for each emulator instead.</p>
+        </li>
+        <li class="fix">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 12, 2026</span><span class="fix-tag done">Fixed</span></div>
+          <p><b>Issue:</b> The opening and the Kokiri Forest flyover couldn't be skipped, which made restarting slow.</p>
+          <p><b>Fix:</b> Added options to skip the intro and the area introductions.</p>
+        </li>
+      </ul>
+    </section>
+  </div>
+
+  <div class="view" id="view-logic" hidden>
+    <section class="part fixes">
+      <h2>Logic Help</h2>
+      <p class="fixes-intro">Sent in a logic problem without an email? This is where I answer. If you think a seed is stuck, check here first. Your report might already have a way through. Still stuck? <a href="#" data-report-logic>Send it in</a> and leave your settings string so I can rebuild your seed exactly.</p>
+      <ul class="fix-list">
+        <li class="fix request">
+          <div class="fix-head"><span class="fix-date" translate="no">Nov 29, 2026</span><span class="fix-tag done">Answered</span></div>
+          <p class="request-from">Reported by <b>Hunter</b>, seed 163550869</p>
+          <blockquote class="request-quote">“The only way to progress was the bomb bag, but the only way to get it was by opening a chest that needed the beans, other than that I couldn't progress any other way, my seed was 163550869”</blockquote>
+          <p><b>Reply:</b> Hey Hunter, I looked into your seed. That's the chest on the ledge in Gerudo Valley, and it doesn't need beans. Go there as a kid and pick up the cucco on the upper path near the entrance, then jump off toward the ledge and glide down to the chest. As an adult you'd need beans or the Longshot, so the kid route is the one the seed expects.</p>
+          <p><b>Fix:</b> The logic thought adult Link could get to that chest with nothing, which was wrong. Now it only counts adult Link if he has the Longshot. Your seed still puts the bomb bag there, since the kid route was always open.</p>
+        </li>
+      </ul>
     </section>
   </div>
 
@@ -175,7 +809,7 @@
       <h2>About this project</h2>
       <h3>Who made it</h3>
       <p>I'm a middle-aged guy who almost always has a randomizer run playing on a second screen while I work. There's something about watching a runner find the Hookshot in a Deku Scrub, or walk into a dungeon with nothing but a stick and a plan, that never gets old. Ocarina of Time randomizers have kept me company through a lot of long workdays.</p>
-      <p>I did some coding back when AOL was a thing. All of that old code is history now, lost along with the computers it lived on, and life moved on to other things. When the remake came out and there was no randomizer for it, that old itch came back. I wanted to play the thing I'd spent years watching, on the version of the game I was playing, and nobody had made it yet.</p>
+      <p>I did some coding back when AOL was a thing. All of that old code is history now, lost along with the computers it lived on, and life moved on to other things. When the remake came out and there was no randomizer for it yet, that old itch came back. I wanted to play the thing I'd spent years watching, on the version of the game I was playing. Plenty of people have made one since, but this one is ours.</p>
       <h3>How it was made</h3>
       <p>I'll be upfront: this was coded with AI. I decided what the randomizer should do and how every part of it should behave, then worked through it with an AI coding assistant over many long sessions until it did. I pay for those tools out of my own pocket, because I wanted this done properly and not thrown together.</p>
       <p>Most of the work wasn't writing code, it was playing. Every change got tested in Lichii, often over and over. Chests that wouldn't open. Big chests that froze the game. Keys that didn't say which dungeon they belonged to. Rocks that respawned at the wrong time, and items that fell through the floor. Each one meant starting a new file, walking back to the same spot, and trying again until it worked. Somewhere along the way Lank and Lunk happened, and I laughed harder at those than I expected to.</p>
@@ -192,6 +826,7 @@
         <li><a href="https://github.com/ARM-software/astc-encoder" target="_blank" rel="noopener">astc-encoder</a> by Arm, for texture recoloring (Apache-2.0)</li>
         <li><a href="https://pyodide.org" target="_blank" rel="noopener">Pyodide</a>, which runs the randomizer in your browser (MPL-2.0)</li>
         <li><a href="https://github.com/indygreg/python-zstandard" target="_blank" rel="noopener">python-zstandard</a> (BSD-3-Clause), <a href="https://github.com/hajimes/mmh3" target="_blank" rel="noopener">mmh3</a> (MIT), <a href="https://numpy.org" target="_blank" rel="noopener">NumPy</a> (BSD-3-Clause) and <a href="https://python-pillow.org" target="_blank" rel="noopener">Pillow</a> (MIT-CMU)</li>
+        <li><a href="https://threejs.org" target="_blank" rel="noopener">three.js</a>, for the 3D viewer in the Model Loader (MIT)</li>
         <li>TeX Gyre Pagella by GUST e-foundry, for the title screen text (GUST Font License)</li>
         <li>File format research shared publicly by the Tears of the Kingdom modding community</li>
       </ul>
@@ -240,6 +875,8 @@
   </form>
 </div>
 
+<script src="tracker-store.js"></script>
 <script src="app.js"></script>
+<script type="module" src="lab.js"></script>
 </body>
 </html>

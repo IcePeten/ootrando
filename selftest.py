@@ -1,0 +1,145 @@
+"""Quick checks to run before building the site. Needs no game files.
+
+    py selftest.py          60 random setting combos (about a minute)
+    py selftest.py 300      more combos
+
+For each combo it checks that the seed generates, can be beaten (unless No Logic), comes out the same twice, has
+working hints, a spoiler log with its verification code, and no starting item also lying around the world. It also
+feeds in damaged settings strings, and compares seeds made under two different Python hash seeds, because players
+on different machines must get the same game from the same seed. Exits with 1 if anything is wrong.
+
+research/fuzz_settings.py goes wider on generation alone. This one covers what happens after it.
+"""
+import hashlib
+import json
+import os
+import random
+import subprocess
+import sys
+import traceback
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT / "vendor"))
+sys.path.insert(0, str(ROOT))
+
+import hints
+import options as opts
+import randomizer
+import starting
+
+CHOICES = {
+    "logic": ["safe", "relaxed", "none"], "open_forest": ["open", "closed_deku", "closed"],
+    "kakariko_gate": ["closed", "open"], "door_of_time": ["closed", "open"], "zora_fountain": ["closed", "open"],
+    "gerudo_fortress": ["vanilla", "fast", "open"], "bridge": ["vanilla", "open"], "ganon_boss_key": ["vanilla", "start"],
+    "trials": ["0", "1", "2", "3", "4", "5", "6"], "tokens": ["off", "dungeons", "overworld", "all"],
+    "small_keys": ["vanilla", "anywhere", "keysy"], "boss_keys": ["vanilla", "dungeon", "anywhere", "start"],
+    "traps": ["off", "5", "10", "20", "30", "40", "50"], "item_pool": ["balanced", "plentiful", "scarce"],
+    "chest_size": ["match", "small", "vanilla"], "hints": ["balanced", "strong", "very_strong", "off"],
+}
+DAMAGED = [
+    {"trials": "abc", "starting_items": None, "logic": ["x"], "hints": [1], "seed": "12"},
+    {"open_forest": ["x"], "cosmetics": "red", "traps": {"a": 1}, "seed": "²³"},
+    {"starting_items": [1, None, {"a": 1}, "hammer"], "trials": 99, "seed": "１２３"},
+    {"bridge": None, "small_keys": 5, "boss_keys": [], "item_pool": "huge", "seed": None},
+]
+
+
+TOGGLES = sorted(k for k, v in opts.defaults().items() if isinstance(v, bool))
+
+
+def random_options(rng):
+    o = {k: rng.choice(v) for k, v in CHOICES.items()}
+    o.update({k: rng.random() < 0.5 for k in TOGGLES})
+    o["shuffle_chests"] = True  # with chests off a few rare combos can't place everything; the site says so
+    o["starting_items"] = [k for k in starting.ITEMS if rng.random() < 0.15]
+    o["seed"] = str(rng.randrange(10**9))
+    return o
+
+
+def fake_stones(game):
+    return {f"GOSSIP_STONE_{i:02}": "HyruleField" for i in range(40)}
+
+
+def placement(result):
+    return [(l.data.get("hash") or l.data.get("npc", {}).get("id"), l.item) for l in result.locations]
+
+
+def check(o):
+    problems = []
+    settings = opts.settings_from(o)
+    result = randomizer.generate(settings)
+    if settings.logic != "none":
+        state, _ = randomizer.collect(result.locations, settings.start_state())
+        if "Ganon" not in state:
+            problems.append("can't be beaten")
+    again = randomizer.generate(opts.settings_from(o))
+    if placement(again) != placement(result):
+        problems.append("different placement the second time")
+    code = randomizer.verification_code(result)
+    if randomizer.verification_code(again) != code:
+        problems.append("different verification code the second time")
+    for k in settings.starting_items:
+        item = starting.ITEMS[k].get("pool")
+        if item and any(l.item == item and not l.fixed for l in result.locations):
+            problems.append(f"starting item {k} is also in the world")
+    _, table = hints.build(result, None, settings.hints, randomizer.collect)
+    if settings.hints != "off" and not table:
+        problems.append("no hints")
+    if any("Nothing" in h or " None" in h for _, _, h in table):
+        problems.append("a hint names no item")
+    log = randomizer.spoiler(result)
+    if ", ".join(code) not in log:
+        problems.append("spoiler log lacks the verification code")
+    json.dumps(opts.summary(result))
+    return problems, code, table, log
+
+
+def fingerprint(count=8):
+    rng = random.Random(4242)
+    h = hashlib.sha256()
+    for _ in range(count):
+        o = random_options(rng)
+        _, code, table, log = check(o)
+        h.update(repr((code, table, log)).encode())
+    return h.hexdigest()[:16]
+
+
+def main():
+    hints.stones = fake_stones
+    if "--fingerprint" in sys.argv:
+        print(fingerprint())
+        return 0
+    count = int(next((a for a in sys.argv[1:] if a.isdigit()), 60))
+    rng = random.Random(20261208)
+    failures = []
+    for n in range(count):
+        o = random_options(rng)
+        try:
+            problems, _, _, _ = check(o)
+        except Exception:
+            problems = ["crashed: " + traceback.format_exc(limit=3).strip().splitlines()[-1]]
+        if problems:
+            failures.append((o["seed"], problems))
+        print(f"\r{n + 1}/{count} combos, {len(failures)} with problems", end="", flush=True)
+    print()
+    for d in DAMAGED:
+        try:
+            randomizer.generate(opts.settings_from(d))
+        except Exception:
+            failures.append((f"damaged string {d}", [traceback.format_exc(limit=2).strip().splitlines()[-1]]))
+    prints = set()
+    for hash_seed in ("0", "12345"):
+        env = dict(os.environ, PYTHONHASHSEED=hash_seed)
+        run = subprocess.run([sys.executable, __file__, "--fingerprint"], env=env, capture_output=True, text=True)
+        prints.add(run.stdout.strip() or run.stderr.strip()[-300:])
+    if len(prints) != 1:
+        failures.append(("hash seeds", [f"seeds differ between Python processes: {prints}"]))
+    for seed, problems in failures:
+        print(f"  {seed}: {'; '.join(problems)}")
+    print("All good." if not failures else f"{len(failures)} problem(s).")
+    return 1 if failures else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tracker - Ocarina of Time Randomizer</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="tracker.css">
+</head>
+<body>
+<header class="bar">
+  <div class="title"><span class="game">Ocarina of Time Randomizer</span> <span id="seed-title">Tracker</span></div>
+  <div class="counts" id="counts"></div>
+  <div class="actions">
+    <label class="toggle"><input type="checkbox" id="hide-done"> Hide finished</label>
+    <button type="button" id="save-html" hidden>Save as HTML</button>
+    <button type="button" id="reset" hidden>Start over</button>
+  </div>
+</header>
+<div class="stale" id="stale" hidden>This tracker was built before the latest update, so it's missing some newer item slots. To rebuild it, go back to the <a href="./">randomizer page</a>, load your game, and pick Tracker only for this seed or load its mod .zip. Everything you've marked here carries over.</div>
+<main id="app">
+  <aside class="side" id="side"></aside>
+  <section class="board">
+    <nav class="tabs" id="regions"></nav>
+    <nav class="tabs small" id="areas"></nav>
+    <nav class="tabs small" id="ages"></nav>
+    <div class="stage" id="stage"></div>
+  </section>
+</main>
+<div class="empty" id="empty" hidden></div>
+<script src="tracker-store.js"></script>
+<script src="tracker.js"></script>
+</body>
+</html>

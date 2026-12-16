@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Save Fixer - Ocarina of Time Randomizer</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="savefix.css">
+</head>
+<body>
+<div class="page">
+  <nav class="topbar"><a href="./">Ocarina of Time Randomizer</a> <a href="tracker.html">Tracker</a></nav>
+  <main class="fixer">
+    <h1>Save Fixer</h1>
+    <p class="lead">Got stuck in a run because of a bug we've since fixed? Drop your save in here and it'll put things back the way they should be. You don't need your seed or settings, and you don't have to start over. It can also catch your tracker up to where you actually are in the game.</p>
+
+    <label class="drop" id="drop">
+      <input type="file" id="file" accept=".sav">
+      <span id="drop-text">Choose your <b>progress.sav</b> or drop it here</span>
+    </label>
+
+    <div class="result" id="result" hidden>
+      <h2 id="result-title"></h2>
+      <ul id="changes"></ul>
+      <div class="notes" id="notes" hidden></div>
+      <a class="primary button" id="download" hidden>Download the fixed progress.sav</a>
+    </div>
+    <p class="error" id="error" hidden></p>
+
+    <div class="result sync" id="sync" hidden>
+      <h2>Catch your tracker up</h2>
+      <p id="sync-summary"></p>
+      <div id="sync-pick" hidden>
+        <label for="seed">Which seed is this save from?</label>
+        <select id="seed"></select>
+        <button type="button" class="primary" id="sync-go">Update my tracker and open it</button>
+        <p class="note">This only adds to your tracker. Anything you already marked stays marked. Pots, rocks, crates, most Gold Skulltulas, shop items, bottles and small keys aren't saved in a way the fixer can read, so double check those yourself.</p>
+      </div>
+      <p class="note" id="sync-none" hidden>There's no tracker for any seed in this browser yet. Go to the <a href="./">randomizer page</a>, load your game, put in the seed and settings string you're playing and pick Tracker only. Then come back here and drop your save in again.</p>
+    </div>
+
+    <section class="how">
+      <h2>How to use it</h2>
+      <ol>
+        <li>Close the game first.</li>
+        <li>Find your save. Each slot has its own folder, <b>slot_00</b> through <b>slot_05</b>, and the file you want is <b>progress.sav</b> inside it. On an emulator, right click the game and open its save data folder. On a Switch, back it up with JKSV or Checkpoint.</li>
+        <li>Make a copy of that file somewhere safe, just in case.</li>
+        <li>Drop it in above, download the fixed one, and put it back where the old one was with the same name.</li>
+      </ol>
+      <h2>What it fixes</h2>
+      <ul>
+        <li>Your tracker getting out of sync with your game. It reads which chests you've opened, which items and songs you have, and how many Gold Skulltula tokens you've got, and marks them on the tracker for your seed.</li>
+        <li>King Zora walking back in front of Jabu-Jabu after you already gave him Ruto's Letter. This happened if you did the diving game or a couple of other Zora events after showing him the letter.</li>
+        <li>The game freezing in the blue warp after Gohma. That bug was in the mod, not your save, so the fixer leaves your save alone for this one. It tells you if your save is stuck at that point and how to carry on, and if the freeze cost you Saria's gift, how to get it back.</li>
+      </ul>
+      <p class="note">It only touches what's actually broken. If nothing's wrong with your save it'll tell you and leave it alone. More fixes will get added here as we find them.</p>
+    </section>
+  </main>
+</div>
+<script src="i18n.js"></script>
+<script src="tracker-store.js"></script>
+<script src="savefix-data.js"></script>
+<script src="savefix.js"></script>
+<script src="savefix-page.js"></script>
+</body>
+</html>

@@ -21,7 +21,8 @@ def defaults():
     s["starting_choices"] = {k: v["label"] for k, v in starting.ITEMS.items()}
     s["cosmetic_slots"] = {k: {"label": v["label"], "default": v["default"], "palette": v["palette"],
                                "match": bool(v.get("match"))} for k, v in cosmetics.SLOTS.items()}
-    s["model_slots"] = {k: {"label": v["label"], "default": v["default"], "choices": models.choices_for(k)}
+    s["model_slots"] = {k: {"label": v["label"], "default": v["default"], "desc": v.get("desc", ""),
+                            "choices": models.choices_for(k)}
                         for k, v in models.SLOTS.items()}
     s["forest_modes"] = list(randomizer.FOREST_MODES)
     return s
@@ -30,24 +31,48 @@ def defaults():
 def forest_mode(value):
     if isinstance(value, bool):
         return "open" if value else "closed"
-    return value if value in randomizer.FOREST_MODES else "open"
+    return value if isinstance(value, str) and value in randomizer.FOREST_MODES else "open"
 
 
 def pick(options, key, allowed):
     value = options.get(key, allowed[0])
-    return value if value in allowed else allowed[0]
+    return value if isinstance(value, str) and value in allowed else allowed[0]
 
 
 def parse_seed(text):
     text = str(text or "").strip()
-    if text.isdigit():
+    if text.isdecimal():  # not isdigit: "²" passes isdigit but int() rejects it
         return int(text)
     if text:
         return zlib.crc32(text.lower().encode()) % 10**9
     return random_seed()
 
 
+def trials_count(value):
+    try:
+        return max(0, min(6, int(value)))
+    except (TypeError, ValueError):
+        return 6
+
+
+def clean(options):
+    """Drops values of the wrong shape, so a hand-edited or damaged settings string falls back to defaults."""
+    if not isinstance(options, dict):
+        raise ValueError("That settings string could not be read. Copy it again, or pick a preset instead.")
+    out = dict(options)
+    if not isinstance(out.get("starting_items"), list):
+        out.pop("starting_items", None)
+    if not isinstance(out.get("cosmetics"), dict):
+        out.pop("cosmetics", None)
+    else:
+        out["cosmetics"] = {k: v for k, v in out["cosmetics"].items() if isinstance(v, str)}
+    return out
+
+
 def settings_from(options):
+    options = clean(options)
+    small_anything = bool(options.get("small_anything", True))
+    picked = {k for k in options.get("starting_items", []) if isinstance(k, str)}
     return randomizer.Settings(
         seed=parse_seed(options.get("seed", "")),
         shuffle_chests=bool(options.get("shuffle_chests", True)),
@@ -63,24 +88,28 @@ def settings_from(options):
         shuffle_grass=bool(options.get("shuffle_grass", options.get("shuffle_breakables", True))),
         shuffle_rocks=bool(options.get("shuffle_rocks", True)),
         color_breakables=bool(options.get("color_breakables", True)),
-        small_anything=bool(options.get("small_anything", True)),
+        small_anything=small_anything,
         map_markers=bool(options.get("map_markers", True)),
         open_forest=forest_mode(options.get("open_forest", "open")),
         skip_intro=bool(options.get("skip_intro", True)),
-        hints=options.get("hints") if options.get("hints") in hints.LEVELS or options.get("hints") == "off"
-        else "balanced",
-        tokens=options.get("tokens") if options.get("tokens") in randomizer.TOKEN_MODES else "off",
+        hints=pick(options, "hints", ("balanced", *hints.LEVELS, "off")),
+        tokens=pick(options, "tokens", randomizer.TOKEN_MODES),
         scrubs=bool(options.get("scrubs", False)),
+        rupoors=bool(options.get("rupoors", True)),
         shuffle_hearts=bool(options.get("shuffle_hearts", True)),
-        starting_items=[k for k in options.get("starting_items", []) if k in starting.ITEMS],
+        # In the list's own order, not the order they were ticked, so the same picks always make the same seed.
+        starting_items=[k for k in starting.ITEMS if k in picked],
         skip_zelda=bool(options.get("skip_zelda", False)),
         skip_area_intros=bool(options.get("skip_area_intros", True)),
+        skip_owls=bool(options.get("skip_owls", True)),
+        skip_saria_gift=bool(options.get("skip_saria_gift", True)),
+        skip_tutorials=bool(options.get("skip_tutorials", True)),
         door_of_time="open" if options.get("door_of_time") == "open" else "closed",
         kakariko_gate=pick(options, "kakariko_gate", ("closed", "open")),
         zora_fountain=pick(options, "zora_fountain", ("closed", "open")),
         gerudo_fortress=pick(options, "gerudo_fortress", ("vanilla", "fast", "open")),
         bridge=pick(options, "bridge", ("vanilla", "open")),
-        trials=max(0, min(6, int(options.get("trials", 6)))),
+        trials=trials_count(options.get("trials", 6)),
         ganon_boss_key=pick(options, "ganon_boss_key", ("vanilla", "start")),
         small_keys=pick(options, "small_keys", ("vanilla", "keysy", "anywhere")),
         boss_keys=pick(options, "boss_keys", ("vanilla", "dungeon", "start", "anywhere")),
@@ -96,10 +125,18 @@ def settings_from(options):
         shuffle_story_gifts=bool(options.get("shuffle_story_gifts", False)),
         shuffle_trade_rewards=bool(options.get("shuffle_trade_rewards", False)),
         item_pool=pick(options, "item_pool", ("balanced", "plentiful", "scarce")),
+        progressive_items=bool(options.get("progressive_items", True)),
         mask_quest=bool(options.get("mask_quest", False)),
         shuffle_songs=bool(options.get("shuffle_songs", False)),
-        traps=options.get("traps", "some") if options.get("traps") in randomizer.TRAP_RATES else "some",
-        logic=options.get("logic", "relaxed"),
+        big_anywhere=small_anything and bool(options.get("big_anywhere", False)),
+        ammo_needs_holder=bool(options.get("ammo_needs_holder", True)),
+        skulltulas_anytime=bool(options.get("skulltulas_anytime", True)),
+        open_fairy_fountains=bool(options.get("open_fairy_fountains", True)),
+        songs_anywhere=bool(options.get("songs_anywhere", True)),
+        merge_age_twins=bool(options.get("merge_age_twins", True)),
+        shop_bombs_with_bag=bool(options.get("shop_bombs_with_bag", True)),
+        traps=pick(options, "traps", ("5", *randomizer.TRAP_RATES)),
+        logic=pick(options, "logic", ("relaxed", "safe", "none")),
         cosmetics={k: v for k, v in (options.get("cosmetics") or {}).items()
                    if k in cosmetics.SLOTS or (k in models.SLOTS and v in models.CHOICES)},
     )
@@ -115,4 +152,4 @@ def summary(result):
     traps = sum(1 for l in result.locations if l.item in randomizer.TRAPS)
     return {"ok": True, "seed": seed, "locations": len(result.locations), "moved": moved,
             "hidden": hidden if result.settings.color_breakables else 0, "traps": traps,
-            "rounds": [r for r in rounds if r]}
+            "rounds": [r for r in rounds if r], "code": randomizer.verification_code(result)}

@@ -12,6 +12,7 @@ from evfl.event import ActionEvent, Event, SubFlowEvent, SwitchEvent
 from evfl.util import make_index, make_rindex
 
 import places
+import progressive
 
 SMALL_KEY = "Item_Dungeon_SmallKey"
 BOSS_KEY = "Item_Dungeon_BossKey"
@@ -33,6 +34,8 @@ ANALYZED_TABLE = "RSDB/GameAnalyzedEventInfo.Product.111.rstbl.byml.zs"
 SMALL_CHEST = "Obj_TBox_A_01"
 BIG_CHEST = "Obj_TBox_A_02"
 CHESTS = {SMALL_CHEST: "Dm_SY_TreasureboxSmall", BIG_CHEST: "Dm_SY_Treasurebox"}
+MARKABLE = {SMALL_CHEST: False, BIG_CHEST: True, "Obj_TBox_GlassTruth_A_01": False, "Obj_TBox_A_03": True,
+            "Obj_TBox_A_06": True, "Obj_TBox_A_01_memo11": True}
 OPEN_FLOW = CHESTS[SMALL_CHEST]
 TEMPLATE_ENTRY = {CHESTS[SMALL_CHEST]: "Success_MidoHouse", CHESTS[BIG_CHEST]: "Success"}
 BIG = "_Big"
@@ -141,9 +144,10 @@ def chest(item, here, gyaml=SMALL_CHEST):
 
 
 def mark_event(hash_, gyaml):
-    if gyaml.removesuffix("_NoBake") not in CHESTS:
+    base = gyaml.removesuffix("_NoBake")
+    if base not in MARKABLE:
         return None
-    return f"{MARK}{hash_}" + (BIG if gyaml.removesuffix("_NoBake") == BIG_CHEST else "")
+    return f"{MARK}{hash_}" + (BIG if MARKABLE[base] else "")
 
 
 def mark_flag(hash_):
@@ -166,10 +170,17 @@ def _message_label(event):
     return f"Rando_{'SmallKey' if is_small else 'BossKey'}_{area}", is_small, area
 
 
-def messages(events):
+SMALL_TEXT = "This small key opens a door in {0}."
+BOSS_TEXT = "This is the Boss Key for {0}!"
+
+
+def messages(events, tr=None):
     out = {}
     for event in events:
         label, is_small, area = _message_label(event)
+        if tr is not None and not tr.english:
+            out[label] = tr.wrap(tr(SMALL_TEXT if is_small else BOSS_TEXT, tr.dungeon(area)))
+            continue
         where = place(area)
         where = where if where.startswith("Ganon") else f"the {where}"
         out[label] = (f"This small key opens a door in {where}." if is_small
@@ -255,19 +266,12 @@ def wrap(game, builder, events, spots=None):
     by_flow = collections.defaultdict(list)
     for event in events:
         by_flow[_flow_name(rows[event.split(VIA, 1)[1]])].append(event)
-    src = evfl.EventFlow()
-    src.read(game.read(f"Event/EventFlow/{OPEN_FLOW}.bfevfl.zs"))
-    template = next(a for a in src.flowchart.actors if str(a.identifier) == "GameDataActor")
     for flowchart, mine in sorted(by_flow.items()):
         path = f"Event/EventFlow/{flowchart}.bfevfl.zs"
         f = evfl.EventFlow()
         f.read(builder.current(path))
         fc = f.flowchart
-        data = next((a for a in fc.actors if str(a.identifier) == "GameDataActor"), None)
-        if data is None:
-            data = copy.deepcopy(template)
-            data.actions, data.queries = [], []
-            fc.actors.append(data)
+        data = _data_actor(game, fc)
         set_bool = _find_action(data, "EventTriggerSetGameDataBool")
         is_bool = _find_query(data, "EventQueryIsGameDataBool")
         entries = {e.name: e for e in fc.entry_points}
@@ -346,6 +350,142 @@ def _game_data(name, value):
     return params
 
 
+def _data_actor(game, fc):
+    data = next((a for a in fc.actors if str(a.identifier) == "GameDataActor"), None)
+    if data is None:
+        src = evfl.EventFlow()
+        src.read(game.read(f"Event/EventFlow/{OPEN_FLOW}.bfevfl.zs"))
+        data = copy.deepcopy(next(a for a in src.flowchart.actors if str(a.identifier) == "GameDataActor"))
+        data.actions, data.queries = [], []
+        fc.actors.append(data)
+    return data
+
+
+def set_flag_before(game, fc, event_name, flag):
+    data = _data_actor(game, fc)
+    ev = next(e for e in fc.events if e.name == event_name)
+    moved = _copy_event(ev)
+    moved.name = f"{event_name}_RandoGot"
+    fc.events.append(moved)
+    ev.data = _action(data, _find_action(data, "EventTriggerSetGameDataBool"), _game_data(flag, True), moved).data
+
+
+def _copy_event(src):
+    ev = copy.copy(src)
+    ev.data = copy.copy(src.data)
+    if hasattr(src.data, "params"):
+        ev.data.params = copy.deepcopy(src.data.params)
+    return ev
+
+
+PROG_SUFFIX = "_RandoProg"
+GUEST = "PouchContentGuestPerformer"
+
+
+def _links(ev):
+    d = ev.data
+    out = []
+    if getattr(d, "nxt", None) is not None and d.nxt.v is not None:
+        out.append(d.nxt.v)
+    out += [c.v for c in getattr(d, "cases", {}).values() if c.v is not None]
+    out += [f.v for f in getattr(d, "forks", []) if f.v is not None]
+    if getattr(d, "join", None) is not None and d.join.v is not None:
+        out.append(d.join.v)
+    return out
+
+
+def _relink(ev, remap):
+    d = ev.data
+    if getattr(d, "nxt", None) is not None and d.nxt.v is not None:
+        d.nxt = make_index(remap[id(d.nxt.v)])
+    if hasattr(d, "cases"):
+        d.cases = {k: make_index(remap[id(c.v)]) for k, c in d.cases.items()}
+    if hasattr(d, "forks"):
+        d.forks = [make_rindex(remap[id(f.v)]) for f in d.forks]
+    if getattr(d, "join", None) is not None:
+        d.join = make_rindex(remap[id(d.join.v)])
+
+
+def _show_item_actions(fc):
+    player = next(a for a in fc.actors if str(a.identifier) == "Player_Event")
+    waiter = next(a for a in fc.actors if str(a.identifier) == "EventSystemActor")
+    return player, waiter
+
+
+def _prog_patch(fc, ev, arg):
+    player, waiter = _show_item_actions(fc)
+    d = ev.data
+    if not isinstance(d, ActionEvent):
+        return
+    actor, action = str(d.actor.v.identifier), d.actor_action.v.v
+    params = Container()
+    if action == "EventTriggerTBoxRequestCancelSleepActorHolderData":
+        params.data.update({"IsWaitEnd": True, "Actor": copy.deepcopy(arg)})
+        d.actor, d.actor_action = make_rindex(player), make_rindex(_find_action(player, "EventCreateShowItemFromActorFileName"))
+    elif action == "EventTriggerTBoxRequestSleepActorHolderData":
+        params.data.update({"IsWaitEnd": True, "IsFadeOut": False, "IsScaleOut": False,
+                            "ChangeVisibleOffWithRequestDelete": False})
+        d.actor, d.actor_action = make_rindex(player), make_rindex(_find_action(player, "EventDeleteShowItem"))
+    elif actor == GUEST and action == "EventPlayAS":
+        params.data.update({"IsWaitEnd": False, "ItemPos": [0.0, 0.0, 0.0], "IsScale": False, "CreateTime": 0.0,
+                            "IsInvalidateShadow": True, "IsAsPlay": True, "ASCommand": "Rotate_GetDemo"})
+        d.actor, d.actor_action = make_rindex(player), make_rindex(_find_action(player, "EventIgnitionShowItem"))
+    elif actor == GUEST:
+        params.data.update({"Frames": 1, "IsWaitEnd": True})
+        d.actor, d.actor_action = make_rindex(waiter), make_rindex(_find_action(waiter, "EventWait"))
+    else:
+        return
+    d.params = params
+
+
+def _prog_clone(fc, entry_name, arg, done):
+    new_name = entry_name + PROG_SUFFIX
+    if entry_name in done:
+        return new_name
+    done.add(entry_name)
+    src = next(e for e in fc.entry_points if e.name == entry_name)
+    order, seen, todo = [], set(), [src.main_event.v]
+    while todo:
+        ev = todo.pop()
+        if ev is None or id(ev) in seen:
+            continue
+        seen.add(id(ev))
+        order.append(ev)
+        todo += _links(ev)
+    remap = {}
+    for ev in order:
+        dup = _copy_event(ev)
+        if hasattr(ev.data, "cases"):
+            dup.data.cases = dict(ev.data.cases)
+        if hasattr(ev.data, "forks"):
+            dup.data.forks = list(ev.data.forks)
+        dup.name = f"{ev.name}{PROG_SUFFIX}"
+        remap[id(ev)] = dup
+    copies = [remap[id(ev)] for ev in order]
+    for dup in copies:
+        _relink(dup, remap)
+        _prog_patch(fc, dup, arg)
+        if isinstance(dup.data, (SubFlowEvent,)) or type(dup.data).__name__ == "SubFlowSwitchEvent":
+            if not dup.data.res_flowchart_name:
+                dup.data.entry_point_name = _prog_clone(fc, dup.data.entry_point_name, arg, done)
+    fc.events += copies
+    entry = EntryPoint(new_name)
+    entry.main_event = make_index(remap[id(src.main_event.v)])
+    entry.variable_defs = src.variable_defs
+    entry._sub_flow_event_indices = [fc.events.index(ev) for ev in copies
+                                     if type(ev.data).__name__ in ("SubFlowEvent", "SubFlowSwitchEvent")]
+    fc.entry_points.append(entry)
+    return new_name
+
+
+def _content_arg(fc):
+    for ev in fc.events:
+        p = getattr(ev.data, "params", None)
+        if p is not None and type(p.data.get("ActorName")).__name__ == "Argument" and str(p.data["ActorName"]) == "ContentName":
+            return p.data["ActorName"]
+    raise LookupError("ContentName argument not found")
+
+
 def _open_flow(game, flowchart, events, spots):
     f = evfl.EventFlow()
     f.read(game.read(f"Event/EventFlow/{flowchart}.bfevfl.zs"))
@@ -362,8 +502,37 @@ def _open_flow(game, flowchart, events, spots):
         template.append(ev)
         ev = ev.data.nxt.v
     template.append(ev)
+    cloned = set()
     for event in sorted(events):
         base = event.removesuffix(BIG)
+        prog = progressive.parse_event(base)
+        if prog:
+            chain, marked = prog
+            name = f"Success_{event}"
+            tail = []
+            if marked:
+                own = mark_flag(marked)
+                others, spot = spots.get(own, ([], own))
+                tail = _mark_chain(data, set_bool, is_bool, own, others, spot)
+            for n, ev in enumerate(tail):
+                ev.name = f"{name}_After{n}"
+            fc.events += tail
+            pre = [_copy_event(src) for src in template[:-1]]
+            target = _prog_clone(fc, template[-1].data.entry_point_name, _content_arg(fc), cloned)
+            opens, bags = [], []
+            for tier in progressive.CHAINS[chain]:
+                ev = _copy_event(template[-1])
+                ev.data.entry_point_name = target
+                ev.data.params.data["ContentName"] = tier
+                bag = progressive.bag_events(fc, game, tier, tail[0] if tail else None)
+                ev.data.nxt = make_index(bag[0] if bag else tail[0] if tail else None)
+                opens.append(ev)
+                bags += bag
+            switches = progressive.switch_chain(fc, game, chain, opens)
+            for ev, nxt in zip(pre, pre[1:] + [switches[0]]):
+                ev.data.nxt = make_index(nxt)
+            _add_entry(fc, name, pre + switches + opens + bags)
+            continue
         if base.startswith(MARK):
             own = mark_flag(base.removeprefix(MARK))
             others, spot = spots.get(own, ([], own))
@@ -394,12 +563,7 @@ def _open_flow(game, flowchart, events, spots):
         for n, ev in enumerate(after):
             ev.name = f"{name}_After{n}"
         fc.events += after
-        chain = []
-        for src in template:
-            ev = copy.copy(src)
-            ev.data = copy.copy(src.data)
-            ev.data.params = copy.deepcopy(src.data.params)
-            chain.append(ev)
+        chain = [_copy_event(src) for src in template]
         for ev, nxt in zip(chain, chain[1:] + [after[0]]):
             ev.data.nxt = make_index(nxt)
         _add_entry(fc, name, chain)

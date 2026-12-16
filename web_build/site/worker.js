@@ -1,5 +1,5 @@
 const PYODIDE = "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/";
-importScripts(PYODIDE + "pyodide.js", "astcenc.js");
+importScripts("astcenc.js");
 
 let pyodide = null;
 let entry = null;
@@ -38,14 +38,39 @@ function pyError(e) {
   return last.replace(/^\w+(Error|Exception): /, "");
 }
 
+async function retry(fn, tries = 3) {
+  for (let i = 1; ; i++) {
+    try {
+      return await fn();
+    } catch (e) {
+      if (i >= tries) throw e;
+      say("Connection hiccup, trying again");
+      await new Promise(r => setTimeout(r, 1500 * i));
+    }
+  }
+}
+
 async function boot() {
   say("Loading the randomizer engine");
-  pyodide = await loadPyodide({ indexURL: PYODIDE });
+  if (!self.loadPyodide) {
+    await retry(async () => {
+      try {
+        importScripts(PYODIDE + "pyodide.js");
+      } catch (e) {
+        throw new Error("Couldn't download the Python runtime from cdn.jsdelivr.net. Check your connection, or allow that site if an ad blocker or firewall is blocking it.");
+      }
+    });
+  }
+  pyodide = pyodide || await retry(() => loadPyodide({ indexURL: PYODIDE }));
   say("Loading image and compression tools");
-  await pyodide.loadPackage(["numpy", "pillow", "zstandard", "mmh3"]);
-  astc = await AstcModule();
+  await retry(() => pyodide.loadPackage(["numpy", "pillow", "zstandard", "mmh3"]));
+  astc = astc || await AstcModule();
   say("Unpacking the randomizer");
-  const zip = await (await fetch("engine.zip", { cache: "no-cache" })).arrayBuffer();
+  const zip = await retry(async () => {
+    const res = await fetch("engine.zip", { cache: "no-cache" });
+    if (!res.ok) throw new Error(`Couldn't download the randomizer (server said ${res.status}).`);
+    return res.arrayBuffer();
+  });
   pyodide.unpackArchive(zip, "zip", { extractDir: "/home/pyodide/oot" });
   pyodide.runPython("import sys; sys.path.insert(0, '/home/pyodide/oot')");
   entry = pyodide.pyimport("webentry");
@@ -56,7 +81,7 @@ onmessage = async ({ data }) => {
   step = "";
   try {
     if (data.type === "init") {
-      ready = ready || boot();
+      ready = ready || boot().catch(e => { ready = null; throw e; });
       postMessage({ type: "ready", defaults: await ready });
     } else if (data.type === "seed") {
       await ready;
@@ -84,6 +109,38 @@ onmessage = async ({ data }) => {
       const spoiler = pyodide.FS.readFile("/tmp/spoiler.txt", { encoding: "utf8" });
       pyodide.FS.unlink("/tmp/mod.zip");
       postMessage({ type: "done", summary, zip, spoiler }, [zip.buffer]);
+    } else if (data.type === "tracker") {
+      await ready;
+      const info = JSON.parse(entry.tracker(say));
+      const zip = pyodide.FS.readFile("/tmp/tracker.zip");
+      pyodide.FS.unlink("/tmp/tracker.zip");
+      postMessage({ type: "tracker", info, zip }, [zip.buffer]);
+    } else if (data.type === "webtracker") {
+      await ready;
+      const info = JSON.parse(entry.web_tracker(say));
+      const json = pyodide.FS.readFile("/tmp/webtracker.json", { encoding: "utf8" });
+      pyodide.FS.unlink("/tmp/webtracker.json");
+      postMessage({ type: "webtracker", info, json });
+    } else if (data.type === "track-zip") {
+      await ready;
+      say("Reading the mod");
+      const bytes = new Uint8Array(await data.file.arrayBuffer());
+      postMessage({ type: "track-zip", info: JSON.parse(entry.track_zip(bytes)) });
+    } else if (data.type === "track-seed") {
+      await ready;
+      postMessage({ type: "track-seed", info: JSON.parse(entry.track_seed(JSON.stringify(data.options), say)) });
+    } else if (data.type === "lab-target") {
+      await ready;
+      say("Loading the character");
+      postMessage({ type: "lab-target", info: JSON.parse(entry.lab_target(data.key, say)) });
+    } else if (data.type === "lab-fit") {
+      await ready;
+      const bytes = new Uint8Array(await data.file.arrayBuffer());
+      postMessage({ type: "lab-fit", info: JSON.parse(entry.lab_fit(data.key, bytes, data.file.name, say)) });
+    } else if (data.type === "lab-drop") {
+      await ready;
+      entry.lab_drop(data.key);
+      postMessage({ type: "lab-drop" });
     }
   } catch (e) {
     const detail = String(e && (e.message || e) || "") + (e && e.stack && !String(e.message).includes("Traceback") ? "\n" + e.stack : "");

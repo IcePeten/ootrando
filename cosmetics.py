@@ -1,5 +1,6 @@
 import colorsys
 import random
+import re
 
 import numpy as np
 
@@ -37,6 +38,10 @@ SLOTS = {
         "label": "Kokiri Trim & Under Layer", "palette": TUNIC_COLORS, "default": "Kokiri Green", "hue": (110, 58),
         "match": "kokiri_tunic",
         "textures": ["Mt_Vest_Player_Adult_Alb", "Mt_Vest_Player_Child_Alb", "Mt_Cloth_Parts_Player_Child_Alb"],
+    },
+    "kokiri_lines": {
+        "label": "Kokiri Stitching & Embroidery", "palette": TUNIC_COLORS, "default": "Kokiri Green", "hue": (110, 58),
+        "lines_of": ("kokiri_tunic", "kokiri_under"), "textures": [],
     },
     "goron_tunic": {
         "label": "Goron Tunic", "palette": TUNIC_COLORS, "default": "Goron Red", "hue": (0, 22),
@@ -94,16 +99,88 @@ def _remap(value, ref, target):
 
 def recolor_fn(slot, color):
     spec = SLOTS[slot]
-    sh, ss, sv = colorsys.rgb_to_hsv(*(c / 255 for c in spec["palette"][spec["default"]]))
+    return hue_shift_fn(spec["hue"], spec["palette"][spec["default"]], color)
+
+
+def _box_blur(x, r):
+    pad = np.pad(x, r, mode="wrap")
+    c = np.cumsum(np.cumsum(pad, 0), 1)
+    c = np.pad(c, ((1, 0), (1, 0)))
+    k = 2 * r + 1
+    return (c[k:, k:] - c[:-k, k:] - c[k:, :-k] + c[:-k, :-k]) / (k * k)
+
+
+def lines_mask(img, hue):
+    rgb = img[..., :3].astype(np.float32) / 255
+    h, s, v = _rgb_to_hsv(rgb)
+    center, width = hue
+    dist = np.abs((h - center + 180) % 360 - 180)
+    region = np.clip((width - dist) / 10, 0, 1) * np.clip((s - 0.12) / 0.08, 0, 1)
+    core = region > 0.5
+    if not core.any():
+        return np.zeros_like(v)
+    mh, mv = float(np.median(h[core])), float(np.median(v[core]))
+    detail = _box_blur(v, 2) - _box_blur(v, 9)
+    bright = np.clip((detail - 0.013) / 0.025, 0, 1)
+    yellow = np.clip((mh - 8 - h) / 6, 0, 1) * np.clip((v - mv) / 0.04, 0, 1)
+    mask = np.clip(np.maximum(bright, yellow), 0, 1)
+    return np.clip(_box_blur(mask, 1), 0, 1) * region
+
+
+STRIPED = {"Angin_Tile_A_Alb", "Angin_Tile_A_Dark_Alb"}
+
+
+def stripe_mask(img):
+    v = img[..., :3].astype(np.float32).mean(2)
+    col = v.mean(0)
+    r = max(1, img.shape[1] // 128)
+    col = np.convolve(np.pad(col, r, mode="wrap"), np.ones(2 * r + 1) / (2 * r + 1), mode="valid")
+    lo, hi = np.median(col), np.percentile(col, 97)
+    t = np.clip((col - lo - 0.3 * (hi - lo)) / (0.45 * (hi - lo) + 1e-6), 0, 1)
+    t = t * t * (3 - 2 * t)
+    return np.broadcast_to(t[None, :], v.shape).astype(np.float32)
+
+
+def texture_fn(slot, picks, tex=None):
+    base = picks.get(slot)
+    lines = picks.get("kokiri_lines")
+    spec = SLOTS[slot]
+    base_fn = recolor_fn(slot, base) if base is not None else (lambda img: img)
+    if lines is None or slot not in SLOTS["kokiri_lines"]["lines_of"]:
+        return base_fn
+    line_fn = hue_shift_fn(spec["hue"], spec["palette"][spec["default"]], lines)
+
+    def fn(img):
+        m = (stripe_mask(img) if tex in STRIPED else lines_mask(img, spec["hue"]))[..., None]
+        a = base_fn(img).astype(np.float32)
+        b = line_fn(img).astype(np.float32)
+        out = img.copy()
+        out[..., :3] = np.clip(a[..., :3] * (1 - m) + b[..., :3] * m + 0.5, 0, 255).astype(np.uint8)
+        return out
+
+    return fn
+
+
+def chain(*fns):
+    def fn(img):
+        for f in fns:
+            img = f(img)
+        return img
+
+    return fn
+
+
+def hue_shift_fn(hue, source, color):
+    sh, ss, sv = colorsys.rgb_to_hsv(*(c / 255 for c in source))
     th, ts, tv = colorsys.rgb_to_hsv(*(c / 255 for c in color))
 
     def fn(img):
         rgb = img[..., :3].astype(np.float32) / 255
         h, s, v = _rgb_to_hsv(rgb)
-        if spec["hue"] is None:
+        if hue is None:
             weight = np.clip((0.25 - s) / 0.1, 0, 1)
         else:
-            center, width = spec["hue"]
+            center, width = hue
             dist = np.abs((h - center + 180) % 360 - 180)
             weight = np.clip((width - dist) / 10, 0, 1) * np.clip((s - 0.12) / 0.08, 0, 1)
         core = weight > 0.5
@@ -135,6 +212,14 @@ def parse_color(value, palette):
     raise ValueError(f"unknown color {value!r}")
 
 
+SPECIAL_CHOICES = {"Default", "Match Tunic", "Contrast", "Random Choice", "Completely Random"}
+
+
+def _known(value, palette):
+    return value in SPECIAL_CHOICES or value in palette or \
+        (isinstance(value, str) and re.fullmatch(r"#[0-9A-Fa-f]{6}", value) is not None)
+
+
 def _contrast(color):
     h, s, v = colorsys.rgb_to_hsv(*(c / 255 for c in color))
     if s < 0.15:
@@ -149,6 +234,8 @@ def resolve(choices, rng=None):
     out, picked = {}, {}
     for slot, spec in SLOTS.items():
         value = choices.get(slot, "Contrast" if spec.get("match") else "Default")
+        if not _known(value, spec["palette"]):
+            value = "Default"
         if value == "Match Tunic":
             value = picked.get(spec.get("match"), "Default")
         elif value == "Contrast":
@@ -194,12 +281,17 @@ def gold_pots(game):
 
 def build(game, choices, rng=None):
     files, summary = {}, {}
-    for slot, (name, color) in resolve(choices, rng).items():
-        fn = recolor_fn(slot, color)
+    resolved = resolve(choices, rng)
+    picks = {slot: color for slot, (_, color) in resolved.items()}
+    todo = set(resolved)
+    if "kokiri_lines" in picks:
+        todo |= set(SLOTS["kokiri_lines"]["lines_of"])
+    for slot in [s for s in SLOTS if s in todo]:
+        if slot in resolved:
+            summary[SLOTS[slot]["label"]] = resolved[slot][0]
         for tex in SLOTS[slot]["textures"]:
             path = f"Tex/{tex}.bntx.zs"
             t = Texture(game.read(path))
-            t.recolor(fn)
+            t.recolor(texture_fn(slot, picks, tex))
             files[path] = t.dumps()
-        summary[SLOTS[slot]["label"]] = name
     return files, summary

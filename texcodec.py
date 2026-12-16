@@ -132,9 +132,14 @@ def _decode_alpha(raw):
 
 def _bc_decode(codec, blocks, w, h):
     pw, ph = (w + 3) // 4 * 4, (h + 3) // 4 * 4
-    size = 8 if codec == "bc1" else 16
+    size = 8 if codec in ("bc1", "bc4") else 16
     raw = np.frombuffer(bytes(blocks), np.uint8)[:_blocks_count(w, h, 4, 4) * size].reshape(-1, size)
-    if codec == "bc1":
+    if codec in ("bc4", "bc5"):
+        r = _decode_alpha(raw[:, :8])
+        g = _decode_alpha(raw[:, 8:]) if codec == "bc5" else np.zeros_like(r)
+        rgb = np.stack([r, g, np.zeros_like(r)], -1)
+        alpha = np.full(r.shape, 255)
+    elif codec == "bc1":
         rgb, _ = _decode_color(raw)
         alpha = np.full(rgb.shape[:2], 255)
     elif codec == "bc3":
@@ -199,9 +204,75 @@ def _bc_encode(codec, rgba):
     if (pw, ph) != (w, h):
         rgba = np.pad(rgba, ((0, ph - h), (0, pw - w), (0, 0)), mode="edge")
     blocks = _to_blocks(rgba)
+    if codec == "bc4":
+        return _encode_alpha(blocks[..., 0]).tobytes()
+    if codec == "bc5":
+        return np.concatenate([_encode_alpha(blocks[..., 0]), _encode_alpha(blocks[..., 1])], 1).tobytes()
+    if codec == "bc7":
+        return _encode_bc7(blocks)
     color = _encode_color(blocks[..., :3])
     if codec == "bc1":
         return color.tobytes()
     if codec == "bc3":
         return np.concatenate([_encode_alpha(blocks[..., 3]), color], 1).tobytes()
     raise ValueError(f"no browser encoder for {codec}")
+
+
+BC7_WEIGHTS = np.array([0, 4, 9, 13, 17, 21, 26, 30, 34, 38, 43, 47, 51, 55, 60, 64], np.int32)
+
+
+def _bc7_endpoint(e):
+    p = (e & 1).sum(1, keepdims=True) * 2 >= e.shape[1]
+    c = np.clip((e.astype(np.int32) - p + 1) >> 1, 0, 127)
+    return c, p[:, 0].astype(np.int32)
+
+
+def _encode_bc7(blocks):
+    px = blocks.astype(np.float32)
+    mean = px.mean(1, keepdims=True)
+    d = px - mean
+    cov = np.einsum("nki,nkj->nij", d, d)
+    axis = np.full((len(px), 4), 0.5, np.float32)
+    for _ in range(8):
+        axis = np.einsum("nij,nj->ni", cov, axis)
+        norm = np.linalg.norm(axis, axis=1, keepdims=True)
+        axis = np.where(norm > 1e-6, axis / np.maximum(norm, 1e-6), np.float32(0.5))
+    proj = np.einsum("nki,ni->nk", d, axis)
+    lo = np.clip(np.rint(mean[:, 0] + proj.min(1)[:, None] * axis), 0, 255).astype(np.int32)
+    hi = np.clip(np.rint(mean[:, 0] + proj.max(1)[:, None] * axis), 0, 255).astype(np.int32)
+    c0, p0 = _bc7_endpoint(lo)
+    c1, p1 = _bc7_endpoint(hi)
+    e0 = (c0 << 1) | p0[:, None]
+    e1 = (c1 << 1) | p1[:, None]
+    pal = ((64 - BC7_WEIGHTS)[None, :, None] * e0[:, None, :] + BC7_WEIGHTS[None, :, None] * e1[:, None, :] + 32) >> 6
+    dist = ((px[:, :, None, :] - pal[:, None, :, :].astype(np.float32)) ** 2).sum(-1)
+    idx = dist.argmin(-1).astype(np.int32)
+    flip = idx[:, 0] >= 8
+    idx = np.where(flip[:, None], 15 - idx, idx)
+    c0, c1 = np.where(flip[:, None], c1, c0), np.where(flip[:, None], c0, c1)
+    p0, p1 = np.where(flip, p1, p0), np.where(flip, p0, p1)
+    words = np.zeros((len(px), 2), np.uint64)
+
+    def put(value, pos, bits):
+        value = value.astype(np.uint64) & np.uint64((1 << bits) - 1)
+        if pos < 64:
+            words[:, 0] |= value << np.uint64(pos)
+            if pos + bits > 64:
+                words[:, 1] |= value >> np.uint64(64 - pos)
+        else:
+            words[:, 1] |= value << np.uint64(pos - 64)
+
+    put(np.full(len(px), 1 << 6), 0, 7)
+    pos = 7
+    for ch in range(4):
+        put(c0[:, ch], pos, 7)
+        put(c1[:, ch], pos + 7, 7)
+        pos += 14
+    put(p0, 63, 1)
+    put(p1, 64, 1)
+    pos = 65
+    for k in range(16):
+        bits = 3 if k == 0 else 4
+        put(idx[:, k], pos, bits)
+        pos += bits
+    return words.astype("<u8").tobytes()

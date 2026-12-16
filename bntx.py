@@ -7,7 +7,7 @@ import texcodec
 ASTC_BLOCKS = {0x2D: (4, 4), 0x2E: (5, 4), 0x2F: (5, 5), 0x30: (6, 5), 0x31: (6, 6), 0x32: (8, 5), 0x33: (8, 6),
                0x34: (8, 8), 0x35: (10, 5), 0x36: (10, 6), 0x37: (10, 8), 0x38: (10, 10), 0x39: (12, 10),
                0x3A: (12, 12)}
-BC_FORMATS = {0x1A: ("bc1", 8), 0x1C: ("bc3", 16), 0x20: ("bc7", 16)}
+BC_FORMATS = {0x1A: ("bc1", 8), 0x1C: ("bc3", 16), 0x1D: ("bc4", 8), 0x1E: ("bc5", 16), 0x20: ("bc7", 16)}
 TILES_WIDE = 256
 
 
@@ -71,10 +71,20 @@ class Texture:
 
     def write_level(self, level, rgba):
         w, h, idx = self._layout(level)
+        pad_h, pad_w = _div(h, self.bh) * self.bh - h, _div(w, self.bw) * self.bw - w
+        if pad_h or pad_w:
+            rgba = np.pad(rgba, ((0, pad_h), (0, pad_w), (0, 0)), mode="edge")
         enc = np.frombuffer(self._encode(np.ascontiguousarray(rgba)), np.uint8)
         raw = np.frombuffer(self.data, np.uint8).copy()
         raw[idx] = enc.reshape(idx.shape)
         self.data[:] = raw.tobytes()
+
+    def replace(self, rgba):
+        from PIL import Image
+        img = Image.fromarray(np.ascontiguousarray(rgba), "RGBA")
+        for level in range(self.mips):
+            w, h = max(1, self.width >> level), max(1, self.height >> level)
+            self.write_level(level, np.asarray(img.resize((w, h), Image.LANCZOS)))
 
     def recolor(self, fn):
         start = self.offsets[0]
