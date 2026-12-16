@@ -13,6 +13,13 @@
 .result .notes p { margin: 0 0 10px; }
 .sync label { display: block; margin: 6px 0; }
 .sync select { font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--rule); border-radius: 4px; padding: 6px 10px; max-width: 100%; }
+#plan { margin: 0 0 22px; }
+.fixer .step { margin-top: 34px; font-size: 26px; }
+#mod { border-top: 1px solid var(--rule); margin-top: 34px; }
+#mod .step { margin-top: 26px; }
+#mod .status { margin-bottom: 8px; }
+#ask label { display: block; margin: 6px 0; }
+#ask input { font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--rule); border-radius: 4px; padding: 6px 10px; width: 12em; max-width: 100%; }
 .error { color: var(--red); margin-top: 18px; }
 .how { text-align: left; margin-top: 34px; border-top: 1px solid var(--rule); }
 .how ol, .how ul { padding-left: 22px; }

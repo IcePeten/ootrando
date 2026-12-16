@@ -147,8 +147,8 @@ def index_html(versions, langs=()):
         links = ['<link rel="alternate" hreflang="en" href="https://ootrando.com/">'] + [
             f'<link rel="alternate" hreflang="{i18n.HTML_LANG.get(c, c)}" href="https://ootrando.com/{c}/">' for c in langs]
         html = html.replace('<link rel="icon"', "\n".join(links) + '\n<link rel="icon"', 1)
-    html = html.replace('<script src="tracker-store.js"></script>',
-                        f'<script src="tracker-store.js?v={versions["tracker-store.js"]}"></script>')
+    for name in ("tracker-store.js", "gamefiles.js"):
+        html = html.replace(f'<script src="{name}"></script>', f'<script src="{name}?v={versions[name]}"></script>')
     html = html.replace('<script src="app.js"></script>',
                         f'<script src="engine.js?v={versions["engine.js"]}"></script>\n'
                         f'<script src="app.js?v={versions["app.js"]}"></script>')
@@ -199,7 +199,7 @@ def lang_rules(langs):
     return ("<IfModule mod_rewrite.c>\n  RewriteEngine On\n"
             f"  RewriteRule ^({alt})$ /$1/ [R=301,L]\n"
             f"  RewriteRule ^({alt})/$ index-$1.html [L]\n"
-            f"  RewriteRule ^({alt})/savefix\\.html$ savefix-$1.html [L]\n"
+            f"  RewriteRule ^({alt})/(savefix|rescue)\\.html$ $2-$1.html [L]\n"
             f"  RewriteRule ^({alt})/(.+)$ $2 [L]\n"
             "</IfModule>\n\n")
 
@@ -228,11 +228,12 @@ def translated_pages(english, versions, files):
                             f'<script src="i18n.js?v={versions["i18n.js"]}"></script>')
         # A hyphen, not a dot: the server runs any name with ".pl" in it as a Perl script.
         files[f"index-{code}.html"] = html.encode()
-        fixer = i18n.translate_html(files["savefix.html"].decode(), code, table.get("html", {}), missing)
-        fixer = fixer.replace(f'<script src="i18n.js?v={versions["i18n.js"]}"></script>',
-                              f'<script src="i18n/{code}.js?v={stamp(data)}"></script>\n'
-                              f'<script src="i18n.js?v={versions["i18n.js"]}"></script>')
-        files[f"savefix-{code}.html"] = fixer.encode()
+        for name in ("savefix", "rescue"):
+            page = i18n.translate_html(files[f"{name}.html"].decode(), code, table.get("html", {}), missing)
+            page = page.replace(f'<script src="i18n.js?v={versions["i18n.js"]}"></script>',
+                                f'<script src="i18n/{code}.js?v={stamp(data)}"></script>\n'
+                                f'<script src="i18n.js?v={versions["i18n.js"]}"></script>')
+            files[f"{name}-{code}.html"] = page.encode()
         if missing:
             print(f"  {code}: {len(missing)} page strings still in English")
     return langs
@@ -250,11 +251,14 @@ def main(force_https=False, stats_key=""):
         "tracker.css": (WEB / "tracker.css").read_bytes(),
         "tracker.js": (WEB / "tracker.js").read_bytes(),
         "tracker-store.js": (WEB / "tracker-store.js").read_bytes(),
+        "gamefiles.js": (WEB / "gamefiles.js").read_bytes(),
         "savefix.html": (WEB / "savefix.html").read_bytes(),
         "savefix.css": (WEB / "savefix.css").read_bytes(),
         "savefix.js": (WEB / "savefix.js").read_bytes(),
         "savefix-page.js": (WEB / "savefix-page.js").read_bytes(),
         "savefix-data.js": savefix_data.script().encode(),
+        "rescue.html": (WEB / "rescue.html").read_bytes(),
+        "rescue-page.js": (WEB / "rescue-page.js").read_bytes(),
         "favicon.svg": (WEB / "favicon.svg").read_bytes(),
         "feedback.php": (WEB / "feedback.php").read_bytes(),
         "log.php": (WEB / "log.php").read_bytes(),
@@ -268,6 +272,8 @@ def main(force_https=False, stats_key=""):
     files["romfs-files.json"] = json.dumps({"files": needed["files"], "dirs": FOLDER_DIRS}).encode()
     for shot in sorted(WEB.glob("shot-*.webp")) + sorted(WEB.glob("request-*.webp")) + sorted(WEB.glob("playthrough*")):
         files[shot.name] = shot.read_bytes()
+    for plan in sorted((WEB / "rescue").glob("*.json")):
+        files[f"rescue/{plan.name}"] = plan.read_bytes()
     for name, path in THREE_FILES.items():
         files[name] = path.read_bytes()
     files["three/OrbitControls.js"] = files["three/OrbitControls.js"].replace(b"from 'three';", b"from './three.module.js';")
@@ -288,11 +294,12 @@ def main(force_https=False, stats_key=""):
     files["i18n.js"] = (WEB / "i18n.js").read_text(encoding="utf-8").replace(
         "window.OOT_LANGS || Object.keys(LANGS)", json.dumps(ready)).encode()
     versions["i18n.js"] = stamp(files["i18n.js"])
-    page = files["savefix.html"].decode()
-    for name in ("style.css", "savefix.css", "i18n.js", "tracker-store.js", "savefix-data.js", "savefix.js",
-                 "savefix-page.js"):
-        page = page.replace(f'"{name}"', f'"{name}?v={versions[name]}"')
-    files["savefix.html"] = page.encode()
+    for html in ("savefix.html", "rescue.html"):
+        page = files[html].decode()
+        for name in ("style.css", "savefix.css", "i18n.js", "tracker-store.js", "savefix-data.js", "savefix.js",
+                     "savefix-page.js", "gamefiles.js", "engine.js", "rescue-page.js"):
+            page = page.replace(f'"{name}"', f'"{name}?v={versions[name]}"')
+        files[html] = page.encode()
     files["index.html"] = index_html(versions, ready).encode()
     langs = translated_pages(files["index.html"].decode(), versions, files)
     files[".htaccess"] = htaccess(force_https, langs).encode()

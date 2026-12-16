@@ -17,6 +17,11 @@ SARIA_SCENES = ["Dm_Kokiri_0150", "Dm_Kokiri_0155"]
 GIFT_FLOW, GIFT_AFTER = "Dm_SY_BancChange_EscapeDungeon", "Event4"
 POTION_FLOW = "Npc_Hylia_020_Shop_Child"
 POTION_LINKS = {"Event50": "Event36", "Event131": "Event38", "Event75": "Event58"}
+# The game's own steps for him calming down: fade out, the bug is gone, he's calm, stand still, back to the counter,
+# fade in. They run after his gift, and after the two lines he repeats if an older mod left him dancing.
+POTION_CALM = ["Event61", "Event46", "Event134", "Event45", "Event64", "Event65", "Event63", "Event62", "Event40",
+               "Event52"]
+POTION_CALM_AFTER = ["Event76", "Event42", "Event81"]
 OWL_CUTS = {BRIDGE_FLOW: ["Dm_HrlField_0005", "Dm_HrlField_0010"], "Get_StoneOfWater": ["Dm_ZoraRiver_0000"]}
 OWL_FADE_IN = {BRIDGE_FLOW: ["Dm_HrlField_0000"]}
 OWL_PLAYED = ["Dm_LostWood_0000", "Dm_LostWood_0010"]
@@ -172,9 +177,17 @@ def _saria_gift(fc, game, item, got_flag=None):
 
 
 def _potion_shop(fc):
+    """The potion shop owner hands over his gift without the bug being caught, then calms down so you can shop."""
     events = {ev.name: ev for ev in fc.events}
     for src, dst in POTION_LINKS.items():
         events[src].data.nxt = make_index(events[dst])
+    calm = [keys._copy_event(events[name]) for name in POTION_CALM]
+    for n, ev in enumerate(calm):
+        ev.name = f"Rando_PotionCalm{n}"
+        ev.data.nxt = make_index(calm[n + 1] if n + 1 < len(calm) else None)
+    fc.events += calm
+    for name in POTION_CALM_AFTER:
+        events[name].data.nxt = make_index(calm[0])
 
 
 def _bed_any_time(fc):

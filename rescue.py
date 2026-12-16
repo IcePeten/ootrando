@@ -1,0 +1,136 @@
+"""Makes a rescue link: a page that fixes one player's save when their seed can't be finished because of our mistake.
+
+    py rescue.py --settings settings.txt --seed 491041409 --give bombs --empty Rando_Prog_Bombs_3 --why "..."
+
+--settings is the player's settings string, or a file holding it. --give is an item from starting.ITEMS. --empty is the
+item the player can't get to, as the randomizer names it; its spot is marked as taken, so it can't be had twice. The
+values to write are saved in web/rescue/<random number>.json. After the next deploy_site.py the link works.
+--number <n> writes a link you already gave out again, under the same number.
+
+The plan also holds the settings and the verification code, so the page can make the player's mod again from their own
+game file. It only hands the mod over while the code still matches: after a change that moves items, it says so instead."""
+import argparse
+import base64
+import json
+import secrets
+import sys
+from pathlib import Path
+
+import mmh3
+
+ROOT = Path(__file__).resolve().parent
+OUT = ROOT / "web" / "rescue"
+LINK = "https://ootrando.com/rescue.html#{0}"
+AMMO = {"Item_Bomb": "bombs", "Item_DekuStick": "Deku Sticks", "Item_DekuNut": "Deku Nuts", "Item_DekuSeed": "Deku Seeds",
+        "Item_Arrow_Normal": "arrows"}
+PROOF = 24
+
+
+def _h(name):
+    return mmh3.hash(name, signed=False)
+
+
+def read_settings(text):
+    path = Path(text)
+    if len(text) < 240 and path.exists():
+        text = path.read_text(encoding="utf-8")
+    text = text.strip().replace("-", "+").replace("_", "/")
+    return json.loads(base64.b64decode(text + "=" * (-len(text) % 4)))
+
+
+def gift(key):
+    """What a starting item puts in the save: its counts and its "you have this" flags, as the game itself writes them."""
+    import starting
+    item = starting.ITEMS[key]
+    ammo = [f"{n} {AMMO[name]}" for name, n in item["pouch"].items() if name in AMMO]
+    return {"text": " and ".join([item["label"], *ammo]),
+            "ints": {_h(f"PouchData.{name}.StockNum"): n for name, n in item["pouch"].items()},
+            "bools": [_h(f"IsGet.{name}") for name in item["pouch"]],
+            "logic": item["logic"]}
+
+
+def saved_flags(builder):
+    import randomizer
+    return {int(e["Hash"]) for e in builder.placement(randomizer.GAMEDATA)["Data"]["Bool"]}
+
+
+def proof_flags(result, known):
+    """Flags this seed's mod adds to a save, spread over the world, so the page can tell a save from another seed. A save
+    made with an older version of the mod can miss a few, so the page asks for most of them, not all."""
+    import logic
+    import pickups
+    flags = sorted({h for l in result.locations if l.item in logic.PROGRESSION and l.data["kind"] != "npc"
+                    for h in [_h(pickups.spot_flag(l.data["hash"]))] if h in known})
+    step = max(1, len(flags) // PROOF)
+    return flags[::step][:PROOF]
+
+
+def make(options, seed, gives, empties, why=""):
+    import options as opts
+    import places
+    import randomizer
+    import savefix_data
+    from game import Game
+
+    result = randomizer.generate(opts.settings_from({**options, "seed": str(seed)}))
+    code = randomizer.verification_code(result)
+    known = saved_flags(randomizer.build_mod(Game(), result))
+    spots = [l for l in result.locations if l.item in empties]
+    missing = set(empties) - {l.item for l in spots}
+    if missing:
+        raise SystemExit(f"not in this seed: {', '.join(sorted(missing))}")
+    gifts = [gift(k) for k in gives]
+    bools = [h for g in gifts for h in g["bools"]]
+    emptied = []
+    for l in spots:
+        flags = [h for h in savefix_data._flags(l.data) if h in known]
+        if not flags:
+            raise SystemExit(f"{l.name} has no flag in the save, so it can't be emptied")
+        bools += flags
+        emptied.append({"item": places.item_name(l.item), "spot": l.name})
+    plan = {"seed": str(seed), "why": why, "gives": [g["text"] for g in gifts], "empties": emptied,
+            "proof": proof_flags(result, known),
+            "have": [g["bools"][0] for g in gifts], "settings": {**options, "seed": str(seed)}, "code": code,
+            "ints": {str(h): n for g in gifts for h, n in g["ints"].items()}, "bools": list(dict.fromkeys(bools))}
+
+    start = result.settings.start_state() | {t for g in gifts for t in g["logic"]}
+    for l in spots:
+        l.item = None
+    state, _ = randomizer.collect(result.locations, start)
+    return plan, "Ganon" in state, code
+
+
+def save(plan, number=None):
+    OUT.mkdir(exist_ok=True)
+    while not number:
+        number = str(secrets.randbelow(9 * 10 ** 9) + 10 ** 9)
+        if (OUT / f"{number}.json").exists():
+            number = None
+    path = OUT / f"{number}.json"
+    path.write_text(json.dumps(plan, ensure_ascii=False, indent=1), encoding="utf-8")
+    return number
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--settings", required=True)
+    p.add_argument("--seed", required=True)
+    p.add_argument("--give", nargs="+", required=True)
+    p.add_argument("--empty", nargs="*", default=[])
+    p.add_argument("--why", default="")
+    p.add_argument("--number")
+    a = p.parse_args()
+    sys.stdout.reconfigure(encoding="utf-8")
+    plan, finishable, code = make(read_settings(a.settings), a.seed, a.give, a.empty, a.why)
+    print(f"seed {a.seed}, verification code: {', '.join(code)}")
+    print("gives:", "; ".join(plan["gives"]))
+    for e in plan["empties"]:
+        print(f"empties: {e['spot']} ({e['item']})")
+    print("can be finished after the rescue:", "yes" if finishable else "NO, the player would still be stuck")
+    if not finishable:
+        raise SystemExit(1)
+    print(LINK.format(save(plan, a.number)))
+
+
+if __name__ == "__main__":
+    main()

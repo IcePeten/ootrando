@@ -21,6 +21,27 @@
         { flag: 3270603608, step: "Complete", why: "You already finished Jabu-Jabu's Belly." },
       ],
     },
+    {
+      name: "Forest Temple story",
+      hash: 2841849034,
+      steps: [1471695344, 398436934, 3949112793, 240843480, 1871805950, 670458110, 1558058783, 567736888, 1081691304,
+              662633832, 3813177046, 4030607474, 4001791015, 2778000724, 1571736152, 1275749364],
+      labels: ["NotReady", "Ready", "Step01", "Step02", "Step03", "Step04", "Step05", "Step06", "Step06_1_0", "Step06_1_1",
+               "Step06_1_2", "Step06_2", "Step07", "Step08", "Step09", "Complete"],
+      floors: [ // HavePlayedEvent.Dm_Kokiri_0158, the scene where the sprout pops up
+        { flag: 1249081019, step: "Complete", why: "You already finished the Forest Temple, so the Deku Tree Sprout is back in Kokiri Forest." },
+      ],
+    },
+  ];
+
+  // Single flags that should be on once another one is.
+  const REPAIRS = [
+    {
+      // Market_Item_Bottle_TutorialEvent: _Cleared is on, but not the two flags that keep the shop owner calm.
+      when: 1298325109,
+      set: [1619593462, 2432472193],
+      why: "The potion shop owner in the Market already gave you his item, so he's calm now and you can shop there.",
+    },
   ];
 
   // The Deku Tree story (Get_StoneOfForest) and Saria's farewell (HavePlayedEvent.Dm_Kokiri_0155).
@@ -98,10 +119,8 @@
     return { done, items };
   }
 
-  function fix(input) {
-    const bytes = new Uint8Array(input);
-    const out = bytes.slice();
-    const save = parse(out);
+  // Everything the fixer knows how to put right, written into an open save. Returns what it changed.
+  function repair(save) {
     const changes = [];
     for (const story of STORIES) {
       const at = save.enums.get(story.hash);
@@ -119,8 +138,42 @@
         changes.push({ story: story.name, from: story.labels[now], to: story.labels[best.idx], why: best.floor.why });
       }
     }
-    const notes = NOTES.filter((n) => n.when(save)).map((n) => n.text);
-    return { bytes: out, changes, notes };
+    for (const r of REPAIRS) {
+      const off = r.set.filter((h) => save.boolValue(h) === false);
+      if (save.boolValue(r.when) !== true || !off.length) continue;
+      for (const h of off) save.view.setUint32(save.bools.get(h), 1, true);
+      changes.push({ why: r.why });
+    }
+    return changes;
+  }
+
+  const notesFor = (save) => NOTES.filter((n) => n.when(save)).map((n) => n.text);
+
+  function fix(input) {
+    const out = new Uint8Array(input).slice();
+    const save = parse(out);
+    const changes = repair(save);
+    return { bytes: out, changes, notes: notesFor(save) };
+  }
+
+  // One player's rescue (rescue.py makes the plan): gives items and marks the spots they were stuck in as taken, with
+  // the same values the game writes when you pick them up. Everything the Save Fixer fixes gets fixed along with it.
+  function rescue(input, plan) {
+    const bytes = new Uint8Array(input).slice();
+    const save = parse(bytes);
+    const ints = Object.entries(plan.ints).map(([h, n]) => [Number(h), n]);
+    const match = plan.proof.filter((h) => save.bools.has(h)).length;
+    const known = match >= plan.proof.length * 0.75 && plan.bools.every((h) => save.bools.has(h))
+      && ints.every(([h]) => save.ints.has(h));
+    if (!known) return { status: "other-seed" };
+    const changes = repair(save);
+    if (plan.have.some((h) => save.boolValue(h))) return { status: "has-it", bytes, changes };
+    for (const [h, n] of ints) {
+      const at = save.ints.get(h);
+      save.view.setInt32(at, Math.max(n, save.view.getInt32(at, true)), true);
+    }
+    for (const h of plan.bools) save.view.setUint32(save.bools.get(h), 1, true);
+    return { status: "fixed", bytes, changes };
   }
 
   function trackerKeys(tracker, data) {
@@ -154,7 +207,7 @@
     return out;
   }
 
-  const api = { fix, parse, progress, trackerKeys };
+  const api = { fix, parse, progress, rescue, trackerKeys };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.SaveFix = api;
 })(this);

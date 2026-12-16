@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Save Rescue - Ocarina of Time Randomizer</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="savefix.css">
+</head>
+<body>
+<div class="page">
+  <nav class="topbar"><a href="./">Ocarina of Time Randomizer</a> <a href="savefix.html">Save Fixer</a></nav>
+  <main class="fixer">
+    <h1>Save Rescue</h1>
+    <p class="lead">Sometimes a seed can't be finished because of a mistake on our side. If that happened to you, this page fixes your save so you can keep playing. Each link is set up for one seed. Your save is fixed right here in your browser and isn't sent anywhere.</p>
+
+    <p class="error" id="bad" hidden></p>
+    <form id="ask" hidden>
+      <label for="number">Your rescue number</label>
+      <input id="number" inputmode="numeric" autocomplete="off" maxlength="12">
+      <button type="submit" class="primary">Open</button>
+    </form>
+
+    <div id="rescue" hidden>
+      <div class="result" id="plan">
+        <h2 id="plan-title"></h2>
+        <p id="plan-why" translate="no"></p>
+        <ul id="plan-list"></ul>
+      </div>
+
+      <h2 class="step">Step 1: Fix your save</h2>
+      <label class="drop" id="drop">
+        <input type="file" id="file" accept=".sav">
+        <span id="drop-text">Choose your <b>progress.sav</b> or drop it here</span>
+      </label>
+
+      <div class="result" id="result" hidden>
+        <h2 id="result-title"></h2>
+        <ul id="changes"></ul>
+        <p id="result-text"></p>
+        <a class="primary button" id="download" hidden>Download the fixed progress.sav</a>
+      </div>
+      <p class="error" id="error" hidden></p>
+
+      <section class="how">
+        <h2>How to use it</h2>
+        <ol>
+          <li>Close the game first.</li>
+          <li>Find your save. Each slot has its own folder, <b>slot_00</b> through <b>slot_05</b>, and the file you want is <b>progress.sav</b> inside it. On an emulator, right click the game and open its save data folder. On a Switch, back it up with JKSV or Checkpoint.</li>
+          <li>Make a copy of that file somewhere safe, just in case.</li>
+          <li>Drop it in above, download the fixed one, and put it back where the old one was with the same name.</li>
+        </ol>
+        <p class="note">If anything looks wrong in the game afterwards, put your copy back and let us know.</p>
+      </section>
+
+      <div id="mod" hidden>
+        <h2 class="step">Step 2: Update your mod</h2>
+        <p>Some fixes are in the mod, not in your save. Choose your game and this page makes the mod for your seed again with every fix so far. You don't need your settings string, and your items stay in the same places, so you can keep playing your save.</p>
+        <div class="game-box picker" id="mod-box">
+          <div class="pick-buttons">
+            <button type="button" class="primary" id="pick-game">Choose Game File</button>
+            <button type="button" class="ghost" id="pick-folder">Choose Extracted Folder</button>
+          </div>
+          <div class="meta">Use your <b>.nup</b> file or an extracted <b>RomFS folder</b>. Your game is read on your computer and never uploaded.</div>
+          <input type="file" id="game-file" hidden>
+          <input type="file" id="game-folder" webkitdirectory hidden>
+        </div>
+        <div class="status" id="mod-status" role="status" aria-live="polite"></div>
+        <div class="result" id="mod-result" hidden>
+          <h2>Your updated mod is ready</h2>
+          <p>Close the game, delete the old mod, and put this one in its place the same way you installed it before. Then start the game and load your save.</p>
+          <a class="primary button" id="mod-download">Download the mod (.zip)</a>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="i18n.js"></script>
+<script src="savefix.js"></script>
+<script src="gamefiles.js"></script>
+<script src="engine.js"></script>
+<script src="rescue-page.js"></script>
+</body>
+</html>

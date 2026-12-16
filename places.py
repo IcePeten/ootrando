@@ -16,6 +16,7 @@ AREA_NAMES = {
     "HyruleCastle": "Hyrule Castle", "LonLonRanch": "Lon Lon Ranch", "ZoraDomain": "Zora's Domain",
     "ZoraFountain": "Zora's Fountain", "ZoraRiver": "Zora's River", "GerudoFortress": "Gerudo's Fortress",
     "Market": "Castle Town Market", "SacredForestMeadow": "Sacred Forest Meadow",
+    "HountedWasteland": "Haunted Wasteland",  # the game's own files misspell it
 }
 
 FACILITIES = {

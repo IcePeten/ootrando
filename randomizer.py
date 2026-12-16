@@ -400,6 +400,16 @@ GATE_STEM = "KakarikoVillage_Child_Static"
 SARIA_HOLDER = "Npc_Kokiri_Saria_Child_OcarinaHolder"
 SARIA_BRIDGE = "KokiriForest_ArriveLostWood"
 MIDO_MOURNS = "KokiriForest_Get_StoneOfForest_Completed_Event"
+ZELDA_LETTER_FLAG = "IsGet.Item_ZeldaLetter"
+SARIA_SCHEDULE = [
+    # (the game's flag, ours, what else counts, the files that check it)
+    ("DoorOfTime_IsAfter_Step01_Exp", "Rando_Saria_WaitsInMeadow_Exp", [ZELDA_LETTER_FLAG],
+     ["Logic/SacredForestMeadow_Child_Prefab_3265.logic.module.ainb",
+      "Logic/SacredForestMeadow_Child_Prefab_bbc3.logic.module.ainb"]),
+    ("Goto_HyruleCastle_IsCompleted_Exp", "Rando_Saria_NoLongerInHerHome_Exp",
+     [ZELDA_LETTER_FLAG, "HavePlayedEvent.Dm_Kokiri_0150"],
+     ["Logic/KokiriForest_Child_Level_Npc_Kokiri_Saria_Child_a766.logic.module.ainb"]),
+]
 ROCK_YARD = {"13321954940214063371", "16857565298886773615", "13002777795600434992", "17186151219195818834",
              "6429280567576879719", "4182932136190668163", "7243630621233515413", "8795160036094865435",
              "12045642716728132811", "13219695470225186387", "4164292104786619976", "16780156705177292663",
@@ -1123,6 +1133,29 @@ def saria_waits_for_deku(game, builder, skip_gift):
         elif actor.get("Gyaml") == SARIA_HOLDER or \
                 (actor.get("Dynamic") or {}).get("RequestEventName") == MIDO_MOURNS:
             actor["Presence"] = dict(wait)
+
+
+def saria_follows_letter(game, builder):
+    """Saria walks to the meadow once you have Zelda's Letter, not only after you meet Zelda.
+
+    The game waits for that meeting, which Skip Zelda skips and a shuffled letter doesn't need, so she'd stay at home
+    with whatever she's holding. She leaves her house once she's said goodbye. Our flag names are as long as the game's,
+    so they go straight into the files in their place."""
+    exps = {}
+    for flag, ours, also, paths in SARIA_SCHEDULE:
+        values = [[BOOL_EXP_PUSH, mmh3.hash(also[0], signed=False)]]
+        for name in also[1:]:
+            values += [[BOOL_EXP_PUSH, mmh3.hash(name, signed=False)], [BOOL_EXP_AND]]
+        exps[ours] = values + [[BOOL_EXP_PUSH_EXP, mmh3.hash(flag, signed=False)], [BOOL_EXP_OR]]
+        old, new = (b"\0" + name.encode() + b"\0" for name in (flag, ours))
+        if len(old) != len(new):
+            raise ValueError(f"{ours} must be the same length as {flag}")
+        for path in paths:
+            data = builder.current(path)
+            if data.count(old) != 1:
+                raise ValueError(f"{flag} is not in the file")
+            builder.put(path, data.replace(old, new))
+    add_bool_exps(builder, exps)
 
 
 def _marked(loc, seed):
@@ -1950,6 +1983,7 @@ def build_mod(game, result, progress=None):
     set_flag_defaults(builder, skips.build(game, builder, settings, saria,
                                            saria_flag if saria_flag in npc_marks else None))
     saria_waits_for_deku(game, builder, settings.skip_saria_gift and saria is not None)
+    saria_follows_letter(game, builder)
     water_story_forward_only(game, builder)
     if settings.skulltulas_anytime:
         skulltulas_anytime(game, builder)
@@ -2099,8 +2133,10 @@ def spoiler(result):
         lines.append("")
     lines.append("All locations:")
     for l in sorted(result.locations, key=lambda l: l.name):
-        trap = " (trap)" if l.item in TRAPS else ""
-        lines.append(f"  {l.name} -> {places.item_name(l.item)}{trap}{' (unchanged)' if l.fixed else ''}")
+        item = places.item_name(l.item)
+        if l.item in TRAPS and not item.endswith("(trap)"):
+            item += " (trap)"
+        lines.append(f"  {l.name} -> {item}{' (unchanged)' if l.fixed else ''}")
     return "\n".join(lines)
 
 

@@ -80,7 +80,7 @@
     list.innerHTML = "";
     for (const c of r.changes) {
       const li = document.createElement("li");
-      li.textContent = T("{0} ({1}: {2} to {3})", T(c.why), T(c.story), c.from, c.to);
+      li.textContent = c.story ? T("{0} ({1}: {2} to {3})", T(c.why), T(c.story), c.from, c.to) : T(c.why);
       list.append(li);
     }
     const notes = $("notes");

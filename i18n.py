@@ -22,8 +22,9 @@ ATTRS = ("alt", "title", "aria-label", "placeholder", "data-summary")
 META_NAMES = {"description", "og:title", "og:description", "twitter:title", "twitter:description"}
 
 JS_SOURCES = [WEB / "app.js", WEB / "lab.js", WEB / "savefix.js", WEB / "savefix-page.js",
+              WEB / "rescue-page.js", WEB / "gamefiles.js",
               ROOT / "web_build" / "site" / "engine.js", ROOT / "web_build" / "site" / "worker.js"]
-PAGES = [WEB / "savefix.html"]
+PAGES = [WEB / "savefix.html", WEB / "rescue.html"]
 PY_CALLS = {"progress", "step", "say", "log", "status", "append"}
 PY_ERRORS = {"ValueError", "RuntimeError", "FitError", "TooLarge", "Exception"}
 NOT_UI = re.compile(r"^They say|gradient\(|^%APPDATA%|^~/|^data:|^text/|^import |^Traceback$|^Playthrough \(|^Round \{0\}|"
@@ -321,7 +322,7 @@ def ui_keys_php():
 
 def built_index():
     import build_site
-    return build_site.index_html({k: "0" for k in ("style.css", "engine.js", "app.js", "lab.js", "i18n.js", "tracker-store.js")})
+    return build_site.index_html({k: "0" for k in ("style.css", "engine.js", "app.js", "lab.js", "i18n.js", "tracker-store.js", "gamefiles.js")})
 
 
 def catalog():
