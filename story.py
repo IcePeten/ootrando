@@ -61,6 +61,17 @@ CHORES = {
     "Npc_Kokiri_008_Child": ("KokiriForest_Npc_Kokiri_008_Child_AlreadyPaid", ("Event8", "Event15")),
 }
 
+# Mido and the guard at the bridge each stand in front of an invisible wall that only goes away when you talk to them, and
+# both leave for good once you've met Zelda. When that came first, or Skip Zelda did it for you, the wall stayed with
+# nobody there to ask. (our formula, what it waits for next to meeting Zelda)
+GUARDS = {
+    # He goes home once the Deku Tree's story is over, as if you had met Zelda after it.
+    "Npc_Kokiri_Mido_Child": ("Rando_Mido_GoesHome_Exp", [[PUSH, "Get_StoneOfForest_Complete_Mido_TalkEnd"], [AND]]),
+    "Npc_Kokiri_007_Child": ("Rando_BridgeGuard_Leaves_Exp",
+                             [[PUSH, "KokiriForest_Npc_Kokiri_007_Child_Blocker_00"], [NOT], [AND]]),
+}
+MET_ZELDA = "Goto_HyruleCastle_IsCompleted_Exp"
+
 DOOR_FLOW = "DoorOfTime"
 STONES = "DoorOfTime_CheckStoneNum"
 FAREWELL = "Event62"
@@ -173,6 +184,19 @@ def _chores(flows, exps):
             name = f"Rando_{flow}_{event}_Exp"
             exps[name] = [[PUSH_EXP, h(story)], [PUSH, h(paid)], [AND]]
             _ask(flows, flow, event, IS_EXP, name)
+
+
+def guard_schedule(who):
+    return f"Component/AIScheduleParam/{who}.game__component__AIScheduleParam.bgyml"
+
+
+def _guards_stay(builder, exps):
+    for who, (name, also) in GUARDS.items():
+        plans = [p for p in builder.placement(guard_schedule(who))["ConditionalSchedule"] if p["ConditionFlag"] == MET_ZELDA]
+        if len(plans) != 1:
+            raise LookupError(f"{who} doesn't leave after meeting Zelda")
+        plans[0]["ConditionFlag"] = name
+        exps[name] = [[PUSH_EXP, h(MET_ZELDA)]] + [[op, *map(h, flag)] for op, *flag in also]
 
 
 def _stones_after_zelda(flows):
@@ -294,6 +318,7 @@ def build(game, builder, settings):
     if settings.door_of_time == "open":
         _open_door(flows, builder)
     flows.save()
+    _guards_stay(builder, exps)
     _bolero(builder)
     _malon_teaches(game, builder, exps)
     gamedata = builder.placement(randomizer.GAMEDATA)["Data"]["BoolExp"]

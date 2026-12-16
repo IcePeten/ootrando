@@ -240,7 +240,8 @@ const LEGACY_TRAPS = { some: "5", lots: "20" };
 const TITLE_ID = "0400486024DEC000";
 const EMULATORS = [
   ["Lichii", "Tested", `%APPDATA%\\lichii\\load\\${TITLE_ID}\\`, `~/.local/share/lichii/load/${TITLE_ID}/`],
-  ["Eden", "yuzu family", `%APPDATA%\\eden\\load\\${TITLE_ID}\\`, `~/.local/share/eden/load/${TITLE_ID}/`],
+  ["Fritchii", "yuzu family", `%APPDATA%\\fritchii\\load\\${TITLE_ID}\\`, `~/.local/share/fritchii/load/${TITLE_ID}/`],
+  ["Eden", "yuzu family",`%APPDATA%\\eden\\load\\${TITLE_ID}\\`, `~/.local/share/eden/load/${TITLE_ID}/`],
   ["Citron", "yuzu family", `%APPDATA%\\citron\\load\\${TITLE_ID}\\`, `~/.local/share/citron/load/${TITLE_ID}/`],
   ["Sudachi", "yuzu family", `%APPDATA%\\sudachi\\load\\${TITLE_ID}\\`, `~/.local/share/sudachi/load/${TITLE_ID}/`],
   ["Suyu", "yuzu family", `%APPDATA%\\suyu\\load\\${TITLE_ID}\\`, `~/.local/share/suyu/load/${TITLE_ID}/`],

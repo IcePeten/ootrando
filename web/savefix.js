@@ -51,6 +51,7 @@
   const STONES = [268612710, 1539965606]; // Get_StoneOfFire, Get_StoneOfWater
   const BRIDGE_SHUT = 1732231306; // IsHyruleFieldBridgeClose
   const TIME_DOOR = 1920740541; // Market_Child_TimeTempleDoor_Opened
+  const MIDO_WALL = 1345285354, BRIDGE_WALL = 3856422516; // KokiriForest_Npc_Kokiri_..._Blocker
   const COMPLETE = 1275749364;
 
   // What a save can be stuck on: when that's so, what to write (flags and quest steps), and why.
@@ -89,6 +90,12 @@
       when: (s) => s.enumValue(ZELDA) === GOT_SONG && s.boolValue(TIME_DOOR) === true,
       steps: { [ZELDA]: DOOR_OPENED },
       why: "The Door of Time is already open, so you can pull the Master Sword now.",
+    },
+    {
+      // Mido and the guard leave after Zelda, and only talking to them took their invisible walls away.
+      when: (s) => s.enumValue(CASTLE) === COMPLETE,
+      flags: { [MIDO_WALL]: false, [BRIDGE_WALL]: false },
+      why: "You've already met Zelda, so Mido and the guard at the bridge let you through. The invisible walls in Kokiri Forest are gone.",
     },
   ];
 

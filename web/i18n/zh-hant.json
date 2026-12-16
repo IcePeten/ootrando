@@ -537,7 +537,16 @@
   "Seeds no longer count on spots that are gone by the time you need them, or that take more than the randomizer thought.": "種子不再把等你需要時已經消失的地方，或者條件比隨機器以為的更多的地方算進去。",
   "Gerudo Fortress, Door of Time, Skip Child Zelda and Complete Mask Quest do what they say now.": "「格魯德要塞」、「時之門」、「跳過小時候的薩爾達」和「完成面具任務」現在都能照說明生效了。",
   "Story scenes that never came because you played things out of order. It brings back Zelda in the castle, her escape at the drawbridge and her Light Arrows. It also opens the drawbridge to the Market if it closed too early, and lets you pull the Master Sword if the Door of Time was open from the start.": "因為沒照順序玩而一直沒有出現的劇情場景。它會找回城堡裡的薩爾達、她在吊橋的逃離場景和她的光箭。如果通往城邑的吊橋關得太早，它也會打開吊橋；如果時之門從一開始就是開著的，它會讓你能拔出大師之劍。",
-  "Your mod doesn't have the fixes that would move your items, so some shop shelves may sell something else than your spoiler log says.": "你的模組不包含會改變道具位置的修正，所以商店裡有些貨架賣的東西可能和劇透日誌寫的不一樣。"
+  "Your mod doesn't have the fixes that would move your items, so some shop shelves may sell something else than your spoiler log says.": "你的模組不包含會改變道具位置的修正，所以商店裡有些貨架賣的東西可能和劇透日誌寫的不一樣。",
+  "Reported by <b>Eloctinar</b>": "<b>Eloctinar</b> 回報",
+  "<b>Issue:</b> With Kokiri Forest on Closed Deku, Mido guards the Deku Tree until you show him a sword and shield. But he goes home for good once you've met Zelda. If you met her first, he was gone and his invisible wall stayed, so you couldn't get to the Deku Tree anymore. On Closed, the same could happen with the guard at the bridge. With Skip Child Zelda on, some seeds made on December 16 had this right from the start, because of the fix for that setting.": "<b>問題：</b>把「科奇里森林」設為「德庫樹關閉」時，米德會守在德庫樹前面，直到你給他看劍和盾。但你見過薩爾達之後，他就回家不再回來了。如果你先見了她，米德已經不在，他那道看不見的牆卻還在，你就再也到不了德庫樹那裡。設為「關閉」時，守橋的人也可能出現同樣的情況。如果打開了「跳過小時候的薩爾達」，2026 年 12 月 16 日產生的一部分種子從一開始就有這個問題，原因是對那個設定的修正。",
+  "<b>Fix:</b> Both of them now stay until you've gotten past them, even if you've already met Zelda. You get this with a new seed. If you're stuck, drop your save in the <a href=\"savefix.html\">Save Fixer</a>, which takes the walls away with the mod you already have. It hasn't been tested in the game yet. Thanks for the report, Eloctinar!": "<b>修正：</b>現在就算你已經見過薩爾達，他們兩個也會留在原地，直到你通過為止。開始一個新種子就會有這個修正。如果你卡住了，把存檔拖進 <a href=\"savefix.html\">存檔修復工具</a>，用你現在的模組就能去掉那些牆。這還沒有在遊戲裡測試過。謝謝你的回報，Eloctinar！",
+  "Reported by Eloctinar: meeting Zelda first no longer leaves an invisible wall in front of the Deku Tree.": "Eloctinar 回報：先見薩爾達，不會再在德庫樹前面留下一道看不見的牆。",
+  "An invisible wall in front of the Deku Tree or at the way out of Kokiri Forest, with nobody there to talk to. This happened if you met Zelda before you got past Mido or the guard at the bridge.": "德庫樹前面或科奇里森林出口有一道看不見的牆，卻沒有人可以對話。如果你在通過米德或守橋的人之前就見了薩爾達，就會這樣。",
+  "Reported by <b>jose</b>": "<b>jose</b> 回報",
+  "<b>Issue:</b> The randomizer didn't seem to work in Fritchii, a version of Lichii made for this game. Since version 5.8 it has its own mod folder, and the install steps only listed Lichii's. A mod in Lichii's folder does nothing in Fritchii.": "<b>問題：</b>隨機器在 Fritchii 裡好像沒有作用。Fritchii 是專門為這款遊戲做的 Lichii 版本，從 5.8 版開始有自己的模組資料夾，而安裝步驟裡只寫了 Lichii 的。放在 Lichii 資料夾裡的模組在 Fritchii 裡不會有任何效果。",
+  "<b>Fix:</b> Fritchii's folder is in the install steps now. You can also right-click the game in Fritchii and choose <b>Open Mod Data Location</b>. If the mod is in the right place, the title screen says Randomizer. Thanks for the report, jose!": "<b>修正：</b>安裝步驟裡現在有 Fritchii 的資料夾了。你也可以在 Fritchii 裡對遊戲按右鍵，選擇 <b>Open Mod Data Location</b>。如果模組放對了地方，標題畫面上會顯示 Randomizer。謝謝你的回報，jose！",
+  "Reported by jose: the install steps list the mod folder for the Fritchii emulator now.": "jose 回報：安裝步驟裡現在有 Fritchii 模擬器的模組資料夾了。"
  },
  "ui": {
   "Unknown error": "未知的錯誤",
@@ -1139,6 +1148,8 @@
   "The drawbridge to the Market had closed for good because you got the stones before you met Zelda. It's open again. After you've met her, run your save through here once more, so her escape can happen.": "因為你在見到薩爾達之前就拿到了石頭，通往城邑的吊橋永遠關上了。現在它又打開了。見過她之後，請把存檔再拖到這裡一次，這樣她的逃離場景才會出現。",
   "You have the stones and you've met Zelda, so her escape now waits for you at the drawbridge in Hyrule Field.": "你已經拿到石頭，也見過薩爾達了，所以她的逃離場景現在會在海拉魯平原的吊橋等著你。",
   "The Door of Time is already open, so you can pull the Master Sword now.": "時之門已經打開了，所以你現在可以拔出大師之劍。",
-  "You pulled the Master Sword before Zelda fled from the castle, so her escape never came and you can't get the two gifts in the moat. That's fixed in new seeds. If one of those gifts holds something you still need, let us know with your seed and settings string.": "你在薩爾達逃離城堡之前就拔出了大師之劍，所以她的逃離場景一直沒有出現，你也拿不到護城河裡的兩件禮物。新種子裡已經修正。如果其中一件禮物裡有你還需要的東西，請附上你的種子和設定代碼告訴我們。"
+  "You pulled the Master Sword before Zelda fled from the castle, so her escape never came and you can't get the two gifts in the moat. That's fixed in new seeds. If one of those gifts holds something you still need, let us know with your seed and settings string.": "你在薩爾達逃離城堡之前就拔出了大師之劍，所以她的逃離場景一直沒有出現，你也拿不到護城河裡的兩件禮物。新種子裡已經修正。如果其中一件禮物裡有你還需要的東西，請附上你的種子和設定代碼告訴我們。",
+  "You've already met Zelda, so Mido and the guard at the bridge let you through. The invisible walls in Kokiri Forest are gone.": "你已經見過薩爾達了，所以米德和守橋的人會讓你通過。科奇里森林裡看不見的牆已經消失了。",
+  "Fritchii": "Fritchii"
  }
 }

@@ -5,8 +5,8 @@
 
 selftest.py checks where items go. This one checks what ends up in the mod: that every shelf sells what the spoiler log
 says, that every formula asks about flags that exist, that every event lists the flows it calls (the game freezes when
-one is missing), and that the website's folder route asks for every game file the mod is made from. Exits with 1 if
-anything is wrong."""
+one is missing), that nobody walks away from an invisible wall only they can open, and that the website's folder route asks
+for every game file the mod is made from. Exits with 1 if anything is wrong."""
 import json
 import random
 import sys
@@ -27,6 +27,7 @@ import keys
 import options as opts
 import randomizer
 import selftest
+import story
 
 # What a formula's step does with its number, when that number is a flag's name.
 NAMES_A_FLAG = (0, 1, 8, 10, 11, 12, 15, 18, 19)
@@ -112,6 +113,17 @@ def event_problems(g, plain):
     return out
 
 
+def guard_problems(plain):
+    data = byml.loads(bytes(plain[randomizer.GAMEDATA]))[0]["Data"]
+    formulas = {int(e["Hash"]) for e in data["BoolExp"]}
+    out = []
+    for who, (name, _) in story.GUARDS.items():
+        leaves = [str(p["ConditionFlag"]) for p in byml.loads(bytes(plain[story.guard_schedule(who)]))[0]["ConditionalSchedule"]]
+        if story.MET_ZELDA in leaves or name not in leaves or story.h(name) not in formulas:
+            out.append(f"{who} leaves while the wall is still there")
+    return out
+
+
 def folder_problems(g):
     needed = set(json.loads((ROOT / "data" / "romfs_needed.json").read_text())["files"])
     dirs = {*build_site.FOLDER_DIRS}
@@ -133,7 +145,7 @@ def main():
             builder.finish()
             wrong = folder_problems(g)  # before the checks below read files of their own
             wrong += shelf_problems(g, builder.plain, result) + formula_problems(builder.plain)
-            wrong += event_problems(g, builder.plain)
+            wrong += event_problems(g, builder.plain) + guard_problems(builder.plain)
             g.seen.clear()
         except Exception:
             wrong = ["crashed: " + traceback.format_exc(limit=-3)]
