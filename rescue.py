@@ -6,6 +6,8 @@
 the randomizer names it, like Rando_SmallKey_ShadowTemple_2. --empty is the item the player can't get to, as the randomizer names it; its spot is marked as taken, so it can't be had twice. The
 values to write are saved in web/rescue/<random number>.json. After the next deploy_site.py the link works.
 --number <n> writes a link you already gave out again, under the same number.
+--add, with --number, puts this seed on that link next to the seeds already there, for a player with more than one. The
+page picks the one their save is from. A seed only the mod is wrong for can leave out --give, and its save is left as it is.
 --old-ledges is for seeds made before the Magic Bean, scarecrow and Gerudo Valley rules fixed later that same day.
 --old-spots is for seeds made before the spots and rules fixed on December 16, 2026, which moved items in every seed.
 --old-crater is for seeds made before the Death Mountain Crater fix of the day before, and takes the old spots with it.
@@ -109,7 +111,7 @@ def make(options, seed, gives, empties, why=""):
         raise SystemExit(f"not in this seed: {', '.join(sorted(missing))}")
     gifts = [gift(k) for k in gives]
     bools = [h for g in gifts for h in g["bools"]]
-    if not bools:
+    if (gives or empties) and not bools:
         raise SystemExit("give at least one item that isn't a key, so the page can tell whether a save has been rescued")
     adds = {}
     for g in gifts:
@@ -138,13 +140,16 @@ def make(options, seed, gives, empties, why=""):
     return plan, "Ganon" in state, code
 
 
-def save(plan, number=None):
+def save(plan, number=None, add=False):
     OUT.mkdir(exist_ok=True)
     while not number:
         number = str(secrets.randbelow(9 * 10 ** 9) + 10 ** 9)
         if (OUT / f"{number}.json").exists():
             number = None
     path = OUT / f"{number}.json"
+    if add and path.exists():
+        old = json.loads(path.read_text(encoding="utf-8"))
+        plan = {"plans": [*[p for p in old.get("plans", [old]) if p["seed"] != plan["seed"]], plan]}
     path.write_text(json.dumps(plan, ensure_ascii=False, indent=1), encoding="utf-8")
     return number
 
@@ -153,26 +158,29 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--settings", required=True)
     p.add_argument("--seed", required=True)
-    p.add_argument("--give", nargs="+", required=True)
+    p.add_argument("--give", nargs="*", default=[])
     p.add_argument("--empty", nargs="*", default=[])
     p.add_argument("--why", default="")
     p.add_argument("--number")
+    p.add_argument("--add", action="store_true")
     p.add_argument("--old-crater", action="store_true")
     p.add_argument("--old-spots", action="store_true")
     p.add_argument("--old-ledges", action="store_true")
     a = p.parse_args()
+    if a.add and not a.number:
+        p.error("--add needs --number, the link to add this seed to")
     sys.stdout.reconfigure(encoding="utf-8")
     options = {**read_settings(a.settings), **({"old_crater": True} if a.old_crater else {}),
                **({"old_spots": True} if a.old_spots else {}), **({"old_ledges": True} if a.old_ledges else {})}
     plan, finishable, code = make(options, a.seed, a.give, a.empty, a.why)
     print(f"seed {a.seed}, verification code: {', '.join(code)}")
-    print("gives:", "; ".join(plan["gives"]))
+    print("gives:", "; ".join(plan["gives"]) or "nothing, the save stays as it is")
     for e in plan["empties"]:
         print(f"empties: {e['spot']} ({e['item']})")
     print("can be finished after the rescue:", "yes" if finishable else "NO, the player would still be stuck")
     if not finishable:
         raise SystemExit(1)
-    print(LINK.format(save(plan, a.number)))
+    print(LINK.format(save(plan, a.number, a.add)))
 
 
 if __name__ == "__main__":

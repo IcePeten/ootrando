@@ -238,6 +238,7 @@ class Settings:
     songs_anywhere: bool = True
     merge_age_twins: bool = True
     shop_bombs_with_bag: bool = True
+    falling_hearts: bool = False
     logic: str = "relaxed"
     old_crater: bool = False  # only in rescue links, see logic.location_rule
     old_spots: bool = False  # only in rescue links: the spots and rules from before December 16, 2026
@@ -311,7 +312,9 @@ CODE_WORDS = ["Deku Stick", "Deku Nut", "Slingshot", "Boomerang", "Bomb", "Bombc
               "Din's Fire", "Farore's Wind", "Nayru's Love", "Fire Arrow", "Ice Arrow", "Light Arrow",
               "Heart Container", "Skulltula Token", "Magic Bean"]
 COSMETIC_SETTINGS = ("cosmetics", "mod_name", "navi_controller")
-NOT_IN_CODE = (*COSMETIC_SETTINGS, "old_crater", "old_spots", "old_ledges")  # a rescued seed keeps the code it was made with
+# A rescued seed keeps the code it was made with. Falling hearts moves no items, and adding it to the code would have
+# changed every earlier seed's code, which rescue links check before they rebuild a mod.
+NOT_IN_CODE = (*COSMETIC_SETTINGS, "old_crater", "old_spots", "old_ledges", "falling_hearts")
 INTERNAL_SETTINGS = ("seed", "cosmetics", "mod_name", "lost_spots", "spot_flags", "navi_controller", "safe_breakables",
                      "old_crater", "old_spots", "old_ledges")
 
@@ -1944,7 +1947,7 @@ def build_mod(game, result, progress=None):
     rupoors = any(l.item == pickups.RUPOOR for l in result.locations)
     if rupoors:
         pickups.rupoor(game, builder)
-    pickups.spot_clones(game, builder, spots, flag_ai=_spots(settings, "ai"))
+    pickups.spot_clones(game, builder, spots, flag_ai=_spots(settings, "ai"), falling_hearts=settings.falling_hearts)
     pickups.bombs_without_bracelet(game, builder)
     if taken_flags:
         add_flags(builder, taken_flags)

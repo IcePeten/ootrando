@@ -255,18 +255,20 @@
 
   // One player's rescue (rescue.py makes the plan): gives items and marks the spots they were stuck in as taken, with
   // the same values the game writes when you pick them up. Everything the Save Fixer fixes gets fixed along with it.
+  // A plan that gives nothing is for a seed whose save was fine and only needed its mod made again. "match" says how
+  // much of the plan's proof the save has, so a link with several seeds can pick the one the save is from.
   function rescue(input, plan) {
     const bytes = new Uint8Array(input).slice();
     const save = parse(bytes);
     const numbers = (table) => Object.entries(table || {}).map(([h, n]) => [Number(h), n]);
     const ints = numbers(plan.ints);
     const adds = numbers(plan.adds);
-    const match = plan.proof.filter((h) => save.bools.has(h)).length;
-    const known = match >= plan.proof.length * 0.75 && plan.bools.every((h) => save.bools.has(h))
+    const match = plan.proof.filter((h) => save.bools.has(h)).length / Math.max(1, plan.proof.length);
+    const known = match >= 0.75 && plan.bools.every((h) => save.bools.has(h))
       && [...ints, ...adds].every(([h]) => save.ints.has(h));
-    if (!known) return { status: "other-seed" };
+    if (!known) return { status: "other-seed", match };
     const changes = repair(save);
-    if (plan.have.some((h) => save.boolValue(h))) return { status: "has-it", bytes, changes };
+    if (!plan.have.length || plan.have.some((h) => save.boolValue(h))) return { status: "has-it", bytes, changes, match };
     for (const [h, n] of ints) {
       const at = save.ints.get(h);
       save.view.setInt32(at, Math.max(n, save.view.getInt32(at, true)), true);
@@ -276,7 +278,7 @@
       save.view.setInt32(at, save.view.getInt32(at, true) + n, true);
     }
     for (const h of plan.bools) save.view.setUint32(save.bools.get(h), 1, true);
-    return { status: "fixed", bytes, changes };
+    return { status: "fixed", bytes, changes, match };
   }
 
   function trackerKeys(tracker, data) {

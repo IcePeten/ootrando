@@ -21,6 +21,8 @@
 #mod { border-top: 1px solid var(--rule); margin-top: 34px; }
 #mod .step { margin-top: 26px; }
 #mod .status { margin-bottom: 8px; }
+#mod .seed-pick { display: flex; gap: 10px; align-items: center; justify-content: center; }
+#mod .seed-pick select { min-width: 0; }
 #ask label { display: block; margin: 6px 0; }
 #ask input { font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--rule); border-radius: 4px; padding: 6px 10px; width: 12em; max-width: 100%; }
 .error { color: var(--red); margin-top: 18px; }

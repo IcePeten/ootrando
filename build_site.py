@@ -24,7 +24,7 @@ VENDOR_PACKAGES = ["ainb"]
 VENDOR_SKIP = {"graph", "__main__.py"}
 ENGINE_DATA = ["data/isget.json", "data/locations.json", "data/logic_data.json", "data/places.json", "data/landmarks.json",
                "data/romfs_needed.json", "data/map_masks.json", "data/underwater.json", "data/gated.json",
-               "data/game_text.json", "data/one_spot.json",
+               "data/game_text.json", "data/one_spot.json", "data/mod_files.json",
                "fonts/texgyrepagella-bold.otf", "fonts/GUST-FONT-LICENSE.txt"]
 FOLDER_DIRS = ["Event/EventFlow", "Pack/Actor", "Mals", "UI/Tex/Icon", "UI/CustomTex/Map/Field",
                "UI/CustomTex/Map/Dungeon", "Game/MapCaptureInfo", "Game/MapMenuInfo", "UI/Layout2Archive"]

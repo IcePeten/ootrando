@@ -14,7 +14,7 @@
   <nav class="topbar"><a href="./">Ocarina of Time Randomizer</a> <a href="savefix.html">Save Fixer</a></nav>
   <main class="fixer">
     <h1>Save Rescue</h1>
-    <p class="lead">Sometimes a seed can't be finished because of a mistake on our side. If that happened to you, this page fixes your save so you can keep playing. Each link is set up for one seed. Your save is fixed right here in your browser and isn't sent anywhere.</p>
+    <p class="lead">Sometimes a seed can't be finished because of a mistake on our side. If that happened to you, this page fixes your save so you can keep playing. Each link is set up for your own seeds. Your save is fixed right here in your browser and isn't sent anywhere.</p>
 
     <p class="error" id="bad" hidden></p>
     <form id="ask" hidden>
@@ -26,8 +26,7 @@
     <div id="rescue" hidden>
       <div class="result" id="plan">
         <h2 id="plan-title"></h2>
-        <p id="plan-why" translate="no"></p>
-        <ul id="plan-list"></ul>
+        <div id="plans"></div>
         <h3>Also fixed in your save</h3>
         <ul>
           <li>The potion shop owner in the Market still dancing around after he gave you his item, so you couldn't shop there.</li>
@@ -39,7 +38,8 @@
             <li>Saria leaves home for the Sacred Grove once you have Zelda's Letter.</li>
             <li>The potion shop owner in the Market calms down once he's given you his item, so you can shop there.</li>
             <li>Playing the story out of order can't lock you out of Zelda, her Light Arrows or Darunia's gift anymore.</li>
-            <li>Hearts from Gold Skulltulas, pots, rocks and crates fall to the ground now, and the Boomerang and Hookshot can grab them.</li>
+            <li>Hearts from Gold Skulltulas, pots, rocks and crates stay where they appear, like a Gold Skulltula token, and the Boomerang and Hookshot can grab them.</li>
+            <li>Files left behind by an older seed's mod can't break chests or the blue warp anymore.</li>
             <li>A map marker no longer disappears because you found another copy of the same item.</li>
             <li>Small keys and Boss Keys count for their own dungeon now, wherever you find them.</li>
           </ul>
@@ -56,6 +56,7 @@
 
       <div class="result" id="result" hidden>
         <h2 id="result-title"></h2>
+        <p id="result-seed" hidden></p>
         <ul id="changes"></ul>
         <p id="result-text"></p>
         <a class="primary button" id="download" hidden>Download the fixed progress.sav</a>
@@ -76,6 +77,7 @@
       <div id="mod" hidden>
         <h2 class="step">Step 2: Update your mod</h2>
         <p>Some fixes are in the mod, not in your save. Choose your game and this page makes the mod for your seed again with every fix so far. You don't need your settings string, and your items stay in the same places, so you can keep playing your save.</p>
+        <p class="seed-pick" id="mod-seed-row" hidden><label for="mod-seed">Your seed</label> <select id="mod-seed"></select></p>
         <div class="game-box picker" id="mod-box">
           <div class="pick-buttons">
             <button type="button" class="primary" id="pick-game">Choose Game File</button>
@@ -88,7 +90,7 @@
         <div class="status" id="mod-status" role="status" aria-live="polite"></div>
         <div class="result" id="mod-result" hidden>
           <h2>Your updated mod is ready</h2>
-          <p>Close the game, delete the old mod, and put this one in its place the same way you installed it before. Then start the game and load your save.</p>
+          <p>Close the game and delete the old <b>OoT Randomizer</b> folder. Then unzip this one in its place the same way you installed it before, start the game and load your save.</p>
           <a class="primary button" id="mod-download">Download the mod (.zip)</a>
         </div>
       </div>

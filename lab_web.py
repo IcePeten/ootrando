@@ -1038,4 +1038,23 @@ class Lab:
         return summary
 
 
+def possible_files(game):
+    """Every game file apply can replace, for any model: each target's models, the textures of the slots it can fill
+    (with their numbered siblings), and the effects it mutes. mod_files.py lists them, since a fitted model can't be
+    built without one."""
+    out = set()
+    for info in TARGETS.values():
+        actor = info["actor"]
+        for model in info.get("models", [lab_export.model_path(actor)]):
+            out.add(model)
+            _, slots = lab_export.target_slots(game, actor, model)
+            if info.get("only"):
+                slots = [s for s in slots if s["material"].startswith(tuple(info["only"]))]
+            out |= {f"Tex/{name}.bntx.zs" for s in slots for base in s["textures"]
+                    for name in lab_export.siblings(game, base)}
+        if info.get("mute"):
+            out |= set(lab_export.mute_effects(game, info["mute"]))
+    return out
+
+
 LAB = Lab()

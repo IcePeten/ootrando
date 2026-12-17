@@ -184,6 +184,8 @@ const SETTINGS = [
     desc: "You won't find bombs, Bombchus or arrows lying around before you have something to carry them in." },
   { key: "shop_bombs_with_bag", group: "items", label: "Shop Bombs With the Bag", type: "toggle",
     desc: "The Market shop sells bombs as soon as you have a bomb bag, instead of waiting until Dodongo's Cavern is done." },
+  { key: "falling_hearts", group: "items", label: "Falling Hearts", type: "toggle",
+    desc: "A Piece of Heart or Heart Container that comes out of a Gold Skulltula, pot, rock or crate drops to the ground. Off, it stays where it appears, like a Gold Skulltula token. Either way, the Boomerang and Hookshot can grab it." },
   { key: "starting_items", group: "items", label: "Starting Inventory", type: "multi",
     desc: "Equipment you start a new file with. Logic counts these as already found." },
 
@@ -255,7 +257,8 @@ function renderInstall() {
     <ol class="install-steps">
       <li>Download the mod zip above.</li>
       <li>${T("Open your emulator's mod folder for Ocarina of Time. The quickest way is to right-click the game in the emulator's game list and choose <b>Open Mod Data Location</b> (yuzu family) or <b>Open Mods Directory</b> (Ryujinx family). The folders are listed below.")}</li>
-      <li>${T("Unzip the download into that folder. You should end up with <code>{0}/OoT Randomizer/romfs/</code>. If an older seed is there, replace it.", TITLE_ID)}</li>
+      <li>${T("If an <b>OoT Randomizer</b> folder is already there from an older seed, delete it first. Unzipping over it leaves old files behind, and those can break chests and cutscenes.")}</li>
+      <li>${T("Unzip the download into that folder. You should end up with <code>{0}/OoT Randomizer/romfs/</code>.", TITLE_ID)}</li>
       <li>${T("Start the game and begin a <b>new save file</b>.")}</li>
     </ol>
     <div class="emu-table">

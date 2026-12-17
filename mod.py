@@ -1,13 +1,27 @@
+import json
 import os
 import shutil
 import struct
 import zlib
+from functools import lru_cache
 from pathlib import Path
 
 import byml
 from game import TITLE_ID
 
 RESTBL_PATH = "System/Resource/ResourceSizeTable.Product.111.Nin_Ounce_NVN2.rsizetable.zs"
+COVER_PATH = Path(__file__).resolve().parent / "data" / "mod_files.json"
+
+
+@lru_cache(maxsize=1)
+def covered():
+    """Every game file a mod can replace, whatever its settings (mod_files.py makes the list).
+
+    Players unzip a new seed over the old one, so a file the old seed replaced and the new one doesn't would stay behind,
+    while the new size table expects the game's own copy. An event file that doesn't fit isn't loaded, and every event
+    that uses it breaks: in December 2026 that kept the Deku Tree's big chests shut and froze its blue warp. So each mod
+    also carries the game's own copy of the files on this list that it leaves alone."""
+    return tuple(json.loads(COVER_PATH.read_text(encoding="utf-8"))["files"])
 
 
 def mods_dir():
@@ -58,6 +72,8 @@ class ModBuilder:
         self.restbl = ResourceSizeTable(game.read(RESTBL_PATH))
         self.loaded = {}
         self.plain = {}
+        self.covers = set()  # game files carried as they are, because another seed could have replaced them
+        self.replaced = []
 
     def placement(self, path):
         if path not in self.loaded:
@@ -115,15 +131,23 @@ class ModBuilder:
             self.restbl.set(key, max(entry, size + max(0, entry - original)))
         self.files[path] = compressed
 
-    def finish(self):
+    def finish(self, cover=True):
+        """All of the mod's files. With cover, also the game's own copy of each file another seed could replace, so this
+        mod can be unzipped over an older one (see covered)."""
         for path, (root, version, endian) in self.loaded.items():
             self._store(path, byml.dumps(root, version, endian))
         self.loaded = {}
         self.files[RESTBL_PATH] = self.game.compress(RESTBL_PATH, self.restbl.dumps())
+        self.replaced = sorted(p for p in self.files if p in self.game.files and p not in self.covers)
+        if cover:
+            for path in covered():
+                if path not in self.files and path in self.game.files:
+                    self.files[path] = self.game.raw(path)
+                    self.covers.add(path)
         return self.files
 
     def write(self):
-        self.finish()
+        self.finish(cover=False)  # the old folder is deleted first, so nothing can be left behind
         target = mods_dir() / self.name
         if target.exists():
             shutil.rmtree(target)

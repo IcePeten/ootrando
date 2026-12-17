@@ -436,7 +436,9 @@ LOOK_REFS = ("ModelInfoRef", "ActorNameRef", "ELinkRef", "SLinkRef", "CaptureRef
 PICKUP_REFS = ("EventPerformerRef", "ASRef", "ASInfoRef", "AnimationRef", "LiftableRef", "CaptureRef", "SLinkRef")
 HEAP_FIELDS = ("InstanceHeapSize", "PreActorRenderInfoHeapSize")
 BODY_LAYER = "MainRigidBodyLayer"
-DROP_REFS = ("PhysicsRef", "LiftableRef", "AttentionSenderRef")
+DROP_REFS = ("LiftableRef", "AttentionSenderRef")
+FALL_REFS = ("PhysicsRef", "GameParameterTableRef")
+FLOAT_BODY_PACK = "Obj_Token_Gold"
 LITERAL = 0x800000
 
 
@@ -526,20 +528,53 @@ def _merge_blackboards(game, writer, comps, name, owners, version, endian):
         comps["BlackboardRef"] = _file_ref(board)
 
 
-def _fall_like_item(game, builder, writer, files, actor, item, name, version, endian):
-    """The game's own hearts never fall, and a boomerang or hookshot can't grab them. Dropped ones do both."""
+def _float_like_token(game, builder, writer, files, actor, name, version, endian):
+    """The heart's own shape on a Gold Skulltula token's body. The game's heart body only lets Link touch it, so the
+    Boomerang and Hookshot went straight through. The token's body stays where it appears too, and they can hit it."""
+    token = _pack_files(game, builder, FLOAT_BODY_PACK)
+    token_actor = byml.loads(token[f"Actor/{FLOAT_BODY_PACK}.engine__actor__ActorParam.bgyml"])[0]
+    _, token_physics = _resolve(token, game, _inherited(token, game, token_actor, "PhysicsRef", "Components"))
+    _, token_controller = _resolve(token, game, _inherited(token, game, token_physics, "ControllerSetPath"))
+    body = next(e for e in _inherited(token, game, token_controller, "RigidBodyEntityNamePathAry")
+                if e["Name"] == "Body")
+    body_file = _work_to_file(body["FilePath"])
+    if body_file in token:
+        writer.files.setdefault(body_file, token[body_file])
+    physics_path, physics = _resolve(files, game, _inherited(files, game, actor, "PhysicsRef", "Components"))
+    _, controller = _resolve(files, game, _inherited(files, game, physics, "ControllerSetPath"))
+    controller = copy.deepcopy(controller)
+    bodies = copy.deepcopy(_inherited(files, game, controller, "RigidBodyEntityNamePathAry"))
+    for entry in bodies:
+        if entry["Name"] == "Body":
+            entry["FilePath"] = body["FilePath"]
+    controller["RigidBodyEntityNamePathAry"] = bodies
+    controller_path = f"Phive/ControllerSetParam/{name}.phive__ControllerSetParam.bgyml"
+    writer.files[controller_path] = byml.dumps(controller, version, endian)
+    floating_path = f"Component/Physics/{name}.engine__component__PhysicsParam.bgyml"
+    writer.files[floating_path] = byml.dumps(
+        {"$parent": _work_path(physics_path), "ControllerSetPath": _work_path(controller_path)}, version, endian)
+    return _file_ref(floating_path)
+
+
+def _grab_like_item(game, builder, writer, files, actor, item, name, version, endian, falling=False):
+    """A boomerang or hookshot can't grab the game's own hearts, so they get a dropped item's grab and pickup.
+
+    Falling hearts also take its body, and its game parameters, which say how fast a dropped item falls and bounces.
+    Without those the heart's AI drifted down for ages and couldn't be picked up until it landed (BZ, December 17)."""
     drop = _pack_files(game, builder, floor_name(item))
     drop_actor = byml.loads(drop[f"Actor/{floor_name(item)}.engine__actor__ActorParam.bgyml"])[0]
     comps = actor["Components"]
-    for key in DROP_REFS:
+    for key in DROP_REFS + FALL_REFS if falling else DROP_REFS:
         comps[key] = _inherited(drop, game, drop_actor, key, "Components")
+    if not falling:
+        comps["PhysicsRef"] = _float_like_token(game, builder, writer, files, actor, name, version, endian)
     for path, data in drop.items():
         if not path.startswith(("Actor/", "AI/")):
             writer.files.setdefault(path, data)
     _merge_blackboards(game, writer, comps, name, ((drop, drop_actor), (files, actor)), version, endian)
 
 
-def spot_clones(game, builder, spots, flag_ai=True):
+def spot_clones(game, builder, spots, flag_ai=True, falling_hearts=False):
     if not spots:
         return
     template = _set_flag_node(game)
@@ -590,7 +625,7 @@ def spot_clones(game, builder, spots, flag_ai=True):
                 _merge_blackboards(game, writer, comps, name, ((item_files, item_actor), (files, actor)),
                                    version, endian)
         if vessel:
-            _fall_like_item(game, builder, writer, files, actor, item, name, version, endian)
+            _grab_like_item(game, builder, writer, files, actor, item, name, version, endian, falling_hearts)
             own_body = True
         if not own_body and f"Phive/ShapeParam/{source}_Body_0.phive__ShapeParam.bgyml" not in files and \
                 (b"ExecuteDropBound" in ai_data or _dynamic(files, game, actor)):

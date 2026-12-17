@@ -6,8 +6,9 @@
 selftest.py checks where items go. This one checks what ends up in the mod: that every shelf sells what the spoiler log
 says, that every formula asks about flags that exist, that every event lists the flows it calls (the game freezes when
 one is missing), that nobody walks away from an invisible wall only they can open, that adult Link can always go back to his
-childhood, and that the website's folder route asks for every game file the mod is made from. Exits with 1 if anything is
-wrong."""
+childhood, that the website's folder route asks for every game file the mod is made from, and that the mod puts back
+every file an older seed could have left behind (mod_files.py). Mods after the first get random cosmetics and models.
+Exits with 1 if anything is wrong."""
 import json
 import random
 import sys
@@ -25,6 +26,8 @@ import build_site
 import byml
 import game
 import keys
+import mod
+import mod_files
 import options as opts
 import randomizer
 import selftest
@@ -146,6 +149,16 @@ def folder_problems(g):
             if p not in needed and p.rsplit("/", 1)[0] not in dirs]
 
 
+def cover_problems(g, builder):
+    """A file this mod replaces that a later seed couldn't put back, or one an older seed could leave that this one
+    doesn't put back."""
+    listed = set(mod.covered())
+    out = [f"{p} isn't in data/mod_files.json, so run py mod_files.py" for p in builder.replaced if p not in listed]
+    out += [f"{p} is missing, so an older seed's copy would stay" for p in sorted(listed)
+            if p in g.files and p not in builder.files]
+    return out
+
+
 def main():
     count = int(next((a for a in sys.argv[1:] if a.isdigit()), 3))
     rng = random.Random(20261216)
@@ -154,11 +167,14 @@ def main():
     for n in range(count):
         o = opts.defaults() if n == 0 else selftest.random_options(rng)
         o["seed"] = o.get("seed") or "1"
+        if n:
+            o["cosmetics"] = mod_files.random_looks(rng)
         try:
             result = randomizer.generate(opts.settings_from(o))
             builder = randomizer.build_mod(g, result, lambda text: None)
             builder.finish()
             wrong = folder_problems(g)  # before the checks below read files of their own
+            wrong += cover_problems(g, builder)
             wrong += shelf_problems(g, builder.plain, result) + formula_problems(builder.plain)
             wrong += event_problems(g, builder.plain) + guard_problems(builder.plain) + pedestal_problems(builder.plain)
             g.seen.clear()
