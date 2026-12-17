@@ -87,6 +87,14 @@ MALON_BUSY = "Rando_Malon_WontTeach_Exp"
 
 CRATER_LOGIC = "Logic/DeathMountainCrater_Adult_Prefab_e63c.logic.module.ainb"
 SWORD_LOGIC = "Logic/Market_Child_Prefab_e700.logic.module.ainb"
+PEDESTAL_LOGIC = "Logic/Market_Adult_Prefab_89da.logic.module.ainb"
+PEDESTAL_WAITS, PEDESTAL_READY = "SageOfForest_IsCompleted_Exp", "Rando_Pedestal_Ready_Exp"
+RETURN_FLOW, ERA_SWAP = "Market_Adult_Field_AdultToChild", "ReplaceEquipmentForEraChange"
+HELD, MASTER_SWORD, KOKIRI_SWORD = "PlayerStatus.EquipWeapon", "Weapon_Sword_Master", "Weapon_Sword_Kokiri"
+ADULT_TEMPLE = "Banc/Market/Market_Adult_Static.bcett.byml.zs"
+# Sheik in the Temple of Time, and the two places she walks to, all on the line through the middle of the pedestal.
+SHEIK_SPOTS = (2669233513522124871, 3082534610608980032, 9054844105649494018)
+SHEIK_STEP = -3.0
 MASK_SELLER = "Npc_Hylia_023_Shop_Child"
 MASK_SHOP = "Banc/Market/Market_Child_Static.bcett.byml.zs"
 
@@ -251,6 +259,44 @@ def _bolero(builder):
     raise LookupError("Sheik's scene in the Crater isn't there")
 
 
+def _pedestal_stays(builder, exps):
+    """The sword that takes adult Link back to his childhood is only there once the Forest Temple is done. Logic counts on
+    both ages from the start, so without it a seed could need something from his childhood to get through that temple.
+
+    Sheik waits right where you'd stand to use it, so she moves over."""
+    exps[PEDESTAL_READY] = [[PUSH, h(skips.SKIP_FLAG)]]
+    a = AINB.from_binary(bytes(builder.current(PEDESTAL_LOGIC)))
+    waits = [p for n in a.nodes for p in n.params.string_inputs if p.default_value == PEDESTAL_WAITS]
+    if len(waits) != 1:
+        raise LookupError("the pedestal doesn't wait for the Forest Temple")
+    waits[0].default_value = PEDESTAL_READY
+    builder.put(PEDESTAL_LOGIC, bytes(a.to_binary()))
+    spots = [actor for actor in builder.placement(ADULT_TEMPLE)["Actors"] if int(actor.get("Hash", 0)) in SHEIK_SPOTS]
+    if len(spots) != len(SHEIK_SPOTS):
+        raise LookupError("Sheik isn't in the Temple of Time")
+    for actor in spots:
+        x, y, z = actor["Translate"]
+        actor["Translate"] = [x, y, type(z)(z + SHEIK_STEP)]
+
+
+def _childs_own_sword(flows):
+    """Going back to his childhood puts the Kokiri Sword in Link's hand even if he never found it, or leaves him with the
+    Master Sword. Now he holds the Kokiri Sword if he has it, and nothing otherwise."""
+    fc = flows[RETURN_FLOW]
+    swap = next(ev for ev in fc.events if getattr(ev.data, "entry_point_name", None) == ERA_SWAP)
+    after_swap = swap.data.nxt.v
+    data = keys._data_actor(flows.game, fc)
+    hold = keys._find_action(data, "EventTriggerSetGameDataString64")
+    own, nothing = (keys._action(data, hold, keys._game_data(HELD, sword), after_swap) for sword in (KOKIRI_SWORD, ""))
+    master = keys._if_false(data, keys._find_query(data, "EventQueryIsGameDataString64"), HELD, own, after_swap)
+    master.data.params.data["Value"] = MASTER_SWORD
+    has = progressive._has(fc, flows.game, KOKIRI_SWORD, master, nothing)
+    for n, ev in enumerate((has, master, own, nothing)):
+        ev.name = f"Rando_ChildsSword_{n}"
+        fc.events.append(ev)
+    swap.data.nxt = make_index(has)
+
+
 def _malon_teaches(game, builder, exps):
     """Winning Epona as an adult first closed Malon's song as a child, with whatever she holds."""
     exps[MALON_BUSY] = [
@@ -315,11 +361,13 @@ def build(game, builder, settings):
         _ask(flows, flow, event, query, flag)
     _goron_any_bag(flows)
     _chores(flows, exps)
+    _childs_own_sword(flows)
     if settings.door_of_time == "open":
         _open_door(flows, builder)
     flows.save()
     _guards_stay(builder, exps)
     _bolero(builder)
+    _pedestal_stays(builder, exps)
     _malon_teaches(game, builder, exps)
     gamedata = builder.placement(randomizer.GAMEDATA)["Data"]["BoolExp"]
     if settings.shuffle_story_gifts and not settings.met_zelda:

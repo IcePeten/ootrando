@@ -5,8 +5,9 @@
 
 selftest.py checks where items go. This one checks what ends up in the mod: that every shelf sells what the spoiler log
 says, that every formula asks about flags that exist, that every event lists the flows it calls (the game freezes when
-one is missing), that nobody walks away from an invisible wall only they can open, and that the website's folder route asks
-for every game file the mod is made from. Exits with 1 if anything is wrong."""
+one is missing), that nobody walks away from an invisible wall only they can open, that adult Link can always go back to his
+childhood, and that the website's folder route asks for every game file the mod is made from. Exits with 1 if anything is
+wrong."""
 import json
 import random
 import sys
@@ -124,6 +125,20 @@ def guard_problems(plain):
     return out
 
 
+def pedestal_problems(plain):
+    data = byml.loads(bytes(plain[randomizer.GAMEDATA]))[0]["Data"]
+    logic_file = bytes(plain[story.PEDESTAL_LOGIC])
+    ready = story.PEDESTAL_READY.encode() in logic_file and story.PEDESTAL_WAITS.encode() not in logic_file
+    out = []
+    if not ready or story.h(story.PEDESTAL_READY) not in {int(e["Hash"]) for e in data["BoolExp"]}:
+        out.append("adult Link can't go back to his childhood before the Forest Temple")
+    fc = flowchart(plain[f"Event/EventFlow/{story.RETURN_FLOW}.bfevfl.zs"])
+    swap = next(ev for ev in fc.events if getattr(ev.data, "entry_point_name", None) == story.ERA_SWAP)
+    if not swap.data.nxt.v.name.startswith("Rando_ChildsSword"):
+        out.append("child Link can come back with a sword that isn't his")
+    return out
+
+
 def folder_problems(g):
     needed = set(json.loads((ROOT / "data" / "romfs_needed.json").read_text())["files"])
     dirs = {*build_site.FOLDER_DIRS}
@@ -145,7 +160,7 @@ def main():
             builder.finish()
             wrong = folder_problems(g)  # before the checks below read files of their own
             wrong += shelf_problems(g, builder.plain, result) + formula_problems(builder.plain)
-            wrong += event_problems(g, builder.plain) + guard_problems(builder.plain)
+            wrong += event_problems(g, builder.plain) + guard_problems(builder.plain) + pedestal_problems(builder.plain)
             g.seen.clear()
         except Exception:
             wrong = ["crashed: " + traceback.format_exc(limit=-3)]

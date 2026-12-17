@@ -119,6 +119,9 @@
   const DEKU_DONE = 1275749364; // Complete
   const SARIA_FAREWELL = 3616365303;
 
+  const IS_CHILD = 3466731731; // Sequence_IsChildhood
+  const FOREST_STORY = 2841849034; // SageOfForest
+
   // Things the save can't fix by itself, where the player needs to know what to do next. Nothing gets changed.
   // Each text is one string literal so i18n.py picks it up whole and the page can translate it.
   const NOTES = [
@@ -133,6 +136,11 @@
     {
       when: (s) => s.enumValue(ZELDA) === COMPLETE && s.boolValue(ESCAPED) === false,
       text: "You pulled the Master Sword before Zelda fled from the castle, so her escape never came and you can't get the two gifts in the moat. That's fixed in new seeds. If one of those gifts holds something you still need, let us know with your seed and settings string.",
+    },
+    {
+      // The pedestal's sword only came back with the Forest Temple. That's in the game's files, so a save can't change it.
+      when: (s) => s.boolValue(IS_CHILD) === false && ![undefined, COMPLETE].includes(s.enumValue(FOREST_STORY)),
+      text: "You're an adult and the Forest Temple isn't done yet. If there's no sword in the pedestal in the Temple of Time, you can't go back to being a child, and your seed may need that. This was in the mod and is fixed since December 17, 2026, so your save doesn't need changing. Make your seed again with the same seed and settings string. If the verification code is the same as in your spoiler log, put the new mod in place of the old one and keep your save. If it's different, keep the mod you have and send us your seed and settings string.",
     },
   ];
 
