@@ -97,6 +97,9 @@ SHEIK_SPOTS = (2669233513522124871, 3082534610608980032, 9054844105649494018)
 SHEIK_STEP = -3.0
 MASK_SELLER = "Npc_Hylia_023_Shop_Child"
 MASK_SHOP = "Banc/Market/Market_Child_Static.bcett.byml.zs"
+OWL = "Npc_Kaepora_DeathMountainTrail"
+OWL_PERCH = "Banc/DeathMountainTrail/DeathMountainTrail_Child_Static.bcett.byml.zs"
+OWL_ASKS, OWL_WANTED = "Event4", "IsGet.Item_DinFire"
 
 
 def h(name):
@@ -279,6 +282,20 @@ def _pedestal_stays(builder, exps):
         actor["Translate"] = [x, y, type(z)(z + SHEIK_STEP)]
 
 
+def _owl_flies(flows, builder):
+    """The owl on top of Death Mountain is the only way onto the roof of Impa's house, and from there into the yard
+    behind it, where a spot is. He only offered child Link the ride once he had Din's Fire, and he was gone for good after
+    a scene in the Temple of Time. Now he's always up there and always offers it. (Eloctinar, December 17, 2026)"""
+    asks = flows.event(OWL, OWL_ASKS).data
+    if not (isinstance(asks, SwitchEvent) and str(asks.params.data.get("GameDataName")) == OWL_WANTED):
+        raise LookupError("the owl on Death Mountain doesn't ask for Din's Fire anymore")
+    asks.cases[1] = make_index(asks.cases[0].v)
+    owls = [actor for actor in builder.placement(OWL_PERCH)["Actors"] if actor.get("Gyaml") == OWL]
+    if len(owls) != 1:
+        raise LookupError("the owl isn't on top of Death Mountain")
+    owls[0].pop("Presence", None)
+
+
 def _childs_own_sword(flows):
     """Going back to his childhood puts the Kokiri Sword in Link's hand even if he never found it, or leaves him with the
     Master Sword. Now he holds the Kokiri Sword if he has it, and nothing otherwise."""
@@ -362,6 +379,7 @@ def build(game, builder, settings):
     _goron_any_bag(flows)
     _chores(flows, exps)
     _childs_own_sword(flows)
+    _owl_flies(flows, builder)
     if settings.door_of_time == "open":
         _open_door(flows, builder)
     flows.save()

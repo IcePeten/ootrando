@@ -382,6 +382,14 @@ LEDGE_CHECKS = {
     "GerudoValley:55604": "A_GF & Storms",
     "DesertColossus:34681": "A_Colossus & Requiem & C_ZR",
 }
+# Corrected on December 17, 2026; Settings.old_roof leaves them out. Both are in the fenced yard behind Impa's house in
+# Kakariko. The top of the shed there is only reached by dropping down from the roof, and only the owl on top of Death
+# Mountain takes child Link onto that roof; story._owl_flies has him offer it every time. The Gold Skulltula is high on
+# the wall above the yard, out of reach of adult Link's sword.
+ROOF_CHECKS = {
+    "KakarikoVillage:80222": "C_DMTSummit",
+    "KakarikoVillage:47792": "A_Kak & Hookshot",
+}
 # What these events took before December 16, 2026, for rescue links to seeds made until then: see Settings.old_spots.
 OLD_EVENTS = {"TalonHome": "ZeldasLetter", "RichardLost": "true", "FrogsReady": "Ocarina"}
 # What these needed before December 15, 2026, for rescue links to seeds made until then: see location_rule.
@@ -598,13 +606,14 @@ def ages(loc):
     return child, adult
 
 
-def location_rule(loc, level="safe", old_crater=False, old_spots=False, old_ledges=False):
+def location_rule(loc, level="safe", old_crater=False, old_spots=False, old_ledges=False, old_roof=False):
     """What it takes to reach a spot. The old_ switches are for seeds made before those rules were corrected: the
     right rules move their items, so the mod wouldn't match the player's save anymore. A spot the game holds more than
     once, like a shop's shelf, is in reach as soon as one of its copies is."""
     if level == "none":
         return rule("true")
-    texts = [_dungeon_rule(d, level) if d["area"] in DUNGEONS else _overworld_rule(d, old_crater, old_spots, old_ledges)
+    texts = [_dungeon_rule(d, level) if d["area"] in DUNGEONS
+             else _overworld_rule(d, old_crater, old_spots, old_ledges, old_roof)
              for d in [loc, *loc.get("copies", [])]]
     return rule(texts[0] if len(texts) == 1 else _any(*dict.fromkeys(texts)))
 
@@ -625,9 +634,11 @@ def _dungeon_rule(loc, level):
     return _all(*parts)
 
 
-def _overworld_rule(loc, old_crater=False, old_spots=False, old_ledges=False):
+def _overworld_rule(loc, old_crater=False, old_spots=False, old_ledges=False, old_roof=False):
     key = check_key(loc)
     area = AREAS.get(loc["area"]) if old_crater else SPOT_AREAS.get(key) or AREAS.get(loc["area"])
+    if not (old_crater or old_spots or old_ledges or old_roof) and key in ROOF_CHECKS:
+        return ROOF_CHECKS[key]
     if not (old_crater or old_spots or old_ledges):
         if key in LEDGE_CHECKS:
             return LEDGE_CHECKS[key]

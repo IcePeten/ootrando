@@ -243,6 +243,7 @@ class Settings:
     old_crater: bool = False  # only in rescue links, see logic.location_rule
     old_spots: bool = False  # only in rescue links: the spots and rules from before December 16, 2026
     old_ledges: bool = False  # only in rescue links: the rules from before logic.LEDGE_AREAS and LEDGE_CHECKS
+    old_roof: bool = False  # only in rescue links: the rules from before logic.ROOF_CHECKS
     mod_name: str = "OoT Randomizer"
     navi_controller: bool = False
     cosmetics: dict = field(default_factory=dict)
@@ -314,9 +315,9 @@ CODE_WORDS = ["Deku Stick", "Deku Nut", "Slingshot", "Boomerang", "Bomb", "Bombc
 COSMETIC_SETTINGS = ("cosmetics", "mod_name", "navi_controller")
 # A rescued seed keeps the code it was made with. Falling hearts moves no items, and adding it to the code would have
 # changed every earlier seed's code, which rescue links check before they rebuild a mod.
-NOT_IN_CODE = (*COSMETIC_SETTINGS, "old_crater", "old_spots", "old_ledges", "falling_hearts")
+NOT_IN_CODE = (*COSMETIC_SETTINGS, "old_crater", "old_spots", "old_ledges", "old_roof", "falling_hearts")
 INTERNAL_SETTINGS = ("seed", "cosmetics", "mod_name", "lost_spots", "spot_flags", "navi_controller", "safe_breakables",
-                     "old_crater", "old_spots", "old_ledges")
+                     "old_crater", "old_spots", "old_ledges", "old_roof")
 
 
 def verification_code(result):
@@ -483,7 +484,8 @@ def build_locations(settings):
         safe = settings.safe_breakables and d["kind"] in BREAK_KINDS
         if settings.big_anywhere:
             safe = safe and d["actor"].startswith(BREAKABLE_DROP_ONLY)
-        loc = Location(d, logic.location_rule(d, settings.logic, settings.old_crater, old, settings.old_ledges), accepts, safe=safe)
+        rule = logic.location_rule(d, settings.logic, settings.old_crater, old, settings.old_ledges, settings.old_roof)
+        loc = Location(d, rule, accepts, safe=safe)
         loc.lift_guard = not settings.big_anywhere
         loc.takes_standins = accepts == "floor_any" and not safe and _takes_standins(settings, d)
         if not enabled(settings, d):
@@ -1672,11 +1674,15 @@ def _plain_copy(actor, item):
 
 
 def separate_letter(builder):
+    """Zelda's Letter gets a button of its own, away from the trade items, so finding one doesn't hide the other. A
+    button shows the first item on its list that you have. Behind the Business Scrub's seed, which shares this button,
+    the letter couldn't be seen or shown while you held a seed (Eloctinar, December 17, 2026). The guard takes the letter
+    when you show it, and the seed comes back."""
     slots = builder.placement(POUCH_TABLE)["ItemArray"]
     trade = next(s for s in slots if any(a.get("ActorShort") == LETTER for a in s["Actor"]))
     entry = next(a for a in trade["Actor"] if a.get("ActorShort") == LETTER)
     trade["Actor"].remove(entry)
-    next(s for s in slots if s["BtnName"] == LETTER_SLOT)["Actor"].append(entry)
+    next(s for s in slots if s["BtnName"] == LETTER_SLOT)["Actor"].insert(0, entry)
 
 
 def apply(game, result):

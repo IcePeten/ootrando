@@ -48,7 +48,7 @@ DAMAGED = [
 ]
 
 
-OLD_SEEDS = ("old_crater", "old_spots", "old_ledges")  # what rescue links use to make an older seed again
+OLD_SEEDS = ("old_crater", "old_spots", "old_ledges", "old_roof")  # what rescue links use to make an older seed again
 TOGGLES = sorted(k for k, v in opts.defaults().items() if isinstance(v, bool) and k not in OLD_SEEDS)
 
 
