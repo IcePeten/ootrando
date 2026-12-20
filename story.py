@@ -97,9 +97,12 @@ SHEIK_SPOTS = (2669233513522124871, 3082534610608980032, 9054844105649494018)
 SHEIK_STEP = -3.0
 MASK_SELLER = "Npc_Hylia_023_Shop_Child"
 MASK_SHOP = "Banc/Market/Market_Child_Static.bcett.byml.zs"
+MASK_QUEST, MASK_QUEST_DONE, MASK_TALK = "SubEvent_MaskSalesman", "Event46", "Talk"
 OWL = "Npc_Kaepora_DeathMountainTrail"
 OWL_PERCH = "Banc/DeathMountainTrail/DeathMountainTrail_Child_Static.bcett.byml.zs"
 OWL_ASKS, OWL_WANTED = "Event4", "IsGet.Item_DinFire"
+FIELD_SKY = "WorldMgr/WorldParam/HyruleField_Child.game__wm__WorldParam.bgyml"
+FIELD_SKY_FLAG = "HyruleField_ChangeENV"
 
 
 def h(name):
@@ -364,6 +367,37 @@ def _all_masks(game, builder, gamedata):
             actor["Presence"] = {"FlagName": skips.SKIP_FLAG, "IsCheckLazy": False, "IsNegation": False}
 
 
+def _masks_done(flows):
+    """The seller only lets you swap masks once his own quest is done. Until then he wants each mask sold and paid for
+    before he lends the next, so with every shelf open he still wouldn't swap. Talking to him ends his quest first, with
+    his own last step, which leaves a finished quest alone. (BZ, December 19, 2026)"""
+    fc = flows[MASK_SELLER]
+    done = flows.event(MASK_SELLER, MASK_QUEST_DONE).data
+    if not (isinstance(done, ActionEvent) and done.actor_action.v.v == PROGRESS
+            and str(done.params.data["ChallengeName"]) == MASK_QUEST and str(done.params.data["StepName"]) == "Complete"
+            and done.params.data["IsIgnoreCompletedChallenge"]):
+        raise LookupError("the mask seller's quest doesn't end there anymore")
+    entry = next(e for e in fc.entry_points if e.name == MASK_TALK)
+    finish = keys._copy_event(flows.event(MASK_SELLER, MASK_QUEST_DONE))
+    finish.name = "Rando_MaskQuestDone"
+    finish.data.params.data["IsIgnoreChallengeProgressUI"] = True
+    finish.data.nxt = make_index(entry.main_event.v)
+    fc.events.append(finish)
+    entry.main_event = make_index(finish)
+
+
+def _field_sky(builder):
+    """While one flag is on, child Hyrule Field uses its first-morning sky, whose sun is held low whatever the clock says.
+    Saria's goodbye turns it on and the owl's first scene in the field turns it off. Skip Child Zelda takes that scene
+    away, so after her goodbye it looked like the same morning for good: Sun's Song and sleeping flashed to night and
+    back. The field always uses its usual sky now, which also frees a save that's already stuck. (BZ, December 19,
+    2026)"""
+    param = builder.placement(FIELD_SKY)
+    if [c.get("GameDataCondition") for c in param.get("ConditionEnvTimePalette") or []] != [FIELD_SKY_FLAG]:
+        raise LookupError("Hyrule Field's sky doesn't wait on that flag anymore")
+    param["ConditionEnvTimePalette"] = []  # as GrumblingGanonCastle's has it
+
+
 def build(game, builder, settings):
     """Makes all of the changes in the mod. Their formulas go in with the save's other flags at the end."""
     import randomizer
@@ -382,7 +416,10 @@ def build(game, builder, settings):
     _owl_flies(flows, builder)
     if settings.door_of_time == "open":
         _open_door(flows, builder)
+    if settings.mask_quest:
+        _masks_done(flows)
     flows.save()
+    _field_sky(builder)
     _guards_stay(builder, exps)
     _bolero(builder)
     _pedestal_stays(builder, exps)

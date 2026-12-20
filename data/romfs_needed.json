@@ -1053,7 +1053,8 @@
 "UI/Layout2Archive/Common.Product.100.Nin_Ounce_NVN2.blarc.zs",
 "UI/Layout2Archive/Common.Product.100.Nin_Ounce_NVN2.bntx.zs",
 "UI/Layout2Archive/Title.Product.100.Nin_Ounce_NVN2.bntx.zs",
-"UI/Pouch/PouchTable/PouchTable.game__ui__PouchTable.bgyml"
+"UI/Pouch/PouchTable/PouchTable.game__ui__PouchTable.bgyml",
+"WorldMgr/WorldParam/HyruleField_Child.game__wm__WorldParam.bgyml"
 ],
 "globs": [
 "Banc/*/*.bcett.byml.zs",
