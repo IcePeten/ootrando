@@ -47,6 +47,8 @@
   const ZELDA_WAITS = [240843480, 3649348702, 941032022, 3039382493]; // Step02 to Step2_2: she waits for the stones
   const ZELDA_FLEES = 1871805950; // Step03
   const GOT_SONG = 1558058783, DOOR_OPENED = 567736888; // Step05, Step06
+  const ZELDA_STEPS = [...ZELDA_UNMET, ...ZELDA_WAITS, ZELDA_FLEES, 670458110, GOT_SONG, DOOR_OPENED, 1275749364]; // with Step04, Complete
+  const MET_ZELDA = 3834875150; // HavePlayedEvent.HyruleCastle_Goto_HyruleCastle_MeetZelda: it finishes the castle quest
   const ESCAPED = 3764822180; // HavePlayedEvent.HyruleField_DoorOfTime_Escape
   const STONES = [268612710, 1539965606]; // Get_StoneOfFire, Get_StoneOfWater
   const BRIDGE_SHUT = 1732231306; // IsHyruleFieldBridgeClose
@@ -67,6 +69,19 @@
       when: (s) => SAGES_OPEN.includes(s.enumValue(SAGES)) && s.boolValue(AWAKE_SPIRIT) === true && s.boolValue(AWAKE_SHADOW) === true,
       steps: { [SAGES]: SAGES_LAST },
       why: "You've finished the Shadow and Spirit Temples, so Zelda waits in the Temple of Time again to give you her gift.",
+    },
+    {
+      // A castle scene set the castle quest back after Zelda was met (or Skip Zelda met her). Zelda's quest only lives
+      // while the castle one is finished, so the game emptied it (no step at all), and her escape could never come.
+      when: (s) => s.boolValue(MET_ZELDA) === true && s.enums.has(CASTLE) && s.enums.has(ZELDA)
+        && (s.enumValue(CASTLE) !== COMPLETE || !ZELDA_STEPS.includes(s.enumValue(ZELDA)))
+        && s.boolValue(ESCAPED) !== true,
+      steps: (s) => ({
+        [CASTLE]: COMPLETE,
+        [ZELDA]: ZELDA_STEPS.includes(s.enumValue(ZELDA)) ? s.enumValue(ZELDA)
+          : STONES.every((q) => s.enumValue(q) === COMPLETE) ? ZELDA_FLEES : ZELDA_WAITS[0],
+      }),
+      why: "You had met Zelda, but a scene at the castle set that visit back afterward, and Zelda's quest got lost with it, so her escape could never happen. Both are back in place: once you have the stones, her escape waits for you at the drawbridge in Hyrule Field.",
     },
     {
       // Leaving the Deku Tree after waking Talon set the castle quest back.
@@ -222,7 +237,8 @@
     for (const r of REPAIRS) {
       if (!r.when(save)) continue;
       const flags = Object.entries(r.flags || {}).filter(([h, on]) => save.boolValue(Number(h)) === !on);
-      const steps = Object.entries(r.steps || {}).filter(([h]) => save.enums.has(Number(h)));
+      const table = typeof r.steps === "function" ? r.steps(save) : r.steps || {};
+      const steps = Object.entries(table).filter(([h, step]) => save.enums.has(Number(h)) && save.enumValue(Number(h)) !== step);
       if (!flags.length && !steps.length) continue;
       for (const [h, on] of flags) save.view.setUint32(save.bools.get(Number(h)), on ? 1 : 0, true);
       for (const [h, step] of steps) save.view.setUint32(save.enums.get(Number(h)), step, true);

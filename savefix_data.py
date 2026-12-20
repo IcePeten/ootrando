@@ -19,6 +19,9 @@ SONG_ITEMS = {
     "BoleroOfFire": "FireBolero", "SerenadeOfWater": "WaterSerenade", "NocturneOfShadow": "ShadowNocturne",
     "RequiemOfSpirit": "SpiritRequiem", "PreludeOfLight": "LightPrelude",
 }
+# Gifts whose scene the game remembers by itself. Our own flag for a gift only comes with its map marker, so without
+# one the tracker never saw these as taken. Saria's farewell on the bridge plays with Skip Saria's Farewell too.
+GIFT_SCENES = {"SariaOcarina": "HavePlayedEvent.Dm_Kokiri_0155"}
 
 
 def _h(name):
@@ -49,6 +52,8 @@ def build():
     gifts = npcs.NPC_GIFTS + npcs.EXPERT_GIFTS + songs.gift_npcs()
     for npc in gifts:
         checks[npc["id"]] = [_h(randomizer.npc_flag(npc))] + ([_h(npc["expert"]["flag"])] if "expert" in npc else [])
+        if npc["id"] in GIFT_SCENES:
+            checks[npc["id"]].append(_h(GIFT_SCENES[npc["id"]]))
     spots = randomizer.PLACES()
     names = []
     for locs in (raw, randomizer._merge_age_twins([dict(d) for d in raw])):

@@ -39,6 +39,12 @@ FORWARD_ONLY = [
     ("DoorOfTime", "Event62", "Get_StoneOfFire", "KakarikoVillageNpc"),
     # Malon's gift, when you take it after Talon woke up.
     ("Goto_HyruleCastle", "Event46", "Goto_HyruleCastle", "Step03"),
+    # The rest of the castle visit: the market, Malon and waking Talon. Zelda's quest only lives while the castle one is
+    # finished, so setting that back after you met her (or Skip Zelda did) wiped hers, and her escape never came.
+    ("Goto_HyruleCastle", "Event14", "Goto_HyruleCastle", "Step02"),
+    ("Goto_HyruleCastle", "Event51", "Goto_HyruleCastle", "Step02_01"),
+    ("Goto_HyruleCastle", "Event88", "Goto_HyruleCastle", "Step03_02"),
+    ("Dm_HrlCastle_0020", "Event121", "Goto_HyruleCastle", "Step04"),
 ]
 
 HAS_BOMB_BAG = "Rando_HasBombBag_Exp"

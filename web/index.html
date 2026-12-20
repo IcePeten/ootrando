@@ -384,6 +384,12 @@
       <p class="fixes-intro"><b>Needs testing</b> means the fix is in the randomizer now, but nobody has confirmed it in the game yet. If you try one, <a href="#" data-open-feedback>tell me how it went</a>.</p>
       <h3 class="fix-section">Fixes</h3>
       <ul class="fix-list">
+        <li class="fix request" data-summary="Reported by BZ: a scene at the castle can't lose Zelda's quest anymore, so her escape at the drawbridge comes. No items move.">
+          <div class="fix-head"><span class="fix-date" translate="no">Dec 20, 2026</span><span class="fix-tag testing">Needs testing</span></div>
+          <p class="request-from">Reported by <b>BZ</b>, seed 483489423</p>
+          <p><b>Issue:</b> BZ had all three Spiritual Stones, but Zelda's escape at the drawbridge never came, so there was no way on. Zelda's quest only goes on while your visit to the castle counts as done. Some castle scenes, like waking Talon or Malon's, set that visit back when they came after you met Zelda, or after Skip Child Zelda met her for you, and the game then dropped Zelda's quest. The tracker also showed Saria's gift on the bridge as not taken when Skip Saria's Farewell had already given it to you.</p>
+          <p><b>Fix:</b> Those scenes leave a finished castle visit alone now. No items move, so you can make your seed again with the same seed and settings string and keep your save. If it already happened in your game, drop your save in the <a href="savefix.html">Save Fixer</a>. It puts the castle visit and Zelda's quest back, and her escape waits for you at the drawbridge again. The tracker counts Saria's gift now too. Thanks, BZ!</p>
+        </li>
         <li class="fix" data-summary="The Spoiler Log page needs only your seed number or your mod now, and the site asks before it remembers your seeds.">
           <div class="fix-head"><span class="fix-date" translate="no">Dec 20, 2026</span><span class="fix-tag done">Added</span></div>
           <p><b>Issue:</b> To get a spoiler log back, you needed the settings string the seed was made with, and most players don't keep it. The site also remembered the seeds you made in your browser without asking.</p>

@@ -617,7 +617,10 @@
   "Without a settings string, the page looks your seed up on ootrando.com, which keeps the settings each seed was made with. Only the seed number is sent.": "設定コードがない場合は、ページがootrando.comでシードを調べます。ootrando.comには、各シードを作ったときの設定が保存されています。送信されるのはシード番号だけです。",
   "From your mod": "MODから",
   "Choose your mod's <b>.zip</b>, or the <b>tracker.json</b> in its folder, or drop it here": "MODの<b>.zip</b>か、MODフォルダーの中の<b>tracker.json</b>を選ぶか、ここにドロップしてください",
-  "It's read here in your browser and isn't uploaded. Mods made from December 20, 2026 on carry their settings inside. For older ones, the page looks up the seed number.": "ファイルはこのブラウザー上で読み込まれ、アップロードはされません。2026年12月20日以降に作ったMODには、設定が中に入っています。それより前のMODは、ページがシード番号で調べます。"
+  "It's read here in your browser and isn't uploaded. Mods made from December 20, 2026 on carry their settings inside. For older ones, the page looks up the seed number.": "ファイルはこのブラウザー上で読み込まれ、アップロードはされません。2026年12月20日以降に作ったMODには、設定が中に入っています。それより前のMODは、ページがシード番号で調べます。",
+  "Reported by BZ: a scene at the castle can't lose Zelda's quest anymore, so her escape at the drawbridge comes. No items move.": "BZさんからの報告: お城のシーンでゼルダのクエストが消えなくなり、跳ね橋でのゼルダの脱出が起きるようになりました。アイテムの配置は変わりません。",
+  "<b>Issue:</b> BZ had all three Spiritual Stones, but Zelda's escape at the drawbridge never came, so there was no way on. Zelda's quest only goes on while your visit to the castle counts as done. Some castle scenes, like waking Talon or Malon's, set that visit back when they came after you met Zelda, or after Skip Child Zelda met her for you, and the game then dropped Zelda's quest. The tracker also showed Saria's gift on the bridge as not taken when Skip Saria's Farewell had already given it to you.": "<b>問題:</b> BZさんは精霊石を3つともそろえていましたが、跳ね橋でのゼルダの脱出がいつまでも起きず、先に進めませんでした。ゼルダのクエストは、お城の訪問が終わった扱いになっている間しか進みません。タロンを起こすシーンやマロンのシーンなど、お城のいくつかのシーンは、ゼルダに会ったあと（または「幼いゼルダのスキップ」が代わりに会わせたあと）に起きるとその訪問を巻き戻してしまい、そのときゲームがゼルダのクエストを消していました。また、「サリアとの別れのスキップ」で受け取り済みなのに、トラッカーでは橋の上のサリアの贈り物が未取得のままでした。",
+  "<b>Fix:</b> Those scenes leave a finished castle visit alone now. No items move, so you can make your seed again with the same seed and settings string and keep your save. If it already happened in your game, drop your save in the <a href=\"savefix.html\">Save Fixer</a>. It puts the castle visit and Zelda's quest back, and her escape waits for you at the drawbridge again. The tracker counts Saria's gift now too. Thanks, BZ!": "<b>修正:</b> これらのシーンは、終わったお城の訪問をそのままにするようになりました。アイテムの配置は変わらないので、同じシードと設定コードで作り直して、今のセーブデータを使い続けられます。すでに起きている場合は、セーブデータを<a href=\"savefix.html\">セーブ修復ツール</a>に入れてください。お城の訪問とゼルダのクエストを元に戻し、跳ね橋でゼルダの脱出がまた起きるようになります。トラッカーもサリアの贈り物を数えるようになりました。BZさん、報告ありがとうございました！"
  },
  "ui": {
   "Unknown error": "不明なエラー",
@@ -1259,6 +1262,7 @@
   "Your browser can't open this .zip. Choose the tracker.json in the mod's folder instead, or put in your seed number.": "このブラウザーではこの.zipを開けません。代わりにMODフォルダーの中のtracker.jsonを選ぶか、シード番号を入力してください。",
   "That .zip doesn't say which seed it is. Put in your seed number instead.": "その.zipには、どのシードなのかが入っていません。代わりにシード番号を入力してください。",
   "Put in your seed number.": "シード番号を入力してください。",
-  "Seeds are looked up by their number. Put in the number the randomizer page showed for your seed, or its settings string as well.": "シードは番号で調べます。ランダマイザーのページに出たシード番号を入力するか、設定コードも一緒に入力してください。"
+  "Seeds are looked up by their number. Put in the number the randomizer page showed for your seed, or its settings string as well.": "シードは番号で調べます。ランダマイザーのページに出たシード番号を入力するか、設定コードも一緒に入力してください。",
+  "You had met Zelda, but a scene at the castle set that visit back afterward, and Zelda's quest got lost with it, so her escape could never happen. Both are back in place: once you have the stones, her escape waits for you at the drawbridge in Hyrule Field.": "ゼルダには会っていましたが、そのあとお城のシーンでその訪問が巻き戻され、ゼルダのクエストも一緒に消えてしまったため、ゼルダの脱出が起きなくなっていました。どちらも元に戻しました。石を集めたら、ハイラル平原の跳ね橋でゼルダの脱出が起きます。"
  }
 }
