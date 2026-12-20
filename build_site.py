@@ -199,7 +199,7 @@ def lang_rules(langs):
     return ("<IfModule mod_rewrite.c>\n  RewriteEngine On\n"
             f"  RewriteRule ^({alt})$ /$1/ [R=301,L]\n"
             f"  RewriteRule ^({alt})/$ index-$1.html [L]\n"
-            f"  RewriteRule ^({alt})/(savefix|rescue)\\.html$ $2-$1.html [L]\n"
+            f"  RewriteRule ^({alt})/(savefix|rescue|spoiler)\\.html$ $2-$1.html [L]\n"
             f"  RewriteRule ^({alt})/(.+)$ $2 [L]\n"
             "</IfModule>\n\n")
 
@@ -228,7 +228,7 @@ def translated_pages(english, versions, files):
                             f'<script src="i18n.js?v={versions["i18n.js"]}"></script>')
         # A hyphen, not a dot: the server runs any name with ".pl" in it as a Perl script.
         files[f"index-{code}.html"] = html.encode()
-        for name in ("savefix", "rescue"):
+        for name in ("savefix", "rescue", "spoiler"):
             page = i18n.translate_html(files[f"{name}.html"].decode(), code, table.get("html", {}), missing)
             page = page.replace(f'<script src="i18n.js?v={versions["i18n.js"]}"></script>',
                                 f'<script src="i18n/{code}.js?v={stamp(data)}"></script>\n'
@@ -259,6 +259,8 @@ def main(force_https=False, stats_key=""):
         "savefix-data.js": savefix_data.script().encode(),
         "rescue.html": (WEB / "rescue.html").read_bytes(),
         "rescue-page.js": (WEB / "rescue-page.js").read_bytes(),
+        "spoiler.html": (WEB / "spoiler.html").read_bytes(),
+        "spoiler-page.js": (WEB / "spoiler-page.js").read_bytes(),
         "favicon.svg": (WEB / "favicon.svg").read_bytes(),
         "feedback.php": (WEB / "feedback.php").read_bytes(),
         "log.php": (WEB / "log.php").read_bytes(),
@@ -294,10 +296,10 @@ def main(force_https=False, stats_key=""):
     files["i18n.js"] = (WEB / "i18n.js").read_text(encoding="utf-8").replace(
         "window.OOT_LANGS || Object.keys(LANGS)", json.dumps(ready)).encode()
     versions["i18n.js"] = stamp(files["i18n.js"])
-    for html in ("savefix.html", "rescue.html"):
+    for html in ("savefix.html", "rescue.html", "spoiler.html"):
         page = files[html].decode()
         for name in ("style.css", "savefix.css", "i18n.js", "tracker-store.js", "savefix-data.js", "savefix.js",
-                     "savefix-page.js", "gamefiles.js", "engine.js", "rescue-page.js"):
+                     "savefix-page.js", "gamefiles.js", "engine.js", "rescue-page.js", "spoiler-page.js"):
             page = page.replace(f'"{name}"', f'"{name}?v={versions[name]}"')
         files[html] = page.encode()
     files["index.html"] = index_html(versions, ready).encode()

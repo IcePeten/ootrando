@@ -331,6 +331,15 @@ def verification_code(result):
     return [CODE_WORDS[(n >> (5 * i)) & 31] for i in range(5)]
 
 
+CODE_KEY = "0123456789abcdefghijklmnopqrstuv"
+
+
+def code_key(code):
+    """The verification code in five characters, for links: each is its word's place in CODE_WORDS. A spoiler link
+    carries it, so the spoiler page can tell when today's randomizer would put the items somewhere else."""
+    return "".join(CODE_KEY[CODE_WORDS.index(word)] for word in code)
+
+
 def changed_settings(settings):
     default = asdict(Settings())
     return {k: v for k, v in asdict(settings).items() if k not in INTERNAL_SETTINGS and v != default.get(k)}

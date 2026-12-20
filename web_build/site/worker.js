@@ -109,6 +109,9 @@ onmessage = async ({ data }) => {
       const spoiler = pyodide.FS.readFile("/tmp/spoiler.txt", { encoding: "utf8" });
       pyodide.FS.unlink("/tmp/mod.zip");
       postMessage({ type: "done", summary, zip, spoiler }, [zip.buffer]);
+    } else if (data.type === "spoiler") {
+      await ready;
+      postMessage({ type: "spoiler", info: JSON.parse(entry.spoiler_only(JSON.stringify(data.options), say)) });
     } else if (data.type === "tracker") {
       await ready;
       const info = JSON.parse(entry.tracker(say));

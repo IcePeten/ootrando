@@ -76,6 +76,12 @@
         spoiler_url: spoilerUrl, spoiler_name: `OoT-Randomizer-${summary.seed}-spoiler.txt`,
       });
     },
+    // Only the spoiler log, which needs no game file. Errors come back under this message's own type.
+    async spoiler(options) {
+      const p = once("spoiler");
+      worker.postMessage({ type: "spoiler", options });
+      return (await p).info;
+    },
     tracker: true,
     async trackerPack() {
       const p = once("tracker");

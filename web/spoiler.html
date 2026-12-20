@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spoiler Log - Ocarina of Time Randomizer</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="savefix.css">
+</head>
+<body>
+<div class="page">
+  <nav class="topbar"><a href="./">Ocarina of Time Randomizer</a> <a href="savefix.html">Save Fixer</a></nav>
+  <main class="fixer">
+    <h1>Spoiler Log</h1>
+    <p class="lead">Lost the spoiler log for one of your seeds? This page makes it again from the seed and its settings string, right here in your browser. You don't need your game file, and nothing is sent anywhere.</p>
+
+    <section id="mine" hidden>
+      <h2>Seeds made in this browser</h2>
+      <ul id="mine-list"></ul>
+    </section>
+
+    <form id="ask">
+      <h2>From a seed and settings string</h2>
+      <label for="seed">Seed</label>
+      <input id="seed" autocomplete="off" maxlength="100">
+      <label for="string">Settings string</label>
+      <input id="string" autocomplete="off" spellcheck="false">
+      <button type="submit" class="primary" id="go">Make the spoiler log</button>
+      <p class="note">Both are on the randomizer page when you make a seed, and in any share link for it. If you don't have the settings string anymore, send me your seed with Send feedback on the <a href="./">randomizer page</a> and I'll send you a link.</p>
+    </form>
+
+    <div class="status" id="status" role="status" aria-live="polite"></div>
+    <p class="error" id="error" hidden></p>
+
+    <div class="result" id="result" hidden>
+      <h2 id="result-title"></h2>
+      <p id="result-code" translate="no"></p>
+      <p class="note" id="result-check" hidden>Check that this is the verification code you got when you made the seed. If it isn't, this log doesn't match your game.</p>
+      <a class="primary button" id="download">Download the spoiler log</a>
+      <button type="button" class="ghost" id="copy-link">Copy link to this log</button>
+      <p class="note" id="copied" hidden>Link copied. It makes this same log again whenever you open it.</p>
+      <details id="show">
+        <summary>Show it on this page</summary>
+        <pre id="text" translate="no"></pre>
+      </details>
+    </div>
+  </main>
+</div>
+<script src="i18n.js"></script>
+<script src="engine.js"></script>
+<script src="spoiler-page.js"></script>
+</body>
+</html>

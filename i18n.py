@@ -22,9 +22,9 @@ ATTRS = ("alt", "title", "aria-label", "placeholder", "data-summary")
 META_NAMES = {"description", "og:title", "og:description", "twitter:title", "twitter:description"}
 
 JS_SOURCES = [WEB / "app.js", WEB / "lab.js", WEB / "savefix.js", WEB / "savefix-page.js",
-              WEB / "rescue-page.js", WEB / "gamefiles.js",
+              WEB / "rescue-page.js", WEB / "spoiler-page.js", WEB / "gamefiles.js",
               ROOT / "web_build" / "site" / "engine.js", ROOT / "web_build" / "site" / "worker.js"]
-PAGES = [WEB / "savefix.html", WEB / "rescue.html"]
+PAGES = [WEB / "savefix.html", WEB / "rescue.html", WEB / "spoiler.html"]
 PY_CALLS = {"progress", "step", "say", "log", "status", "append"}
 PY_ERRORS = {"ValueError", "RuntimeError", "FitError", "TooLarge", "Exception"}
 NOT_UI = re.compile(r"^They say|gradient\(|^%APPDATA%|^~/|^data:|^text/|^import |^Traceback$|^Playthrough \(|^Round \{0\}|"

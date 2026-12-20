@@ -823,9 +823,11 @@ function seedBook() {
   try { return JSON.parse(localStorage.getItem(SEEDS_KEY) || "{}") || {}; } catch { return {}; }
 }
 
-function rememberSeed(typed, seed, string) {
+// The spoiler page reads this list too. The code lets it tell when a later randomizer would place the items elsewhere.
+function rememberSeed(typed, seed, string, code) {
   const book = seedBook();
   const entry = { string, saved: Date.now() };
+  if (code) entry.code = code;
   book[String(seed)] = entry;
   const word = String(typed || "").trim().toLowerCase();
   if (word && word !== String(seed)) book[word] = entry;
@@ -953,7 +955,9 @@ async function generate() {
     setStatus(`Seed ${r.seed} is ready.`);
     state.made = { seed: r.seed, string: madeWith };
     renderResult(r);
-    rememberSeed(options.seed, r.seed, madeWith);
+    $("r-spoiler-again").hidden = !api.hosted;
+    $("r-spoiler-page").href = spoilerLink(r.seed, madeWith, r.code_key);
+    rememberSeed(options.seed, r.seed, madeWith, r.code_key);
     clearTrackWarn();
     resetTracker(r.seed);
     made = r.seed;
@@ -972,6 +976,15 @@ async function generate() {
 function shareLink(seed, string) {
   const url = new URL(location.href);
   url.hash = new URLSearchParams({ seed: String(seed), s: string }).toString();
+  return url.toString();
+}
+
+// Makes the seed's spoiler log again on the spoiler page, in the page's language, for as long as the code still matches.
+function spoilerLink(seed, string, code) {
+  const url = new URL("spoiler.html", location.href);
+  const params = { seed: String(seed), s: string };
+  if (code) params.code = code;
+  url.hash = new URLSearchParams(params).toString();
   return url.toString();
 }
 

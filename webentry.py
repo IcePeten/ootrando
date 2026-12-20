@@ -184,6 +184,15 @@ def generate(options_json, progress):
     return json.dumps(opts.summary(result))
 
 
+def spoiler_only(options_json, progress):
+    """A seed's spoiler log, made again from its seed and settings string. Placing the items doesn't read the game, so
+    the spoiler page works without a game file."""
+    settings = opts.settings_from(json.loads(options_json))
+    progress("Shuffling items and checking that the seed can be beaten")
+    result = randomizer.generate(settings)
+    return json.dumps({**opts.summary(result), "spoiler": randomizer.spoiler(result)})
+
+
 def tracker(progress):
     if _game is None or _tracker is None:
         raise ValueError("Make a seed first, then download its tracker pack.")

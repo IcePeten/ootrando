@@ -21,6 +21,8 @@
   <span aria-hidden="true">&middot;</span>
   <a href="savefix.html">Save Fixer</a>
   <span aria-hidden="true">&middot;</span>
+  <a href="spoiler.html">Spoiler Log</a>
+  <span aria-hidden="true">&middot;</span>
   <span class="discord-only" hidden><a href="#" data-discord target="_blank" rel="noopener">Join the Discord</a></span>
   <span class="discord-only" hidden aria-hidden="true">&middot;</span>
   <a href="https://github.com/IcePeten/ootrando" target="_blank" rel="noopener">Source on GitHub</a>
@@ -184,6 +186,7 @@
         <button type="button" id="r-share" class="ghost">Copy share link</button>
       </div>
       <p class="note">The spoiler log says where every item ended up. Save it for when you're truly stuck.</p>
+      <p class="note" id="r-spoiler-again" hidden>Lost it later? <a id="r-spoiler-page" target="_blank">This link</a> makes it again, so keep it with your seed.</p>
       <p class="note" id="r-installed"></p>
       <h3>Installing it</h3>
       <div class="install" data-install></div>
@@ -373,6 +376,12 @@
       <p class="fixes-intro"><b>Needs testing</b> means the fix is in the randomizer now, but nobody has confirmed it in the game yet. If you try one, <a href="#" data-open-feedback>tell me how it went</a>.</p>
       <h3 class="fix-section">Fixes</h3>
       <ul class="fix-list">
+        <li class="fix request" data-summary="Reported by Blood: you can get the spoiler log for your seed back on the new Spoiler Log page, without your game file.">
+          <div class="fix-head"><span class="fix-date" translate="no">Dec 20, 2026</span><span class="fix-tag done">Added</span></div>
+          <p class="request-from">Reported by <b>Blood</b>, seed 980626884</p>
+          <p><b>Issue:</b> Blood was stuck and didn't have the spoiler log for their seed anymore. The site only offered it once, right after making the seed, and there was no way to get it back.</p>
+          <p><b>Fix:</b> The new <a href="spoiler.html">Spoiler Log</a> page makes it again from your seed and settings string, right in your browser and without your game file. It also lists the seeds your browser has made, so one click is enough. Every new seed also comes with a link to its spoiler log, under the download buttons, so keep that link with your seed. If the randomizer changes later in a way that would move your items, the link tells you instead of showing the wrong log. Thanks for asking, Blood!</p>
+        </li>
         <li class="fix request" data-summary="Reported by BZ: with Complete Mask Quest on, the Happy Mask Shop lets you swap masks now. No items move.">
           <div class="fix-head"><span class="fix-date" translate="no">Dec 20, 2026</span><span class="fix-tag testing">Needs testing</span></div>
           <p class="request-from">Reported by <b>BZ</b>, seed 483489423</p>

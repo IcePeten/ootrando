@@ -155,6 +155,7 @@ def summary(result):
     hidden = sum(1 for l in result.locations if l.data["kind"] in randomizer.BREAK_KINDS and not l.fixed
                  and randomizer.is_special(l, seed))
     traps = sum(1 for l in result.locations if l.item in randomizer.TRAPS)
+    code = randomizer.verification_code(result)
     return {"ok": True, "seed": seed, "locations": len(result.locations), "moved": moved,
             "hidden": hidden if result.settings.color_breakables else 0, "traps": traps,
-            "rounds": [r for r in rounds if r], "code": randomizer.verification_code(result)}
+            "rounds": [r for r in rounds if r], "code": code, "code_key": randomizer.code_key(code)}

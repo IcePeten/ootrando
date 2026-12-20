@@ -585,7 +585,25 @@
   "<b>Issue:</b> BZ's game stayed in daytime. Sun's Song and sleeping turned it to night for a moment, and then it was day again. Here's one way that happens. With Skip Saria's Farewell off, Saria says goodbye on the bridge, and the game then gives child Hyrule Field a special morning sky, with the sun low whatever the time is. The owl's first scene in the field puts the usual sky back, but Skip Child Zelda takes that scene away, so the field kept its morning sky for good.": "<b>Probleem:</b> In BZ's game bleef het dag. Met het Zonnelied en door te slapen werd het even nacht, en daarna was het weer dag. Zo kan dat bijvoorbeeld gebeuren. Met Saria's afscheid overslaan uit neemt Saria afscheid op de brug, en daarna geeft de game de Hyrule-vlakte voor jonge Link een speciale ochtendhemel, met een laagstaande zon, hoe laat het ook is. De eerste scène van de uil op de vlakte zet de gewone hemel terug, maar Jonge Zelda overslaan haalt die scène weg, dus bleef de ochtendhemel voorgoed boven de vlakte hangen.",
   "<b>Fix:</b> Hyrule Field always has its usual sky now, so day and night come and go again. This also frees a game that's already stuck. <b>No items move.</b> Make your seed again with the same seed and settings string, and if the verification code matches your spoiler log, swap in the new mod and keep your save. It hasn't been tested in the game yet. Thanks for the report, BZ!": "<b>Oplossing:</b> De Hyrule-vlakte heeft nu altijd de gewone hemel, dus dag en nacht komen en gaan weer. Dit haalt ook een game die al vastzit weer los. <b>Er verhuizen geen items.</b> Maak je seed opnieuw met dezelfde seed en instellingencode, en als de verificatiecode klopt met je spoilerlog, vervang dan de mod door de nieuwe en houd je save. Het is nog niet in de game getest. Bedankt voor de melding, BZ!",
   "Reported by BZ: with Complete Mask Quest on, the Happy Mask Shop lets you swap masks now. No items move.": "Gemeld door BZ: met Maskermissie voltooid aan laat Het Gelukkige Masker je nu maskers ruilen. Er verhuizen geen items.",
-  "Reported by BZ: Hyrule Field can't get stuck in the same morning anymore after Saria's goodbye. No items move.": "Gemeld door BZ: de Hyrule-vlakte kan na Saria's afscheid niet meer in dezelfde ochtend blijven hangen. Er verhuizen geen items."
+  "Reported by BZ: Hyrule Field can't get stuck in the same morning anymore after Saria's goodbye. No items move.": "Gemeld door BZ: de Hyrule-vlakte kan na Saria's afscheid niet meer in dezelfde ochtend blijven hangen. Er verhuizen geen items.",
+  "Spoiler Log": "Spoilerlog",
+  "Lost it later? <a id=\"r-spoiler-page\" target=\"_blank\">This link</a> makes it again, so keep it with your seed.": "Later toch kwijt? <a id=\"r-spoiler-page\" target=\"_blank\">Deze link</a> maakt hem opnieuw, dus bewaar de link bij je seed.",
+  "Reported by <b>Blood</b>, seed 980626884": "Gemeld door <b>Blood</b>, seed 980626884",
+  "<b>Issue:</b> Blood was stuck and didn't have the spoiler log for their seed anymore. The site only offered it once, right after making the seed, and there was no way to get it back.": "<b>Probleem:</b> Blood zat vast, maar had de spoilerlog van die seed niet meer. De site bood hem maar één keer aan, meteen na het maken van de seed, en er was geen manier om hem terug te krijgen.",
+  "<b>Fix:</b> The new <a href=\"spoiler.html\">Spoiler Log</a> page makes it again from your seed and settings string, right in your browser and without your game file. It also lists the seeds your browser has made, so one click is enough. Every new seed also comes with a link to its spoiler log, under the download buttons, so keep that link with your seed. If the randomizer changes later in a way that would move your items, the link tells you instead of showing the wrong log. Thanks for asking, Blood!": "<b>Oplossing:</b> De nieuwe pagina <a href=\"spoiler.html\">Spoilerlog</a> maakt hem opnieuw met je seed en instellingencode, gewoon in je browser en zonder je gamebestand. Ook staan daar de seeds die je browser heeft gemaakt, dus één klik is genoeg. Elke nieuwe seed krijgt ook een link naar zijn spoilerlog, onder de downloadknoppen, dus bewaar die link bij je seed. Als de randomizer later zo verandert dat je items zouden verhuizen, zegt de link je dat in plaats van de verkeerde log te laten zien. Bedankt voor de vraag, Blood!",
+  "Reported by Blood: you can get the spoiler log for your seed back on the new Spoiler Log page, without your game file.": "Gemeld door Blood: op de nieuwe pagina Spoilerlog krijg je de spoilerlog van je seed terug, zonder je gamebestand.",
+  "Lost the spoiler log for one of your seeds? This page makes it again from the seed and its settings string, right here in your browser. You don't need your game file, and nothing is sent anywhere.": "De spoilerlog van een van je seeds kwijt? Deze pagina maakt hem opnieuw met de seed en de bijbehorende instellingencode, gewoon hier in je browser. Je hebt je gamebestand niet nodig, en er wordt nergens iets naartoe gestuurd.",
+  "Seeds made in this browser": "Seeds die in deze browser zijn gemaakt",
+  "From a seed and settings string": "Met een seed en instellingencode",
+  "Seed": "Seed",
+  "Make the spoiler log": "Spoilerlog maken",
+  "Both are on the randomizer page when you make a seed, and in any share link for it. If you don't have the settings string anymore, send me your seed with Send feedback on the <a href=\"./\">randomizer page</a> and I'll send you a link.": "Ze staan allebei op de randomizerpagina als je een seed maakt, en in elke deellink van die seed. Heb je de instellingencode niet meer, stuur me dan je seed via Feedback sturen op de <a href=\"./\">randomizerpagina</a> en ik stuur je een link.",
+  "Check that this is the verification code you got when you made the seed. If it isn't, this log doesn't match your game.": "Controleer of dit de verificatiecode is die je kreeg toen je de seed maakte. Zo niet, dan hoort deze log niet bij je game.",
+  "Download the spoiler log": "Spoilerlog downloaden",
+  "Copy link to this log": "Link naar deze log kopiëren",
+  "Link copied. It makes this same log again whenever you open it.": "Link gekopieerd. Elke keer dat je hem opent, maakt hij precies deze log opnieuw.",
+  "Show it on this page": "Op deze pagina tonen",
+  "Spoiler Log - Ocarina of Time Randomizer": "Spoilerlog - Ocarina of Time Randomizer"
  },
  "ui": {
   "Unknown error": "Onbekende fout",
@@ -1201,6 +1219,13 @@
   "Rescue for seeds {0}": "Redding voor seeds {0}",
   "This save isn't from any of the seeds {0}, or it hasn't been saved with that mod yet. Check that you picked the right slot.": "Deze save is van geen van de seeds {0}, of is nog niet met die mod opgeslagen. Controleer of je het juiste slot hebt gekozen.",
   "This save is from seed {0}.": "Deze save is van seed {0}.",
-  "Nothing in it needs changing. Update your mod below and keep playing.": "Er hoeft niets aan te veranderen. Werk hieronder je mod bij en speel verder."
+  "Nothing in it needs changing. Update your mod below and keep playing.": "Er hoeft niets aan te veranderen. Werk hieronder je mod bij en speel verder.",
+  "That settings string couldn't be read. Copy it again from where you got it.": "Die instellingencode kon niet worden gelezen. Kopieer hem opnieuw van de plek waar je hem vandaan hebt.",
+  "Spoiler log for seed {0}": "Spoilerlog voor seed {0}",
+  "Verification code: {0}": "Verificatiecode: {0}",
+  "This page needs the randomizer engine, which only runs on ootrando.com.": "Deze pagina heeft de randomizer-engine nodig, en die draait alleen op ootrando.com.",
+  "The randomizer has changed since this seed was made, so it would put the items in other places than in your game. Send me your seed with Send feedback on the randomizer page, and I'll make you its spoiler log.": "De randomizer is veranderd sinds deze seed is gemaakt en zou de items op andere plekken leggen dan in je game. Stuur me je seed via Feedback sturen op de randomizerpagina, dan maak ik de spoilerlog ervan voor je.",
+  "Put in the seed and its settings string.": "Vul de seed en de bijbehorende instellingencode in.",
+  "Your browser wouldn't let the page copy. Copy the link from the address bar instead.": "Je browser liet de pagina niet kopiëren. Kopieer de link in plaats daarvan uit de adresbalk."
  }
 }

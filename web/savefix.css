@@ -25,6 +25,13 @@
 #mod .seed-pick select { min-width: 0; }
 #ask label { display: block; margin: 6px 0; }
 #ask input { font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--rule); border-radius: 4px; padding: 6px 10px; width: 12em; max-width: 100%; }
+#ask #string { width: 100%; box-sizing: border-box; }
+#ask .primary { margin-top: 14px; }
+#mine ul { text-align: left; padding-left: 22px; }
+#mine li { margin: 0 0 6px; }
+#result .ghost { margin-top: 16px; }
+#show { margin-top: 18px; text-align: left; }
+#show pre { max-height: 60vh; overflow: auto; margin: 10px 0 0; padding: 10px; background: var(--paper); border: 1px solid var(--rule); font-size: 13px; }
 .error { color: var(--red); margin-top: 18px; }
 .how { text-align: left; margin-top: 34px; border-top: 1px solid var(--rule); }
 .how ol, .how ul { padding-left: 22px; }
