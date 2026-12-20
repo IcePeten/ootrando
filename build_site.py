@@ -24,7 +24,7 @@ VENDOR_PACKAGES = ["ainb"]
 VENDOR_SKIP = {"graph", "__main__.py"}
 ENGINE_DATA = ["data/isget.json", "data/locations.json", "data/logic_data.json", "data/places.json", "data/landmarks.json",
                "data/romfs_needed.json", "data/map_masks.json", "data/underwater.json", "data/gated.json",
-               "data/game_text.json", "data/one_spot.json", "data/mod_files.json",
+               "data/game_text.json", "data/one_spot.json", "data/mod_files.json", "data/gossip_stones.json",
                "fonts/texgyrepagella-bold.otf", "fonts/GUST-FONT-LICENSE.txt"]
 FOLDER_DIRS = ["Event/EventFlow", "Pack/Actor", "Mals", "UI/Tex/Icon", "UI/CustomTex/Map/Field",
                "UI/CustomTex/Map/Dungeon", "Game/MapCaptureInfo", "Game/MapMenuInfo", "UI/Layout2Archive"]
@@ -261,10 +261,12 @@ def main(force_https=False, stats_key=""):
         "rescue-page.js": (WEB / "rescue-page.js").read_bytes(),
         "spoiler.html": (WEB / "spoiler.html").read_bytes(),
         "spoiler-page.js": (WEB / "spoiler-page.js").read_bytes(),
+        "zipread.js": (WEB / "zipread.js").read_bytes(),
         "favicon.svg": (WEB / "favicon.svg").read_bytes(),
         "feedback.php": (WEB / "feedback.php").read_bytes(),
         "log.php": (WEB / "log.php").read_bytes(),
         "count.php": count_php(),
+        "seed.php": (WEB / "seed.php").read_bytes(),
         "engine.js": (EXTRA / "site" / "engine.js").read_bytes(),
         "worker.js": (EXTRA / "site" / "worker.js").read_bytes(),
         "astcenc.js": (EXTRA / "astcenc.js").read_bytes(),
@@ -299,7 +301,7 @@ def main(force_https=False, stats_key=""):
     for html in ("savefix.html", "rescue.html", "spoiler.html"):
         page = files[html].decode()
         for name in ("style.css", "savefix.css", "i18n.js", "tracker-store.js", "savefix-data.js", "savefix.js",
-                     "savefix-page.js", "gamefiles.js", "engine.js", "rescue-page.js", "spoiler-page.js"):
+                     "savefix-page.js", "gamefiles.js", "engine.js", "rescue-page.js", "spoiler-page.js", "zipread.js"):
             page = page.replace(f'"{name}"', f'"{name}?v={versions[name]}"')
         files[html] = page.encode()
     files["index.html"] = index_html(versions, ready).encode()

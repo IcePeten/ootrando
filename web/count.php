@@ -60,6 +60,9 @@ function log_seed($logFile, $usage, $visitor) {
         'seed' => preg_match('/^\d{1,20}$/', $seed) ? $seed : '',
         'preset' => clean_value($usage['preset'] ?? null) ?? '',
         'string' => preg_match('/^[A-Za-z0-9+\/]{1,8000}$/', $string) ? $string : '',
+        // The verification code, as five characters: seed.php hands it back so the Spoiler Log page can tell when the
+        // randomizer would place this seed's items somewhere else now.
+        'code' => preg_match('/^[0-9a-v]{5}$/', (string) ($usage['code'] ?? '')) ? (string) $usage['code'] : '',
         'secs' => is_numeric($secs) ? round(min(max((float) $secs, 0), 3600), 1) : null,
         'settings' => clean_map($usage['settings'] ?? null, 150),
         'cosmetics' => clean_map($usage['cosmetics'] ?? null, 60),

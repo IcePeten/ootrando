@@ -818,21 +818,50 @@ async function saveWebTracker() {
 }
 
 const SEEDS_KEY = "ootrando-seed-settings";
+// The player's answer to "Remember the seeds you make in this browser?": "yes", "no", or nothing yet. The spoiler page
+// reads and changes it too. Seeds made on this visit are always held in memory, for Tracker only.
+const REMEMBER_KEY = "ootrando-remember-seeds";
+const heldSeeds = {};
 
-function seedBook() {
+function rememberChoice() {
+  try { return localStorage.getItem(REMEMBER_KEY) || ""; } catch { return ""; }
+}
+
+function storedSeeds() {
   try { return JSON.parse(localStorage.getItem(SEEDS_KEY) || "{}") || {}; } catch { return {}; }
 }
 
-// The spoiler page reads this list too. The code lets it tell when a later randomizer would place the items elsewhere.
-function rememberSeed(typed, seed, string, code) {
-  const book = seedBook();
-  const entry = { string, saved: Date.now() };
-  if (code) entry.code = code;
-  book[String(seed)] = entry;
-  const word = String(typed || "").trim().toLowerCase();
-  if (word && word !== String(seed)) book[word] = entry;
+function seedBook() {
+  return Object.assign(storedSeeds(), heldSeeds);
+}
+
+function storeSeeds(book) {
   const keep = Object.entries(book).sort((a, b) => b[1].saved - a[1].saved).slice(0, 60);
   try { localStorage.setItem(SEEDS_KEY, JSON.stringify(Object.fromEntries(keep))); } catch {}
+}
+
+// The spoiler page reads this list too. The code lets it tell when a later randomizer would place the items elsewhere.
+// On the site the list is only kept once the player says yes. The copy of the site that runs on your own computer
+// always keeps it.
+function rememberSeed(typed, seed, string, code) {
+  const entry = { string, saved: Date.now() };
+  if (code) entry.code = code;
+  const add = { [String(seed)]: entry };
+  const word = String(typed || "").trim().toLowerCase();
+  if (word && word !== String(seed)) add[word] = entry;
+  Object.assign(heldSeeds, add);
+  const choice = api.hosted ? rememberChoice() : "yes";
+  if (choice === "yes") storeSeeds(Object.assign(storedSeeds(), add));
+  $("r-remember").hidden = choice !== "";
+  $("r-remembered").hidden = true;
+}
+
+function answerRemember(yes) {
+  try { localStorage.setItem(REMEMBER_KEY, yes ? "yes" : "no"); } catch {}
+  if (yes) storeSeeds(Object.assign(storedSeeds(), heldSeeds));
+  else try { localStorage.removeItem(SEEDS_KEY); } catch {}
+  $("r-remember").hidden = true;
+  $("r-remembered").hidden = !yes;
 }
 
 function setTrackWarn(text, kind) {
@@ -927,7 +956,7 @@ async function downloadTracker() {
   }
 }
 
-function usage(seed, secs) {
+function usage(seed, secs, code) {
   const match = PRESETS.find(p => presetMatches(p[2]));
   const settings = {};
   for (const k of liveKeys()) {
@@ -936,7 +965,7 @@ function usage(seed, secs) {
   }
   const cosmetics = {};
   for (const [k, v] of Object.entries(state.options.cosmetics || {})) if (typeof v === "string") cosmetics[k] = v;
-  return { seed: String(seed || ""), string: $("settings-string").value, preset: match ? match[0] : "Custom", secs, settings, cosmetics, models: window.OOT_LAB ? window.OOT_LAB.usage() : {}, lang: LANG };
+  return { seed: String(seed || ""), string: $("settings-string").value, code: code || "", preset: match ? match[0] : "Custom", secs, settings, cosmetics, models: window.OOT_LAB ? window.OOT_LAB.usage() : {}, lang: LANG };
 }
 
 async function generate() {
@@ -961,7 +990,7 @@ async function generate() {
     clearTrackWarn();
     resetTracker(r.seed);
     made = r.seed;
-    if (api.hosted) fetch("count.php", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify(usage(r.seed, Math.round((performance.now() - started) / 100) / 10)) }).catch(() => {});
+    if (api.hosted) fetch("count.php", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify(usage(r.seed, Math.round((performance.now() - started) / 100) / 10, r.code_key)) }).catch(() => {});
   } catch (e) {
     reportError("generate", e);
     setStatus(api.hosted ? e.message : "The generator stopped responding. Is the OoT Website window still open?", "error");
@@ -1243,6 +1272,8 @@ async function init() {
   $("r-share").onclick = () => state.made && copyText(shareLink(state.made.seed, state.made.string),
     "Link copied. Anyone who opens it gets this seed with these settings.");
   $("r-copy-code").onclick = () => copyText($("r-code").textContent, "Verification code copied.");
+  $("r-remember-yes").onclick = () => answerRemember(true);
+  $("r-remember-no").onclick = () => answerRemember(false);
   $("use-video-seed").onclick = () => {
     showView("generate");
     $("seed").value = "145878048";

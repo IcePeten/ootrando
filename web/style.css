@@ -205,6 +205,8 @@ a.primary.button { width: auto; display: inline-block; margin: 0; padding: 10px 
 @keyframes spin { to { transform: rotate(360deg); } }
 
 .result { background: var(--paper-3); border: 1px solid var(--rule); padding: 26px 24px; margin: 0 auto 20px; max-width: 1000px; }
+.remember { margin: 16px auto 0; padding: 14px 18px; max-width: 620px; background: var(--paper); border: 1px solid var(--rule); }
+.remember p { margin: 0 0 12px; font-size: 15px; line-height: 1.55; }
 .play-along, .tracker-pack { margin: 26px auto 0; padding-top: 20px; border-top: 1px solid var(--rule); max-width: 720px; }
 .play-along p, .tracker-pack > p:not(.note) { font-size: 15px; line-height: 1.6; margin: 6px auto 14px; }
 .tracker-part { background: var(--paper-3); border: 1px solid var(--rule); padding: 26px 24px; margin: 0 auto 20px; max-width: 1000px; }

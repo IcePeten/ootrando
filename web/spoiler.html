@@ -14,25 +14,44 @@
   <nav class="topbar"><a href="./">Ocarina of Time Randomizer</a> <a href="savefix.html">Save Fixer</a></nav>
   <main class="fixer">
     <h1>Spoiler Log</h1>
-    <p class="lead">Lost the spoiler log for one of your seeds? This page makes it again from the seed and its settings string, right here in your browser. You don't need your game file, and nothing is sent anywhere.</p>
+    <p class="lead">Lost the spoiler log for one of your seeds? This page makes it again, right here in your browser. All it needs is your seed number, and you don't need your game file.</p>
 
     <section id="mine" hidden>
       <h2>Seeds made in this browser</h2>
       <ul id="mine-list"></ul>
     </section>
+    <div class="remember" id="remember" hidden>
+      <p id="remember-text"></p>
+      <div class="row center">
+        <button type="button" class="ghost" id="remember-yes"></button>
+        <button type="button" class="ghost" id="remember-no"></button>
+      </div>
+    </div>
 
     <form id="ask">
-      <h2>From a seed and settings string</h2>
+      <h2>From your seed number</h2>
       <label for="seed">Seed</label>
       <input id="seed" autocomplete="off" maxlength="100">
-      <label for="string">Settings string</label>
+      <label for="string">Settings string, if you have it</label>
       <input id="string" autocomplete="off" spellcheck="false">
       <button type="submit" class="primary" id="go">Make the spoiler log</button>
-      <p class="note">Both are on the randomizer page when you make a seed, and in any share link for it. If you don't have the settings string anymore, send me your seed with Send feedback on the <a href="./">randomizer page</a> and I'll send you a link.</p>
+      <p class="note">Without a settings string, the page looks your seed up on ootrando.com, which keeps the settings each seed was made with. Only the seed number is sent.</p>
     </form>
+
+    <h2>From your mod</h2>
+    <label class="drop" id="drop">
+      <input type="file" id="file" accept=".zip,.json">
+      <span>Choose your mod's <b>.zip</b>, or the <b>tracker.json</b> in its folder, or drop it here</span>
+    </label>
+    <p class="note">It's read here in your browser and isn't uploaded. Mods made from December 20, 2026 on carry their settings inside. For older ones, the page looks up the seed number.</p>
 
     <div class="status" id="status" role="status" aria-live="polite"></div>
     <p class="error" id="error" hidden></p>
+
+    <div class="result" id="choose" hidden>
+      <p id="choose-text"></p>
+      <ul id="choose-list" translate="no"></ul>
+    </div>
 
     <div class="result" id="result" hidden>
       <h2 id="result-title"></h2>
@@ -50,6 +69,7 @@
 </div>
 <script src="i18n.js"></script>
 <script src="engine.js"></script>
+<script src="zipread.js"></script>
 <script src="spoiler-page.js"></script>
 </body>
 </html>

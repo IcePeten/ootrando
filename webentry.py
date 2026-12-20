@@ -1,3 +1,4 @@
+import base64
 import hashlib
 import io
 import json
@@ -6,6 +7,7 @@ import zipfile
 from pathlib import Path
 
 import formats
+import hints
 import lab_web
 import options as opts
 import randomizer
@@ -150,11 +152,20 @@ def open_folder(sizes_json, reader):
                        "missing": missing[:50], "hashes": hashes})
 
 
+def settings_string(options):
+    """The settings string for these options, as the randomizer page makes it: every setting and the cosmetics, without
+    the seed, as base64 JSON with the padding left off."""
+    out = {k: v for k, v in options.items() if k not in ("seed", "cosmetics", "custom_models")}
+    out["cosmetics"] = options.get("cosmetics") or {}
+    return base64.b64encode(json.dumps(out, ensure_ascii=False, separators=(",", ":")).encode()).decode().rstrip("=")
+
+
 def generate(options_json, progress):
     if _game is None:
         raise ValueError("Choose your game file first.")
     options = opts.clean(json.loads(options_json))
-    custom = [k for k in options.pop("custom_models", None) or [] if isinstance(k, str) and k in lab_web.LAB.fits]
+    made_with = settings_string(options)
+    custom =[k for k in options.pop("custom_models", None) or [] if isinstance(k, str) and k in lab_web.LAB.fits]
     cosmetics = dict(options.get("cosmetics") or {})
     for key in custom:
         for slot in lab_web.TARGETS[key].get("replaces", []):
@@ -175,7 +186,10 @@ def generate(options_json, progress):
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_STORED) as z:
         for path in sorted(files):
             z.writestr(f"{settings.mod_name}/romfs/{path}", files[path])
-        z.writestr(f"{settings.mod_name}/{TRACKER_FILE}", json.dumps({"format": 1, "tracker": _tracker}),
+        # The settings string and verification code let the Spoiler Log page make this seed's log from the mod alone.
+        code = randomizer.code_key(randomizer.verification_code(result))
+        z.writestr(f"{settings.mod_name}/{TRACKER_FILE}",
+                   json.dumps({"format": 1, "tracker": _tracker, "settings": made_with, "code": code}),
                    compress_type=zipfile.ZIP_DEFLATED)
     with open(OUT_ZIP, "wb") as f:
         f.write(buf.getbuffer())
@@ -190,6 +204,8 @@ def spoiler_only(options_json, progress):
     settings = opts.settings_from(json.loads(options_json))
     progress("Shuffling items and checking that the seed can be beaten")
     result = randomizer.generate(settings)
+    # The mod places its hints while it's built. Here they come from the saved list of Gossip Stones, the same as the game's.
+    _, result.hints = hints.build(result, None, settings.hints, randomizer.collect)
     return json.dumps({**opts.summary(result), "spoiler": randomizer.spoiler(result)})
 
 

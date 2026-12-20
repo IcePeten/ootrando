@@ -25,6 +25,7 @@ from evfl.event import ForkEvent, SubFlowEvent
 import build_site
 import byml
 import game
+import hints
 import keys
 import mod
 import mod_files
@@ -177,6 +178,9 @@ def main():
             wrong += cover_problems(g, builder)
             wrong += shelf_problems(g, builder.plain, result) + formula_problems(builder.plain)
             wrong += event_problems(g, builder.plain) + guard_problems(builder.plain) + pedestal_problems(builder.plain)
+            if n == 0 and hints.stones(g) != hints.stones(None):
+                # The Spoiler Log page places hints from the saved list: it must be the game's.
+                wrong.append("data/gossip_stones.json doesn't match the game's Gossip Stones: run py hints.py")
             g.seen.clear()
         except Exception:
             wrong = ["crashed: " + traceback.format_exc(limit=-3)]

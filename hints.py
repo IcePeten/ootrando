@@ -1,12 +1,17 @@
+import json
 import random
 import re
 import textwrap
+from pathlib import Path
 
 import byml
 import logic
 import places
 
 MSBT = "EventFlowMsg/GossipStone.msbt"
+# The game's Gossip Stones, so the Spoiler Log page can place hints without the game. buildtest.py checks it against
+# the game; `py hints.py` writes it again.
+STONES = Path(__file__).resolve().parent / "data" / "gossip_stones.json"
 LINE = 62
 LEVELS = {
     "balanced": {"unique": 20, "hero": 5, "foolish": 3, "always": 4, "exact": False},
@@ -29,6 +34,9 @@ A_ITEMS = ("Piece of Heart", "Heart Container", "Gold Skulltula Token", "Compass
 
 
 def stones(game):
+    """Every Gossip Stone's actor name, with the level it stands in. Without a game, the saved list."""
+    if game is None:
+        return dict(sorted(json.loads(STONES.read_text(encoding="utf-8")).items()))
     out = {}
     for path in game.glob("Banc/*/*.bcett.byml.zs"):
         data = game.read(path)
@@ -209,3 +217,10 @@ def build(result, game, level, collect):
         specs[name] = hint
         table.append((places.area_name(found[name]), name, english(hint)))
     return specs, sorted(table)
+
+
+if __name__ == "__main__":
+    import game as game_files
+
+    STONES.write_text(json.dumps(stones(game_files.Game()), indent=1) + "\n", encoding="utf-8")
+    print(f"wrote {STONES}")
