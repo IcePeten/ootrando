@@ -1933,12 +1933,9 @@ def build_mod(game, result, progress=None):
             swapped = []
         _spread_rocks(root, by_hash)
 
-    npc_marks = set()
     if settings.map_markers:
-        npc_icons = npc_marker_icons(game, [l for l in result.locations if l.data["kind"] == "npc"
-                                            and _marked(l, settings.seed)])
-        map_icons += npc_icons
-        npc_marks = {loc.npc_flag for _, _, loc in npc_icons}
+        map_icons += npc_marker_icons(game, [l for l in result.locations if l.data["kind"] == "npc"
+                                             and _marked(l, settings.seed)])
 
     check_totals = {}
     spot_links = {}
@@ -2014,15 +2011,15 @@ def build_mod(game, result, progress=None):
     step("Rewriting NPC gifts, hints and text")
     flows = {}
     expert_flags = set()
+    # Every gift sets its own flag, map marker or not: the map hides a marker with it, and the tracker reads it from
+    # the save to tick the gift off.
+    npc_got = set()
     for loc in result.locations:
         if loc.data["kind"] != "npc":
             continue
         npc = loc.data["npc"]
         prog = progressive.chain_of(loc.item)
         rewrite = prog or not (loc.fixed or loc.item == loc.data["item"])
-        marked = npc_flag(npc) in npc_marks
-        if not rewrite and not marked:
-            continue
         path = f"Event/EventFlow/{npc['flow']}.bfevfl.zs"
         if path not in flows:
             f = evfl.EventFlow()
@@ -2041,9 +2038,10 @@ def build_mod(game, result, progress=None):
                     _set_param(events[name].data.params, key, loc.item)
             if npc.get("flag_event"):
                 _set_param(events[npc["flag_event"]].data.params, "GameDataName", f"IsGet.{loc.item}")
-        if marked:
-            for name in npc["events"]:
-                keys.set_flag_before(game, fc, name, npc_flag(npc))
+        for name in npc["events"]:
+            keys.set_flag_before(game, fc, name, npc_flag(npc))
+        npc_got.add(npc_flag(npc))
+    add_flags(builder, npc_got)
     if expert_flags:
         add_flags(builder, expert_flags)
     if EGG_FLOW in flows:
@@ -2058,8 +2056,7 @@ def build_mod(game, result, progress=None):
                   if loc.data["kind"] == "npc" and loc.data["npc"]["id"] == "SariaOcarina"), None)
     add_flags(builder, [skips.SKIP_FLAG], default=True)
     saria_flag = npc_flag({"id": "SariaOcarina"})
-    set_flag_defaults(builder, skips.build(game, builder, settings, saria,
-                                           saria_flag if saria_flag in npc_marks else None))
+    set_flag_defaults(builder, skips.build(game, builder, settings, saria, saria_flag if saria else None))
     saria_waits_for_deku(game, builder, settings.skip_saria_gift and saria is not None)
     saria_follows_letter(game, builder)
     water_story_forward_only(game, builder)

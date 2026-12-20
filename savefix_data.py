@@ -19,9 +19,23 @@ SONG_ITEMS = {
     "BoleroOfFire": "FireBolero", "SerenadeOfWater": "WaterSerenade", "NocturneOfShadow": "ShadowNocturne",
     "RequiemOfSpirit": "SpiritRequiem", "PreludeOfLight": "LightPrelude",
 }
-# Gifts whose scene the game remembers by itself. Our own flag for a gift only comes with its map marker, so without
-# one the tracker never saw these as taken. Saria's farewell on the bridge plays with Skip Saria's Farewell too.
-GIFT_SCENES = {"SariaOcarina": "HavePlayedEvent.Dm_Kokiri_0155"}
+# Gifts whose scene the game remembers by itself (HavePlayedEvent.<scene>). Mods made before December 20, 2026 only
+# set our own flag for a gift that had a map marker, so for saves on those mods the tracker goes by the scene. Each one
+# is a scene that gives the gift on every path through it, and no setting marks it as played ahead of time. Skip
+# Saria's Farewell marks hers just before it gives her gift.
+GIFT_SCENES = {
+    "Darunia": "Dm_Goron_0030", "SariaOcarina": "Dm_Kokiri_0155", "MoatOcarina": "Dm_MelodyGet_Time",
+    "ZeldaLetter": "Dm_HrlCastle_0050", "LightArrows": "Dm_TimeTemple_0130",
+    "GreatFairyDin": "Dm_FairyFountain_Din", "GreatFairyFarore": "Dm_FairyFountain_Frore",
+    "GreatFairyNayru": "Dm_FairyFountain_Nayru", "GreatFairyMagic": "Dm_FairyFountain_Power",
+    "GreatFairyDoubleMagic": "Dm_FairyFountain_Wisdom", "GreatFairyDoubleDefense": "Dm_FairyFountain_Courage",
+    "ForestStageSkull": "LostWood_ScrubForestStageElder_SkullMaskFirst",
+    "ForestStageTruth": "LostWood_ScrubForestStageElder_TrueMaskFirst",
+    "SongSaria": "Dm_MelodyGet_Saria", "SongEpona": "Dm_MelodyGet_Epona", "SongStorm": "Dm_MelodyGet_Storm",
+    "SongSun": "Dm_MelodyGet_Sun_03", "SongForest": "Dm_MelodyGet_Forest", "SongFire": "Dm_MelodyGet_Fire",
+    "SongWater": "Dm_MelodyGet_Water", "SongShadow": "Dm_MelodyGet_Shadow", "SongSpilit": "Dm_MelodyGet_Spilit",
+    "SongShine": "Dm_MelodyGet_Shine",
+}
 
 
 def _h(name):
@@ -53,7 +67,7 @@ def build():
     for npc in gifts:
         checks[npc["id"]] = [_h(randomizer.npc_flag(npc))] + ([_h(npc["expert"]["flag"])] if "expert" in npc else [])
         if npc["id"] in GIFT_SCENES:
-            checks[npc["id"]].append(_h(GIFT_SCENES[npc["id"]]))
+            checks[npc["id"]].append(_h(f"HavePlayedEvent.{GIFT_SCENES[npc['id']]}"))
     spots = randomizer.PLACES()
     names = []
     for locs in (raw, randomizer._merge_age_twins([dict(d) for d in raw])):
