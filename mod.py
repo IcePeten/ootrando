@@ -74,6 +74,7 @@ class ModBuilder:
         self.plain = {}
         self.covers = set()  # game files carried as they are, because another seed could have replaced them
         self.replaced = []
+        self.outside = {}  # the mod's files outside romfs (codepatch), by their path in the mod's folder
 
     def placement(self, path):
         if path not in self.loaded:
@@ -151,8 +152,8 @@ class ModBuilder:
         target = mods_dir() / self.name
         if target.exists():
             shutil.rmtree(target)
-        for path, data in self.files.items():
-            out = target / "romfs" / path
+        for path, data in [*((f"romfs/{p}", d) for p, d in self.files.items()), *self.outside.items()]:
+            out = target / path
             out.parent.mkdir(parents=True, exist_ok=True)
             out.write_bytes(data)
         return target

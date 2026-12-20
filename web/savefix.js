@@ -71,8 +71,9 @@
       why: "You've finished the Shadow and Spirit Temples, so Zelda waits in the Temple of Time again to give you her gift.",
     },
     {
-      // A castle scene set the castle quest back after Zelda was met (or Skip Zelda met her). Zelda's quest only lives
-      // while the castle one is finished, so the game emptied it (no step at all), and her escape could never come.
+      // Skip Zelda marks the meeting as seen and starts the castle quest finished and Zelda's at Step02. Until December
+      // 20, 2026 the mod wrote those starting steps as U64s, which the game skips, so the castle quest started over (and
+      // could never finish, its scenes being marked as seen) and Zelda's never began (no step at all).
       when: (s) => s.boolValue(MET_ZELDA) === true && s.enums.has(CASTLE) && s.enums.has(ZELDA)
         && (s.enumValue(CASTLE) !== COMPLETE || !ZELDA_STEPS.includes(s.enumValue(ZELDA)))
         && s.boolValue(ESCAPED) !== true,
@@ -81,7 +82,7 @@
         [ZELDA]: ZELDA_STEPS.includes(s.enumValue(ZELDA)) ? s.enumValue(ZELDA)
           : STONES.every((q) => s.enumValue(q) === COMPLETE) ? ZELDA_FLEES : ZELDA_WAITS[0],
       }),
-      why: "You had met Zelda, but a scene at the castle set that visit back afterward, and Zelda's quest got lost with it, so her escape could never happen. Both are back in place: once you have the stones, her escape waits for you at the drawbridge in Hyrule Field.",
+      why: "Skip Child Zelda didn't take in your mod: the castle visit started over from the beginning and Zelda's quest never began, while the scenes that move them on already counted as seen. So her escape could never happen. Both are back in place: once you have the stones, her escape waits for you at the drawbridge in Hyrule Field.",
     },
     {
       // Leaving the Deku Tree after waking Talon set the castle quest back.

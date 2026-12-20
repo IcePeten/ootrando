@@ -120,7 +120,7 @@ def prepare(result):
     seen = {}
     checks = []
     for loc in result.locations:
-        if loc.fixed:
+        if loc.fixed or getattr(loc, "out_of_reach", False):
             continue
         name = loc.name
         seen[name] = seen.get(name, 0) + 1

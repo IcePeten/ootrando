@@ -19,7 +19,8 @@ OUT = ROOT.parent / "ootrando-site"
 ENGINE_MODULES = ["game", "nup", "sarc", "byml", "msbt", "bntx", "texcodec", "cosmetics", "hints", "logic", "logo",
                   "maps", "mod", "npcs", "pickups", "places", "randomizer", "songs", "starting", "options",
                   "webentry", "folder", "formats", "keys", "skips", "models", "bfres", "lab_export", "lab_web",
-                  "progressive", "unstuck", "scrubs", "rupoor", "standins", "tracker_pack", "gametext", "story"]
+                  "progressive", "unstuck", "scrubs", "rupoor", "standins", "tracker_pack", "gametext", "story",
+                  "codepatch"]
 VENDOR_PACKAGES = ["ainb"]
 VENDOR_SKIP = {"graph", "__main__.py"}
 ENGINE_DATA = ["data/isget.json", "data/locations.json", "data/logic_data.json", "data/places.json", "data/landmarks.json",

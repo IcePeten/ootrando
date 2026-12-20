@@ -20,6 +20,7 @@ import hints
 import mmh3
 
 import byml
+import codepatch
 import cosmetics
 import gametext
 import models
@@ -76,6 +77,7 @@ LETTER = "Item_ZeldaLetter"
 LETTER_SLOT = "Pa_ItemIcon_22"
 MAP_PARAM = "Banc/BancBasedResource/MapParam.byml.zs"
 MAP_CHECK_ICON = 23
+MAP_ICON_ROOM = 10  # icons of this kind the map can show in one area (sub_202CF0)
 TREASURE_SHOP_ICON = "Market_MiniGame_ChoiceTreasure_FirstTalk"
 HOLE_ENTRY = "HidingHole_Entry_01"
 ENTRY_DROP = 8.0
@@ -455,6 +457,7 @@ def key_spots(settings):
 
 
 CASTLE_GIFTS = ("MalonEgg", "ZeldaLetter")
+MASK_OF_TRUTH = "MaskOfTruth"
 
 
 def _one_spot(dicts):
@@ -512,6 +515,9 @@ def build_locations(settings):
         locked = npc["id"] == "GerudoCard" and settings.gerudo_fortress == "open"
         if not settings.shuffle_npcs or (optional and not getattr(settings, optional)) or locked:
             loc.fixed, loc.item = True, npc["item"]
+        # The seller gives it when you pay for the last mask, which Complete Mask Quest skips. Its rule is false, so only
+        # junk goes there; the spot stays in the list so no item moves, but the tracker and the map leave it out.
+        loc.out_of_reach = settings.mask_quest and npc["id"] == MASK_OF_TRUTH
         out.append(loc)
     return out
 
@@ -1045,10 +1051,41 @@ def chest_model(gyaml, item, mode):
 
 
 def set_enum_defaults(builder, steps):
+    # The game reads an enum's DefaultValue only as a U32 (or a positive Int). The Values list holds U64s, and a U64
+    # default is skipped without a word, so the enum starts at a raw 0 instead: a quest that never started.
     for entry in builder.placement(GAMEDATA)["Data"]["Enum"]:
         step = steps.get(int(entry.get("Hash", -1)))
         if step is not None and step in entry["RawValues"]:
-            entry["DefaultValue"] = entry["Values"][entry["RawValues"].index(step)]
+            entry["DefaultValue"] = byml.U32(int(entry["Values"][entry["RawValues"].index(step)]))
+
+
+QUEST_TABLE = "RSDB/Challenge.Product.111.rstbl.byml.zs"
+SKIP_AHEAD = "Rando_SkipAhead"  # always true, and never saved, so it holds in every save
+
+
+def skip_ahead(builder, steps):
+    """A quest a setting starts further along also catches up in a game that's already going. While a quest is on a
+    step whose ForceProgressGameData flag is true, the game moves it on, every frame, to the next step without one. Put
+    that on every step before the one the setting starts at, and a save from an older mod, where the start didn't take,
+    gets there by itself, the first time it's loaded with this one."""
+    rows = builder.placement(QUEST_TABLE)
+    marked = False
+    for row in rows:
+        quest = row["__RowId"].rsplit("/", 1)[-1].split(".")[0]
+        start = steps.get(mmh3.hash(f"Step_{quest}", signed=False))
+        names = [s["Name"] for s in row.get("Steps", [])]
+        if start is None or (start not in names and start != "Complete"):
+            continue
+        before = names[:names.index(start)] if start in names else names
+        for step in row["Steps"]:
+            if step["Name"] in before and step["Name"] not in ("NotReady", "Complete"):
+                if step.get("ForceProgressGameData"):
+                    raise LookupError(f"{quest} {step['Name']} already moves on by itself")
+                step["ForceProgressGameData"] = SKIP_AHEAD
+                marked = True
+    if marked:
+        add_flags(builder, [SKIP_AHEAD], default=True)
+        unsaved_flags(builder, [SKIP_AHEAD])
 
 
 def cleared_trials(settings):
@@ -1364,7 +1401,7 @@ def add_map_icons(builder, icons, hidden_marks, repeated=()):
     flags = set()
     seen = set()
     totals = collections.defaultdict(set)
-    spots = collections.defaultdict(lambda: [None, []])
+    spots = collections.defaultdict(lambda: [None, [], None])
     spot_flags = set()
     spot_links = {}
     exps = {}
@@ -1418,7 +1455,9 @@ def add_map_icons(builder, icons, hidden_marks, repeated=()):
         spot = spots[(id(floor), kind)]
         spot[0] = floor
         spot[1].append((_visible_pos(builder.game, key, path, trans, area_cache), own))
-    for (_, kind), (floor, checks) in spots.items():
+        spot[2] = key
+    markers = collections.defaultdict(list)
+    for (_, kind), (floor, checks, key) in spots.items():
         for group in _cluster(checks):
             owns = [o for _, o in group]
             rng = random.Random(f"map-spot-{kind}-{owns[0]}-{group[0][0]}")
@@ -1427,6 +1466,7 @@ def add_map_icons(builder, icons, hidden_marks, repeated=()):
                 spot_flags.add(flag)
                 for o in owns:
                     spot_links[o] = ([x for x in owns if x != o], flag)
+                values = None
             else:
                 flag = f"Rando_MapItems_{rng.getrandbits(48):012x}"
                 values = []
@@ -1436,11 +1476,15 @@ def add_map_icons(builder, icons, hidden_marks, repeated=()):
                         values.append([BOOL_EXP_OR])
                 if kind in shown:
                     values += [[BOOL_EXP_PUSH_EXP, mmh3.hash(shown[kind], signed=False)], [BOOL_EXP_AND]]
-                exps[flag] = values
             center = [sum(t[i] for t, _ in group) / len(group) for i in range(3)]
-            floor.setdefault("Facility", []).append({
-                "GameDataHashName": flag, "HeartPieceHash0": byml.U64(0), "HeartPieceHash1": byml.U64(0),
-                "IconType": MAP_CHECK_ICON, "InstanceID": byml.U64(rng.getrandbits(64)), "Trans": center})
+            markers[key].append(_Marker(floor, flag, values, center, len(group), rng.getrandbits(64)))
+    for key, marks in markers.items():
+        for m in _fit_markers(marks, MAP_ICON_ROOM - _own_icons(params[key])):
+            if m.values is not None:
+                exps[m.flag] = m.values
+            m.floor.setdefault("Facility", []).append({
+                "GameDataHashName": m.flag, "HeartPieceHash0": byml.U64(0), "HeartPieceHash1": byml.U64(0),
+                "IconType": MAP_CHECK_ICON, "InstanceID": byml.U64(m.instance), "Trans": m.trans})
     prize = hidden_marks.get(int(logic.TREASURE_PRIZE))
     if prize:
         _retarget_facility(params, TREASURE_SHOP_ICON, prize)
@@ -1465,8 +1509,11 @@ def add_bool_exps(builder, exps):
         h = mmh3.hash(name, signed=False)
         if h in known:
             continue
+        # Every number is a U64 like the game's own, except a step 16's constant: the game reads that one only as an
+        # Int, and skips it otherwise.
         entries.append({"Hash": kind(h), "ResetTypeValue": 0, "SaveFileIndex": -1,
-                        "Values": [[byml.U64(x) for x in v] for v in values]})
+                        "Values": [[byml.U64(v[0]), *(int(x) if int(v[0]) == 16 else byml.U64(x) for x in v[1:])]
+                                   for v in values]})
         known.add(h)
 
 
@@ -1540,6 +1587,56 @@ def gate_shop_ammo(builder, game):
             exps[flag] = values
             actor["Presence"] = {"FlagName": flag, "IsCheckLazy": True, "IsNegation": False}
     add_bool_exps(builder, exps)
+
+
+class _Marker:
+    """A check marker on a map. values: its BoolExp, or None when flag is a Bool of its own."""
+
+    def __init__(self, floor, flag, values, trans, checks, instance):
+        self.floor, self.flag, self.values, self.trans = floor, flag, values, trans
+        self.checks, self.instance = checks, instance
+
+    def program(self):
+        return self.values if self.values is not None else [[BOOL_EXP_PUSH, mmh3.hash(self.flag, signed=False)]]
+
+
+def _own_icons(area):
+    """How many of the map's places for icons like our markers the game's own icons of this area take."""
+    return sum(1 for floor in [area, *area.get("Floor", [])] for fac in floor.get("Facility", [])
+               if int(fac.get("IconType", 0)) != 0)
+
+
+def _depth(values):
+    """How many values the game holds at once while it works out this BoolExp."""
+    held = most = 0
+    for op in values:
+        # 2 and 16 are the number the step before them compares with
+        held += {BOOL_EXP_AND: -1, BOOL_EXP_OR: -1, BOOL_EXP_NOT: 0, 2: 0, 16: 0}.get(int(op[0]), 1)
+        most = max(most, held)
+    return most
+
+
+def _fit_markers(marks, room):
+    """The map has places for 10 of these icons in an area, all its floors together. The game draws every icon past
+    the tenth in the place of the first, so they hid each other (sub_202CF0). Where an area has more markers than it has
+    room for, the two nearest on a floor become one, which shows while either has something left, until they fit."""
+    marks = list(marks)
+    while len(marks) > max(room, 0):
+        pairs = [(math.dist((a.trans[0], a.trans[2]), (b.trans[0], b.trans[2])), i, j)
+                 for i, a in enumerate(marks) for j, b in enumerate(marks[:i]) if a.floor is b.floor]
+        if not pairs:
+            break
+        _, i, j = min(pairs)
+        a, b = marks[i], marks[j]
+        # The deeper one first, so the game never holds more than a few values (it has room for 32).
+        first, second = sorted((a.program(), b.program()), key=_depth, reverse=True)
+        checks = a.checks + b.checks
+        trans = [(a.trans[n] * a.checks + b.trans[n] * b.checks) / checks for n in range(3)]
+        rng = random.Random(f"map-join-{b.flag}-{a.flag}")
+        marks[j] = _Marker(a.floor, f"Rando_MapItems_{rng.getrandbits(48):012x}", first + second + [[BOOL_EXP_OR]],
+                           trans, checks, rng.getrandbits(64))
+        del marks[i]
+    return marks
 
 
 def _cluster(checks):
@@ -1702,6 +1799,9 @@ def build_mod(game, result, progress=None):
     step = progress or (lambda text: None)
     settings = result.settings
     builder = ModBuilder(game, settings.mod_name)
+    # In every mod, also without markers: it changes nothing the game draws itself, and then a mod unzipped over an
+    # older one never leaves an old copy behind.
+    builder.outside.update(codepatch.files())
     if settings.songs_anywhere:
         pickups.LOOK_OVERRIDES.update({song: songs.NOTE_INFO for song in songs.items()})
         pickups.LOOK_MODELS.update(songs.note_looks())
@@ -1935,7 +2035,7 @@ def build_mod(game, result, progress=None):
 
     if settings.map_markers:
         map_icons += npc_marker_icons(game, [l for l in result.locations if l.data["kind"] == "npc"
-                                             and _marked(l, settings.seed)])
+                                             and _marked(l, settings.seed) and not getattr(l, "out_of_reach", False)])
 
     check_totals = {}
     spot_links = {}
@@ -1988,6 +2088,7 @@ def build_mod(game, result, progress=None):
     unsaved_flags(builder, [f"IsVisitLocation.{name}" for name in VISIT_LOCATIONS])
     set_flag_defaults(builder, world_ints, "Int")
     set_enum_defaults(builder, world_enums)
+    skip_ahead(builder, world_enums)
     for path, data in songs.build(game, result.songs).items():
         builder.put(path, data)
     start_ints, start_bools = starting.save_defaults(settings)
@@ -2212,7 +2313,10 @@ def spoiler(result):
         item = places.item_name(l.item)
         if l.item in TRAPS and not item.endswith("(trap)"):
             item += " (trap)"
-        lines.append(f"  {l.name} -> {item}{' (unchanged)' if l.fixed else ''}")
+        note = " (unchanged)" if l.fixed else ""
+        if getattr(l, "out_of_reach", False):
+            note = " (out of reach with Complete Mask Quest)"
+        lines.append(f"  {l.name} -> {item}{note}")
     return "\n".join(lines)
 
 

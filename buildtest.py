@@ -4,7 +4,9 @@
     py buildtest.py 10      more mods
 
 selftest.py checks where items go. This one checks what ends up in the mod: that every shelf sells what the spoiler log
-says, that every formula asks about flags that exist, that every event lists the flows it calls (the game freezes when
+says, that every formula asks about flags that exist and is well formed, that every GameData value has a type the
+game reads there, that no map has more markers than it can show and the mod carries the code patch for their floors,
+that every event lists the flows it calls (the game freezes when
 one is missing), that nobody walks away from an invisible wall only they can open, that adult Link can always go back to his
 childhood, that the website's folder route asks for every game file the mod is made from, and that the mod puts back
 every file an older seed could have left behind (mod_files.py). Mods after the first get random cosmetics and models.
@@ -24,6 +26,7 @@ from evfl.event import ForkEvent, SubFlowEvent
 
 import build_site
 import byml
+import codepatch
 import game
 import hints
 import keys
@@ -97,6 +100,70 @@ def formula_problems(plain):
     known = {int(e["Hash"]) for rows in data.values() for e in rows}
     return [f"formula {int(e['Hash'])} asks about {int(v[1])}, which isn't a flag" for e in data["BoolExp"]
             for v in e["Values"] if int(v[0]) in NAMES_A_FLAG and int(v[1]) not in known]
+
+
+def _kinds(data):
+    def kind(v):
+        return "list[" + ",".join(sorted({kind(x) for x in v})) + "]" if isinstance(v, list) else type(v).__name__
+    seen = {}
+    for section, rows in data.items():
+        for e in rows if isinstance(rows, list) else []:
+            for field, v in e.items() if isinstance(e, dict) else []:
+                seen.setdefault((section, field), set()).add(kind(v))
+    return seen
+
+
+def type_problems(g, plain):
+    """A GameData value stored as a number type the game never uses there is skipped without a word: an enum default
+    written as a U64 left every quest a setting starts (Skip Child Zelda, Open Zora's Fountain...) at nothing."""
+    vanilla = _kinds(byml.loads(g.read(randomizer.GAMEDATA))[0]["Data"])
+    return [f"GameData {section}.{field} holds a {k}, which the game never uses there"
+            for (section, field), kinds in _kinds(byml.loads(bytes(plain[randomizer.GAMEDATA]))[0]["Data"]).items()
+            for k in sorted(kinds - vanilla.get((section, field), set()))]
+
+
+# How many answers each formula step takes off the stack and puts back. The steps 2 and 16 are the number the step
+# before them compares with.
+TAKES = {3: 2, 4: 2, 5: 1}
+COMPARES_WITH = {1: 2, 11: 2, 12: 2, 15: 16, 18: 16, 19: 16}
+
+
+HOLDS = 32  # answers the game can hold while it works out a formula; it drops any more (sub_3E29E0)
+
+
+def shape_problems(g, plain):
+    """A formula that doesn't end with exactly one answer fails, and the game reads a failed formula as false."""
+    vanilla = {int(e["Hash"]) for e in byml.loads(g.read(randomizer.GAMEDATA))[0]["Data"]["BoolExp"]}
+    out = []
+    for e in byml.loads(bytes(plain[randomizer.GAMEDATA]))[0]["Data"]["BoolExp"]:
+        if int(e["Hash"]) in vanilla:
+            continue
+        steps = [[int(x) for x in v] for v in e["Values"]]
+        depth, most, bad = 0, 0, False
+        for i, v in enumerate(steps):
+            if v[0] in COMPARES_WITH:
+                bad |= i + 1 == len(steps) or steps[i + 1][0] != COMPARES_WITH[v[0]]
+            if v[0] in (2, 16):
+                continue
+            bad |= depth < TAKES.get(v[0], 0)
+            depth += 1 - TAKES.get(v[0], 0)
+            most = max(most, depth)
+        consts = [v for v in e["Values"] if int(v[0]) == 16 and any(isinstance(x, byml.U64) for x in v[1:])]
+        if bad or depth != 1 or consts or most > HOLDS:
+            out.append(f"formula {int(e['Hash'])} is malformed: {steps}")
+    return out
+
+
+def marker_problems(builder):
+    """The map has room for 10 shop-like icons in an area, all floors together; past that they hide each other. And
+    without the code patch a dungeon's markers show on all of its floors."""
+    params = byml.loads(bytes(builder.plain[randomizer.MAP_PARAM]))[0] if randomizer.MAP_PARAM in builder.plain else {}
+    out = [f"the map of {area} has {n} markers and shop icons, more than its {randomizer.MAP_ICON_ROOM}"
+           for area, a in params.items() if isinstance(a, dict)
+           for n in [randomizer._own_icons(a)] if n > randomizer.MAP_ICON_ROOM]
+    if builder.outside.get(codepatch.PATH) != codepatch.ips():
+        out.append(f"the mod has no {codepatch.PATH}")
+    return out
 
 
 def event_problems(g, plain):
@@ -177,6 +244,7 @@ def main():
             wrong = folder_problems(g)  # before the checks below read files of their own
             wrong += cover_problems(g, builder)
             wrong += shelf_problems(g, builder.plain, result) + formula_problems(builder.plain)
+            wrong += type_problems(g, builder.plain) + shape_problems(g, builder.plain) + marker_problems(builder)
             wrong += event_problems(g, builder.plain) + guard_problems(builder.plain) + pedestal_problems(builder.plain)
             if n == 0 and hints.stones(g) != hints.stones(None):
                 # The Spoiler Log page places hints from the saved list: it must be the game's.

@@ -186,6 +186,8 @@ def generate(options_json, progress):
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_STORED) as z:
         for path in sorted(files):
             z.writestr(f"{settings.mod_name}/romfs/{path}", files[path])
+        for path in sorted(builder.outside):
+            z.writestr(f"{settings.mod_name}/{path}", builder.outside[path])
         # The settings string and verification code let the Spoiler Log page make this seed's log from the mod alone.
         code = randomizer.code_key(randomizer.verification_code(result))
         z.writestr(f"{settings.mod_name}/{TRACKER_FILE}",
