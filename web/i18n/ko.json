@@ -644,7 +644,13 @@
   "More things get shuffled": "더 많은 것이 섞여요",
   "Every Great Fairy wakes up": "모든 대요정이 깨어나요",
   "Map markers by floor": "층별 지도 마커",
-  "Spoiler logs from a seed number": "시드 번호로 스포일러 로그"
+  "Spoiler logs from a seed number": "시드 번호로 스포일러 로그",
+  "Item Help": "아이템 도움말",
+  "Stuck and not sure where to go next? Press <b>+</b>, open the <b>System</b> tab, and choose <b>Item Help</b>. It tells you where the next item you need is, or any item you pick, and can give it to you right there.": "막혀서 다음에 어디로 가야 할지 모르겠나요? <b>+</b>를 누르고 <b>시스템</b> 탭에서 <b>아이템 도움말</b>을 고르세요. 다음에 필요한 아이템이나 고른 아이템이 어디 있는지 알려 주고, 그 자리에서 줄 수도 있어요.",
+  "<b>Issue:</b> When you got stuck and didn't know where to go next, the only help was your spoiler log, outside the game. And if a bug kept you from an item, there was no way to get it at all.": "<b>문제:</b> 막혀서 어디로 가야 할지 모를 때 도움이 되는 건 게임 밖의 스포일러 로그뿐이었어요. 그리고 버그 때문에 아이템에 갈 수 없게 되면, 그 아이템을 얻을 방법이 아예 없었어요.",
+  "<b>Fix:</b> Press <b>+</b>, open the <b>System</b> tab, and choose <b>Item Help</b>, right under Unstuck. It warns you first that it shows spoilers. <b>The next item I need.</b> names the next item on your way to the end of the game and where it is. <b>Pick an item.</b> lets you choose any item, piece of gear or song, and tells you everywhere it was placed. Either way, <b>Take it.</b> gives it to you right there, and <b>Not now.</b> leaves it where it is. B always picks the safe answer (<b>Never mind.</b>, <b>Go back</b> or <b>Not now.</b>), and the skip button (X) closes Item Help from any message, just like it skips a cutscene. If you got stuck because something didn't work, please report it so we can fix it. Item Help is on by default. If you'd rather play without it, for example in a race, turn off <b>Item Help</b> under Hints &amp; Help. <b>No items move.</b> Make your seed again with the same seed and settings string, and if the verification code matches your spoiler log, swap in the new mod and keep your save.": "<b>수정:</b> <b>+</b>를 누르고 <b>시스템</b> 탭에서 긴급 탈출 바로 아래의 <b>아이템 도움말</b>을 고르세요. 먼저 스포일러가 나온다고 알려 줘요. <b>다음에 필요한 아이템</b>은 게임 끝까지 가는 길에서 다음에 필요한 아이템과 그 위치를 알려 줘요. <b>아이템 고르기</b>에서는 아이템, 장비, 노래 중 아무거나 골라서 그게 놓인 곳을 전부 볼 수 있어요. 어느 쪽이든 <b>받는다</b>를 고르면 그 자리에서 받고, <b>지금은 됐다</b>를 고르면 그대로 둬요. B는 항상 안전한 답(<b>그만둔다</b>, <b>돌아가기</b>, <b>지금은 됐다</b>)을 고르고, 스킵 버튼(X)으로는 컷신을 건너뛸 때처럼 어느 메시지에서든 아이템 도움말을 닫을 수 있어요. 뭔가 제대로 작동하지 않아서 막혔다면 고칠 수 있게 꼭 알려 주세요. 아이템 도움말은 기본으로 켜져 있어요. 레이스처럼 없이 하고 싶다면 힌트 &amp; 도움에서 <b>아이템 도움말</b>을 끄세요. <b>아이템 위치는 바뀌지 않아요.</b> 같은 시드와 설정 코드로 시드를 다시 만들고, 확인 코드가 스포일러 로그와 같으면 모드를 새것으로 바꾸고 세이브는 그대로 쓰세요.",
+  "Stuck? Item Help in the System menu tells you where the next item you need is, or any item you pick, and can give it to you right there. It's in every new seed, and no items move.": "막혔나요? 시스템 메뉴의 아이템 도움말이 다음에 필요한 아이템이나 고른 아이템이 어디 있는지 알려 주고, 그 자리에서 줄 수도 있어요. 새 시드에는 모두 들어 있고, 아이템 위치는 바뀌지 않아요.",
+  "Item Help in the System menu": "시스템 메뉴의 아이템 도움말"
  },
  "ui": {
   "Unknown error": "알 수 없는 오류",
@@ -1291,6 +1297,8 @@
   "Skip Child Zelda didn't take in your mod: the castle visit started over from the beginning and Zelda's quest never began, while the scenes that move them on already counted as seen. So her escape could never happen. Both are back in place: once you have the stones, her escape waits for you at the drawbridge in Hyrule Field.": "모드에서 어린 젤다 스킵이 적용되지 않았어요. 성 방문은 처음부터 다시 시작됐고 젤다의 퀘스트는 시작조차 안 됐는데, 둘을 진행시키는 장면은 이미 본 걸로 되어 있었어요. 그래서 젤다의 탈출 장면이 나올 수 없었어요. 둘 다 원래대로 돌려놨어요. 돌을 모으면 하이랄 평원의 도개교에서 젤다의 탈출 장면이 나와요.",
   "Seed {0} was made before the randomizer last changed where it places items, so this page can't make its log again. Send me your seed with Send feedback on the randomizer page, and I'll make you its spoiler log.": "시드 {0}은(는) 랜덤마이저가 아이템 배치 방식을 마지막으로 바꾸기 전에 만들어져서 이 페이지에서는 로그를 다시 만들 수 없어요. 랜덤마이저 페이지에서 '피드백 보내기'로 시드를 보내 주시면 그 시드의 스포일러 로그를 만들어 드릴게요.",
   "Also new since {0}: one more fix": "{0} 이후 그 밖의 소식: 수정 1건",
-  "Also new since {0}: {1} more fixes and additions": "{0} 이후 그 밖의 소식: 수정 및 추가 {1}건"
+  "Also new since {0}: {1} more fixes and additions": "{0} 이후 그 밖의 소식: 수정 및 추가 {1}건",
+  "Adds Item Help to the System menu, under Unstuck. It tells you where the next item you need is, or any item you pick, and can give it to you. It's a spoiler, so it asks first.": "시스템 메뉴의 긴급 탈출 아래에 아이템 도움말을 추가해요. 다음에 필요한 아이템이나 고른 아이템이 어디 있는지 알려 주고, 줄 수도 있어요. 스포일러라서 먼저 물어봐요.",
+  "Adding Item Help to the System menu": "시스템 메뉴에 아이템 도움말 추가하는 중"
  }
 }

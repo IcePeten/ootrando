@@ -208,6 +208,8 @@ const SETTINGS = [
   { key: "mask_quest", group: "time", label: "Complete Mask Quest", type: "toggle", desc: "The Happy Mask Shop lends all eight masks from the start." },
 
   { key: "map_markers", group: "help", label: "Map Markers", type: "toggle", desc: "Every chest, and every important item outside a chest, gets a chest icon on the pause map that disappears once collected. Each area's name shows how many there are." },
+  { key: "help_button", group: "help", label: "Item Help", type: "toggle",
+    desc: "Adds Item Help to the System menu, under Unstuck. It tells you where the next item you need is, or any item you pick, and can give it to you. It's a spoiler, so it asks first." },
   { key: "spoiler", group: "help", label: "Spoiler Log", type: "always", desc: "A file listing every item's location and one order you could collect them in." },
   { key: "places", group: "help", label: "Plain-English Locations", type: "always", desc: "Locations are described with nearby landmarks, like \"near the Kokiri Shop, on the west side\"." },
   { key: "hints", group: "help", label: "Gossip Stone Hints", type: "choice",

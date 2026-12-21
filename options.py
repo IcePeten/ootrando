@@ -136,6 +136,7 @@ def settings_from(options):
         merge_age_twins=bool(options.get("merge_age_twins", True)),
         shop_bombs_with_bag=bool(options.get("shop_bombs_with_bag", True)),
         falling_hearts=bool(options.get("falling_hearts", False)),
+        help_button=bool(options.get("help_button", True)),
         traps=pick(options, "traps", ("5", *randomizer.TRAP_RATES)),
         logic=pick(options, "logic", ("relaxed", "safe", "none")),
         old_crater=options.get("old_crater") is True,

@@ -47,9 +47,9 @@
   <p class="intro">I wanted to play an Ocarina of Time randomizer on the Switch 2 version, so I made one. There are plenty of them out there now, but this one is ours. Pick your settings, point it at your own copy of the game, and it builds a mod folder for your emulator. Nothing leaves your computer.</p>
   <div class="hero-grid">
   <div class="feature-new">
-    <p class="feature-tag">Tip</p>
-    <h2 class="feature-title">Unstuck</h2>
-    <p>Stuck behind a wall or on a ledge you can't get down from? Press <b>+</b>, open the <b>System</b> tab, and choose <b>Unstuck</b>. Link goes straight back to the entrance of the area you're in, and you keep every item, rupee and check.</p>
+    <p class="feature-tag">New Feature</p>
+    <h2 class="feature-title">Item Help</h2>
+    <p>Stuck and not sure where to go next? Press <b>+</b>, open the <b>System</b> tab, and choose <b>Item Help</b>. It tells you where the next item you need is, or any item you pick, and can give it to you right there.</p>
   </div>
   <div class="notice">
     <div class="notice-col">
@@ -387,6 +387,11 @@
       <p class="fixes-intro"><b>Needs testing</b> means the fix is in the randomizer now, but nobody has confirmed it in the game yet. If you try one, <a href="#" data-open-feedback>tell me how it went</a>.</p>
       <h3 class="fix-section">Fixes</h3>
       <ul class="fix-list">
+        <li class="fix" data-highlight="Item Help in the System menu" data-summary="Stuck? Item Help in the System menu tells you where the next item you need is, or any item you pick, and can give it to you right there. It's in every new seed, and no items move.">
+          <div class="fix-head"><span class="fix-date" translate="no">Dec 21, 2026</span><span class="fix-tag done">Added</span></div>
+          <p><b>Issue:</b> When you got stuck and didn't know where to go next, the only help was your spoiler log, outside the game. And if a bug kept you from an item, there was no way to get it at all.</p>
+          <p><b>Fix:</b> Press <b>+</b>, open the <b>System</b> tab, and choose <b>Item Help</b>, right under Unstuck. It warns you first that it shows spoilers. <b>The next item I need.</b> names the next item on your way to the end of the game and where it is. <b>Pick an item.</b> lets you choose any item, piece of gear or song, and tells you everywhere it was placed. Either way, <b>Take it.</b> gives it to you right there, and <b>Not now.</b> leaves it where it is. B always picks the safe answer (<b>Never mind.</b>, <b>Go back</b> or <b>Not now.</b>), and the skip button (X) closes Item Help from any message, just like it skips a cutscene. If you got stuck because something didn't work, please report it so we can fix it. Item Help is on by default. If you'd rather play without it, for example in a race, turn off <b>Item Help</b> under Hints &amp; Help. <b>No items move.</b> Make your seed again with the same seed and settings string, and if the verification code matches your spoiler log, swap in the new mod and keep your save.</p>
+        </li>
         <li class="fix" data-highlight="More things get shuffled" data-summary="The Hookshot, the Song of Time, Dampé's race prizes, two floor keys and the Business Scrub Seeds can all be anywhere now. This moves items in every seed, so keep your current mod if you're mid-game.">
           <div class="fix-head"><span class="fix-date" translate="no">Dec 20, 2026</span><span class="fix-tag testing">Needs testing</span></div>
           <p><b>Issue:</b> A few items never moved. Dampé's race always gave the Hookshot, so only the Longshot could be anywhere. Zelda always taught the Song of Time at the castle moat. With Keysanity on, the two small keys lying on the floor in the Bottom of the Well and the Shadow Temple stayed where they were, and the 13 chests with a Business Scrub Seed always held one.</p>
@@ -415,7 +420,7 @@
           <p><b>Issue:</b> BZ had all three Spiritual Stones, but Zelda's escape at the drawbridge never came, so there was no way on. Skip Child Zelda is meant to start you with the castle visit and the meeting with Zelda done. The mod wrote that starting point in a number format the game doesn't read, and the game skipped it without a word. So the castle visit started over from the beginning while the scenes that move it on already counted as seen, and Zelda's quest, which waits for that visit, never began. We first blamed some castle scenes for this, which was wrong. Zora's Fountain and Gerudo Fortress set to Open, and Free Scarecrow, start their quests further along the same way, so they never fully worked either: with the fountain open, King Zora still sat in the way. The tracker also showed Saria's gift on the bridge as not taken when Skip Saria's Farewell had already given it to you.</p>
           <p><b>Fix:</b> The mod writes those starting points the way the game reads them now, and our tests catch this kind of mistake. With the new mod, a game that's already going catches up by itself the first time you load it. <b>No items move.</b> Make your seed again with the same seed and settings string, and if the verification code matches your spoiler log, swap in the new mod and keep your save. If Zelda still doesn't flee once you have all three stones, drop your save in the <a href="savefix.html">Save Fixer</a>. It hasn't been tested in the game yet. The tracker counts Saria's gift now too. Thanks, BZ!</p>
         </li>
-        <li class="fix" data-highlight="Spoiler logs from a seed number" data-summary="The Spoiler Log page needs only your seed number or your mod now, and the site asks before it remembers your seeds.">
+        <li class="fix" data-summary="The Spoiler Log page needs only your seed number or your mod now, and the site asks before it remembers your seeds.">
           <div class="fix-head"><span class="fix-date" translate="no">Dec 20, 2026</span><span class="fix-tag done">Added</span></div>
           <p><b>Issue:</b> To get a spoiler log back, you needed the settings string the seed was made with, and most players don't keep it. The site also remembered the seeds you made in your browser without asking.</p>
           <p><b>Fix:</b> The <a href="spoiler.html">Spoiler Log</a> page now needs only your seed number, because ootrando.com keeps the settings each seed was made with. You can also give it your mod's .zip, or the tracker.json in the mod's folder, and new mods carry their settings inside. A seed made before December 18, 2026 can't be made again this way, because the randomizer has placed items differently since, so the page asks you to send it in instead. And the randomizer page now asks before it remembers your seeds in your browser. You can change your answer on the Spoiler Log page.</p>

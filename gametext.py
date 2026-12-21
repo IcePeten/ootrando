@@ -340,6 +340,9 @@ def catalog():
     add(skips.SIGN_TITLE, "Title on a wooden sign at the bridge out of Kokiri Forest.")
     add(skips.SIGN_BODY, "Text on that sign, under the title. Keep it short.")
     add(unstuck.TEXT, "A button in the System menu that warps you out when you're stuck. One or two short words.")
+    import stuckhelp
+    for text, note in stuckhelp.catalog().items():
+        add(text, note)
     add(scrubs.PITCH, "A Business Scrub's sales pitch opener; the item's name follows right after, then the game's "
                       "own 'it costs N rupees, want it?'. Keep the trailing space (none in Chinese or Japanese).")
     for kind, text in hints.TEMPLATES.items():

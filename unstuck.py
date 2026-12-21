@@ -52,6 +52,12 @@ def _table(b, at):
 
 
 def patch_layout(b):
+    return add_button(b, PANE, PANE_HASH, TEMPLATE_PANE)
+
+
+def add_button(b, pane, pane_hash, template):
+    """Adds a System menu button named pane, a copy of template one button's spacing lower. template must be the
+    layout's last pane. pane_hash is the hash every layout of the game gives that pane name."""
     b = bytearray(b)
     secs = _sections(b)
     pool_hdr, pool, pool_size = secs["StringPool"]
@@ -63,14 +69,14 @@ def patch_layout(b):
 
     p_names, p_ptrs, p_hashes, p_count = _table(b, pane_desc)
     panes = [_cstr(b, _u64(b, p_names + 8 * i)) for i in range(p_count)]
-    assert PANE not in panes
-    t_pane = panes.index(TEMPLATE_PANE)
+    assert pane not in panes
+    t_pane = panes.index(template)
     assert t_pane == p_count - 1
     t_rec = _u64(b, p_ptrs + 8 * t_pane)
 
     q_names, q_ptrs, q_hashes, q_count = _table(b, part_desc)
     parts = [_cstr(b, _u64(b, q_names + 8 * i)) for i in range(q_count)]
-    t_part = parts.index(TEMPLATE_PANE)
+    t_part = parts.index(template)
     t_part_rec = _u64(b, q_ptrs + 8 * t_part)
     header_end = min(p_names, p_ptrs, p_hashes)
     t_part_end = min([_u64(b, q_ptrs + 8 * i) for i in range(q_count) if _u64(b, q_ptrs + 8 * i) > t_part_rec]
@@ -89,7 +95,7 @@ def patch_layout(b):
         extra_strings.extend(s + b"\0")
         return off
 
-    name_rel = add_string(PANE.encode())
+    name_rel = add_string(pane.encode())
     index_rel = add_string(new_index_text)
 
     block = bytearray()
@@ -114,10 +120,10 @@ def patch_layout(b):
 
     p_names_new = [("str", _u64(b, p_names + 8 * i)) for i in range(p_count)] + [("new", name_rel)]
     p_ptrs_new = [("abs", _u64(b, p_ptrs + 8 * i)) for i in range(p_count)] + [("abs", rec_at)]
-    p_hash_new = [("abs", _u64(b, p_hashes + 8 * i)) for i in range(p_count)] + [("abs", PANE_HASH)]
+    p_hash_new = [("abs", _u64(b, p_hashes + 8 * i)) for i in range(p_count)] + [("abs", pane_hash)]
     q_names_new = [("str", _u64(b, q_names + 8 * i)) for i in range(q_count)] + [("new", name_rel)]
     q_ptrs_new = [("abs", _u64(b, q_ptrs + 8 * i)) for i in range(q_count)] + [("abs", new_part_at)]
-    q_hash_new = [("abs", _u64(b, q_hashes + 8 * i)) for i in range(q_count)] + [("abs", PANE_HASH)]
+    q_hash_new = [("abs", _u64(b, q_hashes + 8 * i)) for i in range(q_count)] + [("abs", pane_hash)]
 
     pending = []
     def place_array(values):

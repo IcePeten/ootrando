@@ -644,7 +644,13 @@
   "More things get shuffled": "更多東西會被打亂",
   "Every Great Fairy wakes up": "每位大妖精都會醒來",
   "Map markers by floor": "地圖標記依樓層顯示",
-  "Spoiler logs from a seed number": "用種子編號找回劇透日誌"
+  "Spoiler logs from a seed number": "用種子編號找回劇透日誌",
+  "Item Help": "道具求助",
+  "Stuck and not sure where to go next? Press <b>+</b>, open the <b>System</b> tab, and choose <b>Item Help</b>. It tells you where the next item you need is, or any item you pick, and can give it to you right there.": "卡住了，不知道接下來要去哪？按 <b>+</b>，打開<b>系統</b>分頁，選<b>道具求助</b>。它會告訴你下一件需要的道具在哪裡，或是你選的任何道具在哪裡，還能當場把它給你。",
+  "<b>Issue:</b> When you got stuck and didn't know where to go next, the only help was your spoiler log, outside the game. And if a bug kept you from an item, there was no way to get it at all.": "<b>問題：</b>卡關又不知道該去哪時，唯一的幫助只有遊戲外的劇透日誌。而如果有 bug 讓你拿不到某件道具，就完全沒辦法得到它。",
+  "<b>Fix:</b> Press <b>+</b>, open the <b>System</b> tab, and choose <b>Item Help</b>, right under Unstuck. It warns you first that it shows spoilers. <b>The next item I need.</b> names the next item on your way to the end of the game and where it is. <b>Pick an item.</b> lets you choose any item, piece of gear or song, and tells you everywhere it was placed. Either way, <b>Take it.</b> gives it to you right there, and <b>Not now.</b> leaves it where it is. B always picks the safe answer (<b>Never mind.</b>, <b>Go back</b> or <b>Not now.</b>), and the skip button (X) closes Item Help from any message, just like it skips a cutscene. If you got stuck because something didn't work, please report it so we can fix it. Item Help is on by default. If you'd rather play without it, for example in a race, turn off <b>Item Help</b> under Hints &amp; Help. <b>No items move.</b> Make your seed again with the same seed and settings string, and if the verification code matches your spoiler log, swap in the new mod and keep your save.": "<b>修正：</b>按 <b>+</b>，打開<b>系統</b>分頁，選「脫困」正下方的<b>道具求助</b>。它會先提醒你這會顯示劇透。<b>下一件需要的道具</b>會告訴你破關路上的下一件道具，以及它在哪裡。<b>選擇道具</b>可以讓你從道具、裝備和樂曲裡任選一件，並告訴你它被放在的所有地方。兩種情況下，選<b>拿走</b>就能當場拿到，選<b>現在不要</b>就讓它留在原處。B 鍵總是選擇安全的答案（<b>算了</b>、<b>返回</b>或<b>現在不要</b>），而跳過鍵（X）可以在任何一則訊息時關閉道具求助，就像跳過過場一樣。如果你是因為某些東西沒正常運作才卡住的，請告訴我們，好讓我們修好它。道具求助預設開啟。如果你想不用它來玩，比如在比賽裡，可以在「提示與幫助」裡關閉<b>道具求助</b>。<b>道具位置不會改變。</b>請用同樣的種子和設定代碼重新產生種子，如果驗證碼和你劇透日誌裡的一樣，就把模組換成新的，存檔繼續用。",
+  "Stuck? Item Help in the System menu tells you where the next item you need is, or any item you pick, and can give it to you right there. It's in every new seed, and no items move.": "卡關了？系統選單裡的「道具求助」會告訴你下一件需要的道具在哪裡，或是你選的任何道具在哪裡，還能當場把它給你。每個新種子裡都有，道具位置也不會改變。",
+  "Item Help in the System menu": "系統選單裡的道具求助"
  },
  "ui": {
   "Unknown error": "未知的錯誤",
@@ -1291,6 +1297,8 @@
   "Skip Child Zelda didn't take in your mod: the castle visit started over from the beginning and Zelda's quest never began, while the scenes that move them on already counted as seen. So her escape could never happen. Both are back in place: once you have the stones, her escape waits for you at the drawbridge in Hyrule Field.": "你的模組裡「跳過小時候的薩爾達」沒有生效：城堡拜訪從頭重新開始，薩爾達的任務一直沒有開始，而推進它們的場景卻已經算作看過了。所以她的逃離場景一直不會出現。現在兩者都恢復了：只要你拿到石頭，她的逃離場景就會在海拉魯平原的吊橋等著你。",
   "Seed {0} was made before the randomizer last changed where it places items, so this page can't make its log again. Send me your seed with Send feedback on the randomizer page, and I'll make you its spoiler log.": "種子 {0} 是在隨機器最近一次改變道具擺放方式之前產生的，所以這個頁面沒辦法重新產生它的日誌。在隨機器頁面用「回報意見」把種子傳給我，我來幫你產生它的劇透日誌。",
   "Also new since {0}: one more fix": "{0}以來的其他更新：還有 1 項修正",
-  "Also new since {0}: {1} more fixes and additions": "{0}以來的其他更新：還有 {1} 項修正與新增"
+  "Also new since {0}: {1} more fixes and additions": "{0}以來的其他更新：還有 {1} 項修正與新增",
+  "Adds Item Help to the System menu, under Unstuck. It tells you where the next item you need is, or any item you pick, and can give it to you. It's a spoiler, so it asks first.": "在系統選單的「脫困」下面加入「道具求助」。它會告訴你下一件需要的道具在哪裡，或是你選的任何道具在哪裡，還能把它給你。這算劇透，所以會先問你。",
+  "Adding Item Help to the System menu": "正在把道具求助加到系統選單"
  }
 }

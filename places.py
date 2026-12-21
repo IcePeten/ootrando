@@ -68,6 +68,7 @@ ITEM_NAMES = {
     "Item_Sword_Biggoron": "Biggoron's Sword", "Item_Mask_Truth": "Mask of Truth", "Item_AgonyStone": "Stone of Agony",
     "Item_Bottle_Milk": "Bottle of Lon Lon Milk", "Item_Scale_Silver": "Silver Scale",
     "Item_Scale_Gold": "Golden Scale", "Item_Ocarina_Fairy": "Fairy Ocarina", "Item_Token_Gerudo": "Gerudo Card",
+    "Item_Ocarina_Time": "Ocarina of Time", "Item_Bottle_Letter": "Ruto's Letter",
     "Item_ScrubBusinessSeed": "Business Scrub Seed",
 }
 

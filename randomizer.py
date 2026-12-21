@@ -39,6 +39,7 @@ import songs
 import standins
 import starting
 import story
+import stuckhelp
 import unstuck
 from msbt import Msbt
 from game import ROOT, Game
@@ -241,6 +242,7 @@ class Settings:
     merge_age_twins: bool = True
     shop_bombs_with_bag: bool = True
     falling_hearts: bool = False
+    help_button: bool = True  # Item Help in the System menu, see stuckhelp
     logic: str = "relaxed"
     old_crater: bool = False  # only in rescue links, see logic.location_rule
     old_spots: bool = False  # only in rescue links: the spots and rules from before December 16, 2026
@@ -322,9 +324,10 @@ CODE_WORDS = ["Deku Stick", "Deku Nut", "Slingshot", "Boomerang", "Bomb", "Bombc
               "Din's Fire", "Farore's Wind", "Nayru's Love", "Fire Arrow", "Ice Arrow", "Light Arrow",
               "Heart Container", "Skulltula Token", "Magic Bean"]
 COSMETIC_SETTINGS = ("cosmetics", "mod_name", "navi_controller")
-# A rescued seed keeps the code it was made with. Falling hearts moves no items, and adding it to the code would have
-# changed every earlier seed's code, which rescue links check before they rebuild a mod.
-NOT_IN_CODE = (*COSMETIC_SETTINGS, "old_crater", "old_spots", "old_ledges", "old_roof", "old_pool", "falling_hearts")
+# A rescued seed keeps the code it was made with. Falling hearts and Item Help move no items, and adding them to the code
+# would have changed every earlier seed's code, which rescue links check before they rebuild a mod.
+NOT_IN_CODE = (*COSMETIC_SETTINGS, "old_crater", "old_spots", "old_ledges", "old_roof", "old_pool", "falling_hearts",
+               "help_button")
 INTERNAL_SETTINGS = ("seed", "cosmetics", "mod_name", "lost_spots", "spot_flags", "navi_controller", "safe_breakables",
                      "old_crater", "old_spots", "old_ledges", "old_roof", "old_pool")
 
@@ -2304,6 +2307,11 @@ def build_mod(game, result, progress=None):
     hint_specs, result.hints = hints.build(result, game, settings.hints, collect)
     scrub_texts = scrubs.build(builder, scrub_items, scrub_talks)
     any_keys = settings.small_keys == "anywhere" or settings.boss_keys == "anywhere"
+    help_plan = None
+    if settings.help_button:
+        known_bools = {int(e["Hash"]) for e in builder.placement(GAMEDATA)["Data"]["Bool"]}
+        needed = required_locations(result) if settings.logic != "none" else None
+        help_plan = stuckhelp.Plan(result, needed, known_bools)
 
     def texts_for(tr):
         """Every message the randomizer writes, in one archive's language."""
@@ -2317,6 +2325,9 @@ def build_mod(game, result, progress=None):
             added.setdefault(name, {}).update(texts)
         added.setdefault(skips.SIGN_MSBT, {})[skips.SIGN_LABEL] = skips.sign_text(tr)
         added.setdefault(unstuck.MSBT, {})[unstuck.LABEL] = tr(unstuck.TEXT)
+        if settings.help_button:
+            added[unstuck.MSBT][stuckhelp.LABEL] = tr(stuckhelp.TEXT)
+            added.setdefault(keys.MSBT, {}).update(stuckhelp.texts(help_plan, settings.seed, tr))
         if rupoors:
             added.setdefault(keys.MSBT, {}).update(pickups.rupoor_text(tr))
         if made_standins:
@@ -2353,6 +2364,9 @@ def build_mod(game, result, progress=None):
         controller_fx.export(game, log=step)
     step("Adding Unstuck to the System menu")
     unstuck.build(game, builder)
+    if settings.help_button:
+        step("Adding Item Help to the System menu")
+        stuckhelp.build(game, builder, help_plan)
     step("Adding Randomizer to the title logo")
     for path, (data, size) in logo.build(game).items():
         builder.put_compressed(path, data, size)

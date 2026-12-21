@@ -1168,6 +1168,7 @@
 "Event/EventFlow/WarpEvent.bfevfl.zs",
 "Event/EventFlow/WaterTemple_Gimick.bfevfl.zs",
 "Event/EventSetting/EventSettingComponentList/Dm_Kokiri_0000.engine__event__EventSettingComponentList.bgyml",
+"Event/ResidentEventList/Default.engine__event__ResidentEventList.bgyml",
 "GameData/GameDataList.Product.110.byml.zs",
 "Logic/DeathMountainCrater_Adult_Prefab_e63c.logic.module.ainb",
 "Logic/KokiriForest_Child_Level_Npc_Kokiri_Saria_Child_a766.logic.module.ainb",
