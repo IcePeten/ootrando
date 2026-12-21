@@ -1207,6 +1207,71 @@ def open_fountains(game, builder):
                     actor["Presence"] = {"FlagName": skips.SKIP_FLAG, "IsCheckLazy": False, "IsNegation": True}
 
 
+TRIFORCE_FLOW = "Event/EventFlow/TriForcePoint.bfevfl.zs"
+FAIRY_FLOWS = ["Dm_FairyFountain_Din", "Dm_FairyFountain_Power", "Dm_FairyFountain_Frore", "Dm_FairyFountain_Nayru",
+               "Dm_FairyFountain_Wisdom", "Dm_FairyFountain_Courage"]
+FAIRY_PRICES = [f"GreatFairy_Price{n}" for n in range(1, 7)]  # what the offering question shows, by fountain
+FIRST_WALLET = 200  # rupees Item_Wallet_Small holds
+
+
+def fairies_for_everyone(game, builder):
+    """Every Great Fairy answers Zelda's Lullaby, and none asks for more rupees than the first wallet holds.
+
+    The Triforce symbol in a fountain only wakes the fairy on Death Mountain's summit until you own Din's Fire, which in
+    the game she gives you; everywhere else Navi says to go there first. And the fairies at the Colossus and Ganon's
+    Castle ask for 300 and 500 rupees, which only an Adult's Wallet holds. The logic counts neither (it counts no
+    rupees anywhere; scrubs stay under the first wallet too), so both go, in every seed."""
+    from evfl.event import SubFlowEvent, SwitchEvent
+
+    f = evfl.EventFlow()
+    f.read(builder.current(TRIFORCE_FLOW))
+    gates = []
+    for ev in f.flowchart.events:
+        d = ev.data
+        if isinstance(d, SwitchEvent) and d.actor_query.v.v == "EventQueryFairyFountainSelectSpecialAbility":
+            for case in d.cases.values():
+                gate = case.v.data
+                params = dict(gate.params.data) if getattr(gate, "params", None) else {}
+                if isinstance(gate, SwitchEvent) and params.get("GameDataName") == "IsGet.Item_DinFire":
+                    gates.append(case.v)
+    if not gates:
+        raise LookupError("TriForcePoint no longer checks Din's Fire where the randomizer expects it")
+    for gate in {id(g): g for g in gates}.values():
+        _set_param(gate.data.params, "GameDataName", skips.SKIP_FLAG)  # always true: case 0, the fairy wakes
+    out = io.BytesIO()
+    f.write(out)
+    builder.put(TRIFORCE_FLOW, out.getvalue())
+
+    for name in FAIRY_FLOWS:
+        path = f"Event/EventFlow/{name}.bfevfl.zs"
+        f = evfl.EventFlow()
+        f.read(builder.current(path))
+        changed = False
+        for ev in f.flowchart.events:
+            d = ev.data
+            params = getattr(d, "params", None)
+            if params is None or "Value" not in params.data:
+                continue
+            value = params.data["Value"]
+            value = value.v if hasattr(value, "v") else value
+            asks = isinstance(d, SwitchEvent) and d.actor_query.v.v == "EventQueryHasRuppe"
+            pays = isinstance(d, SubFlowEvent) and d.entry_point_name == "Pay"
+            if asks and value > FIRST_WALLET:
+                _set_param(params, "Value", FIRST_WALLET)
+                changed = True
+            elif pays and -value > FIRST_WALLET:
+                _set_param(params, "Value", -FIRST_WALLET)
+                changed = True
+        if changed:
+            out = io.BytesIO()
+            f.write(out)
+            builder.put(path, out.getvalue())
+    prices = {mmh3.hash(n, signed=False) for n in FAIRY_PRICES}
+    for entry in builder.placement(GAMEDATA)["Data"]["Int"]:
+        if int(entry.get("Hash", -1)) in prices and entry["DefaultValue"] > FIRST_WALLET:
+            entry["DefaultValue"] = FIRST_WALLET
+
+
 def close_kakariko_gate(game, builder):
     path = next(iter(game.glob(f"Banc/KakarikoVillage/{GATE_STEM}.bcett.byml.zs")))
     actors = builder.placement(path)["Actors"]
@@ -2120,7 +2185,8 @@ def build_mod(game, result, progress=None):
             continue
         npc = loc.data["npc"]
         prog = progressive.chain_of(loc.item)
-        rewrite = prog or not (loc.fixed or loc.item == loc.data["item"])
+        # A scene is left as the game wrote it only when it already gives this spot's item (see npcs "flow_item").
+        rewrite = prog or loc.item != npc.get("flow_item", loc.data["item"])
         path = f"Event/EventFlow/{npc['flow']}.bfevfl.zs"
         if path not in flows:
             f = evfl.EventFlow()
@@ -2166,6 +2232,7 @@ def build_mod(game, result, progress=None):
         skulltulas_anytime(game, builder)
     if settings.open_fairy_fountains:
         open_fountains(game, builder)
+    fairies_for_everyone(game, builder)
     if settings.kakariko_gate != "open":
         close_kakariko_gate(game, builder)
     separate_letter(builder)

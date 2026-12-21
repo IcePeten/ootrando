@@ -5,9 +5,13 @@ NPC_GIFTS = [
         "rule": "C_GCDarunia & Saria", "accepts": "chest",
     },
     {
+        # The remake swapped the two first fountains: Hyrule Castle's plays Dm_FairyFountain_Power (the spin
+        # attack gift) and Death Mountain's summit plays Dm_FairyFountain_Din. The spots keep the places, rules and
+        # items they always had in the randomizer (so no item moves), and each one's item goes into the scene that
+        # plays at its place. "flow_item" is what that scene gives in the unmodified game.
         "id": "GreatFairyDin", "name": "Great Fairy (Din's Fire)", "area": "HyruleCastle", "item": "Item_DinFire",
-        "flow": "Dm_FairyFountain_Din", "events": {"Event212": ["ActorName"]}, "flag_event": "Event78",
-        "rule": "C_HC & BombBag & Lullaby", "accepts": "flagged",
+        "flow": "Dm_FairyFountain_Power", "events": {"Event141": ["ActorName"]}, "flag_event": "Event11",
+        "flow_item": "Item_FairyBless_MP", "rule": "C_HC & BombBag & Lullaby", "accepts": "flagged",
     },
     {
         "id": "GreatFairyFarore", "name": "Great Fairy (Farore's Wind)", "area": "ZoraFountain",
@@ -219,8 +223,9 @@ NPC_GIFTS = [
     },
     {
         "id": "GreatFairyMagic", "name": "Great Fairy (Magic Meter)", "area": "DeathMountainTrail",
-        "item": "Item_FairyBless_MP", "flow": "Dm_FairyFountain_Power", "events": {"Event141": ["ActorName"]},
-        "flag_event": "Event11", "rule": "((C_DMTSummit & BombBag) | (A_DMTSummit & (BombBag | Hammer))) & Lullaby",
+        "item": "Item_FairyBless_MP", "flow": "Dm_FairyFountain_Din", "events": {"Event212": ["ActorName"]},
+        "flag_event": "Event78", "flow_item": "Item_DinFire",
+        "rule": "((C_DMTSummit & BombBag) | (A_DMTSummit & (BombBag | Hammer))) & Lullaby",
         "accepts": "flagged", "setting": "shuffle_great_fairies",
     },
     {

@@ -8,7 +8,8 @@ says, that every formula asks about flags that exist and is well formed, that ev
 game reads there, that no map has more markers than it can show and the mod carries the code patch for their floors,
 that every event lists the flows it calls (the game freezes when
 one is missing), that nobody walks away from an invisible wall only they can open, that adult Link can always go back to his
-childhood, that the website's folder route asks for every game file the mod is made from, and that the mod puts back
+childhood, that every Great Fairy wakes without Din's Fire, asks for no more than the first wallet holds and gives the
+item of the spot at her fountain, that the website's folder route asks for every game file the mod is made from, and that the mod puts back
 every file an older seed could have left behind (mod_files.py). Mods after the first get random cosmetics and models.
 Exits with 1 if anything is wrong."""
 import json
@@ -33,6 +34,7 @@ import keys
 import mod
 import mod_files
 import options as opts
+import progressive
 import randomizer
 import selftest
 import story
@@ -166,6 +168,43 @@ def marker_problems(builder):
     return out
 
 
+def fairy_problems(g, result, plain):
+    """Every Great Fairy wakes without Din's Fire, asks for no more than the first wallet holds, and gives the item of
+    the spot at her own fountain (the castle and summit scenes are the other way round from their names)."""
+    from evfl.event import SwitchEvent
+
+    def read(path):
+        return plain.get(path) or g.read(path)
+
+    out = []
+    for ev in flowchart(read(randomizer.TRIFORCE_FLOW)).events:
+        d = ev.data
+        if isinstance(d, SwitchEvent) and d.actor_query.v.v == "EventQueryFairyFountainSelectSpecialAbility":
+            for case in d.cases.values():
+                params = dict(case.v.data.params.data) if getattr(case.v.data, "params", None) else {}
+                waits = "a Great Fairy still waits for Din's Fire"
+                if str(params.get("GameDataName")) == "IsGet.Item_DinFire" and waits not in out:
+                    out.append(waits)
+    given = {}
+    for name in randomizer.FAIRY_FLOWS:
+        given[name] = set()
+        for ev in flowchart(read(f"Event/EventFlow/{name}.bfevfl.zs")).events:
+            d = ev.data
+            params = dict(d.params.data) if getattr(d, "params", None) else {}
+            value = params.get("Value")
+            value = getattr(value, "v", value)
+            if isinstance(d, SwitchEvent) and d.actor_query.v.v == "EventQueryHasRuppe" and value > randomizer.FIRST_WALLET:
+                out.append(f"{name} asks for {value} rupees")
+            item = getattr(params.get("ActorName"), "v", params.get("ActorName"))
+            if isinstance(d, SubFlowEvent) and item:
+                given[name].add(str(item))
+    for loc in result.locations:
+        npc = loc.data.get("npc") or {}
+        if npc.get("flow") in given and not progressive.chain_of(loc.item) and loc.item not in given[npc["flow"]]:
+            out.append(f"{npc['flow']} doesn't give {npc['id']}'s {loc.item} (it gives {sorted(given[npc['flow']])})")
+    return out
+
+
 def event_problems(g, plain):
     def read(path):
         return plain.get(path) or g.read(path)
@@ -246,6 +285,7 @@ def main():
             wrong += shelf_problems(g, builder.plain, result) + formula_problems(builder.plain)
             wrong += type_problems(g, builder.plain) + shape_problems(g, builder.plain) + marker_problems(builder)
             wrong += event_problems(g, builder.plain) + guard_problems(builder.plain) + pedestal_problems(builder.plain)
+            wrong += fairy_problems(g, result, builder.plain)
             if n == 0 and hints.stones(g) != hints.stones(None):
                 # The Spoiler Log page places hints from the saved list: it must be the game's.
                 wrong.append("data/gossip_stones.json doesn't match the game's Gossip Stones: run py hints.py")

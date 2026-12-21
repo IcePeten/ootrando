@@ -22,12 +22,12 @@ SONG_ITEMS = {
 # Gifts whose scene the game remembers by itself (HavePlayedEvent.<scene>). Mods made before December 20, 2026 only
 # set our own flag for a gift that had a map marker, so for saves on those mods the tracker goes by the scene. Each one
 # is a scene that gives the gift on every path through it, and no setting marks it as played ahead of time. Skip
-# Saria's Farewell marks hers just before it gives her gift.
+# Saria's Farewell marks hers just before it gives her gift. The two Great Fairies at Hyrule Castle and Death
+# Mountain's summit aren't here: older mods gave each one's item in the other's scene, so the scene can't tell which.
 GIFT_SCENES = {
     "Darunia": "Dm_Goron_0030", "SariaOcarina": "Dm_Kokiri_0155", "MoatOcarina": "Dm_MelodyGet_Time",
     "ZeldaLetter": "Dm_HrlCastle_0050", "LightArrows": "Dm_TimeTemple_0130",
-    "GreatFairyDin": "Dm_FairyFountain_Din", "GreatFairyFarore": "Dm_FairyFountain_Frore",
-    "GreatFairyNayru": "Dm_FairyFountain_Nayru", "GreatFairyMagic": "Dm_FairyFountain_Power",
+    "GreatFairyFarore": "Dm_FairyFountain_Frore", "GreatFairyNayru": "Dm_FairyFountain_Nayru",
     "GreatFairyDoubleMagic": "Dm_FairyFountain_Wisdom", "GreatFairyDoubleDefense": "Dm_FairyFountain_Courage",
     "ForestStageSkull": "LostWood_ScrubForestStageElder_SkullMaskFirst",
     "ForestStageTruth": "LostWood_ScrubForestStageElder_TrueMaskFirst",
