@@ -14,7 +14,10 @@ ITEMS = {
     "boomerang": {"label": "Boomerang", "pouch": {"Item_Boomerang": 1}, "logic": ["Boomerang"], "pool": "Item_Boomerang"},
     "bow": {"label": "Fairy Bow", "pouch": {"Weapon_Range_Bow": 1, "Item_Quiver_Small": 1, "Item_Arrow_Normal": 30},
             "logic": ["Bow"]},
-    "hookshot": {"label": "Hookshot", "pouch": {"Item_Hookshot": 1}, "logic": ["Hookshot"]},
+    # The Hookshot itself: adult Link uses it (logic.HOOKSHOT_EVENTS). Seeds from before it was in the item pool
+    # (Settings.pool_before_fix) counted it as usable from the start, and keep doing so.
+    "hookshot": {"label": "Hookshot", "pouch": {"Item_Hookshot": 1}, "logic": ["HookshotItem"],
+                 "old_logic": ["Hookshot"]},
     "hammer": {"label": "Megaton Hammer", "pouch": {"Item_Hammer": 1}, "logic": ["Hammer"], "pool": "Item_Hammer"},
     "lens": {"label": "Lens of Truth", "pouch": {"Armor_GlassTruth": 1}, "logic": ["Lens"], "pool": "Item_GlassTruth"},
     "bracelet": {"label": "Goron's Bracelet", "pouch": {"Armor_Child_Gauntlet_Goron": 1}, "logic": ["GoronBracelet"]},
@@ -45,7 +48,7 @@ def collect(settings):
         for name, count in pick["pouch"].items():
             pouch[name] = max(pouch.get(name, 0), count)
         songs += pick.get("songs", [])
-        tokens.update(pick["logic"])
+        tokens.update(pick.get("old_logic", pick["logic"]) if settings.pool_before_fix else pick["logic"])
     return pouch, songs, tokens
 
 

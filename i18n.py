@@ -18,7 +18,7 @@ LANGS = {
 HTML_LANG = {"zh-hans": "zh-Hans", "zh-hant": "zh-Hant"}
 
 SKIP_TAGS = {"script", "style", "code", "pre", "kbd", "samp", "svg", "textarea", "noscript"}
-ATTRS = ("alt", "title", "aria-label", "placeholder", "data-summary")
+ATTRS = ("alt", "title", "aria-label", "placeholder", "data-summary", "data-highlight")
 META_NAMES = {"description", "og:title", "og:description", "twitter:title", "twitter:description"}
 
 JS_SOURCES = [WEB / "app.js", WEB / "lab.js", WEB / "savefix.js", WEB / "savefix-page.js",

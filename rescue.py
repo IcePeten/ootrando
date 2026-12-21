@@ -8,6 +8,8 @@ values to write are saved in web/rescue/<random number>.json. After the next dep
 --number <n> writes a link you already gave out again, under the same number.
 --add, with --number, puts this seed on that link next to the seeds already there, for a player with more than one. The
 page picks the one their save is from. A seed only the mod is wrong for can leave out --give, and its save is left as it is.
+--old-pool is for seeds made before the Hookshot, the Song of Time, the floor keys and the Business Scrub Seeds joined the
+item pool, on December 20, 2026.
 --old-roof is for seeds made before the roof of Impa's house got its rule, on December 17, 2026.
 --old-ledges is for seeds made before the Magic Bean, scarecrow and Gerudo Valley rules, fixed late on December 16, 2026.
 --old-spots is for seeds made before the spots and rules fixed on December 16, 2026, which moved items in every seed.
@@ -31,6 +33,7 @@ LINK = "https://ootrando.com/rescue.html#{0}"
 AMMO = {"Item_Bomb": "bombs", "Item_DekuStick": "Deku Sticks", "Item_DekuNut": "Deku Nuts", "Item_DekuSeed": "Deku Seeds",
         "Item_Arrow_Normal": "arrows"}
 PROOF = 24
+OLD_SWITCHES = ("old_crater", "old_spots", "old_ledges", "old_roof", "old_pool")
 
 
 def _h(name):
@@ -133,7 +136,7 @@ def make(options, seed, gives, empties, why=""):
         plan["adds"] = {str(h): n for h, n in adds.items()}
 
     start = result.settings.start_state() | {t for g in gifts for t in g["logic"]}
-    if result.settings.spots_before_fix or result.settings.old_ledges or result.settings.old_roof:
+    if result.settings.pool_before_fix:
         judge_by_today(result)
     for l in spots:
         l.item = None
@@ -168,12 +171,12 @@ def main():
     p.add_argument("--old-spots", action="store_true")
     p.add_argument("--old-ledges", action="store_true")
     p.add_argument("--old-roof", action="store_true")
+    p.add_argument("--old-pool", action="store_true")
     a = p.parse_args()
     if a.add and not a.number:
         p.error("--add needs --number, the link to add this seed to")
     sys.stdout.reconfigure(encoding="utf-8")
-    options = {**read_settings(a.settings), **{name: True for name in ("old_crater", "old_spots", "old_ledges", "old_roof")
-                                               if getattr(a, name)}}
+    options = {**read_settings(a.settings), **{name: True for name in OLD_SWITCHES if getattr(a, name)}}
     plan, finishable, code = make(options, a.seed, a.give, a.empty, a.why)
     print(f"seed {a.seed}, verification code: {', '.join(code)}")
     print("gives:", "; ".join(plan["gives"]) or "nothing, the save stays as it is")

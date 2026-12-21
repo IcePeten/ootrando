@@ -16,6 +16,7 @@ import progressive
 
 SMALL_KEY = "Item_Dungeon_SmallKey"
 BOSS_KEY = "Item_Dungeon_BossKey"
+FLOOR_KEY = "Obj_Dungeon_SmallKey"
 SMALL = "Rando_SmallKey_"
 BOSS = "Rando_BossKey_"
 MARK = "Rando_Mark_"
@@ -81,8 +82,14 @@ def name(item):
 
 
 def spots(settings, locations, enabled):
+    """The spots whose key Keysanity puts in the item pool. The keys lying on the floor of Bottom of the Well and the
+    Shadow Temple joined on December 20, 2026 (see Settings.pool_before_fix), when floor items are shuffled too."""
     out = []
     for d in locations:
+        if d["kind"] == "floor" and d["actor"] == FLOOR_KEY and settings.small_keys == "anywhere" \
+                and d["area"] in VANILLA_SMALL and not settings.pool_before_fix and enabled(settings, d):
+            out.append({**d, "item": SMALL_KEY})
+            continue
         if d["kind"] != "chest" or not enabled(settings, d):
             continue
         if d["item"] == SMALL_KEY and settings.small_keys == "anywhere" and d["area"] in VANILLA_SMALL:

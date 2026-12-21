@@ -1068,42 +1068,84 @@ function setupCarousels() {
   });
 }
 
-function setupLatestFixes() {
-  const list = $("latest-fixes");
-  if (!list) return;
-  document.querySelectorAll("#view-fixes .fix:not(.roadmap)").forEach((fix, i) => {
-    if (i >= 3) return;
-    const li = document.createElement("li");
-    const time = document.createElement("time");
-    time.textContent = fix.querySelector(".fix-date").textContent;
-    const p = fix.querySelector("p");
-    const text = fix.dataset.summary || p.textContent.replace(/^[^:]+:\s*/, "");
-    li.append(time, text);
-    list.append(li);
-  });
+// What's New, at the top of the page: the Fixes entries of the last week. Entries with a data-highlight headline
+// become the cards (newest first, the first one wide), and the rest fold away underneath.
+const NEWS_DAYS = 7;
+const NEWS_CARDS = 4;
+
+const fixDay = fix => Date.parse(fix.querySelector(".fix-date").textContent);
+const fixSummary = fix => fix.dataset.summary || fix.querySelector("p:not(.request-from)").textContent.replace(/^[^:]+:\s*/, "");
+
+function localDay(ms) {
+  try {
+    return new Intl.DateTimeFormat(document.documentElement.lang || undefined, { month: "long", day: "numeric" }).format(new Date(ms));
+  } catch {
+    return new Date(ms).toDateString();
+  }
 }
 
-function setupUpdateNews() {
-  const box = $("update-news");
-  if (!box) return;
-  const since = Date.parse(box.dataset.since);
-  const list = $("update-list");
-  document.querySelectorAll("#view-fixes .fix:not(.roadmap)").forEach((fix) => {
-    const tag = fix.querySelector(".fix-tag");
-    if (Date.parse(fix.querySelector(".fix-date").textContent) < since || tag.classList.contains("broken")) return;
-    const p = fix.querySelector("p:not(.request-from)");
+function openFix(fix) {
+  showView("fixes");
+  fix.scrollIntoView({ behavior: "smooth", block: "center" });
+  fix.classList.remove("flash");
+  void fix.offsetWidth;
+  fix.classList.add("flash");
+}
+
+function fixLink(fix, text) {
+  const a = document.createElement("a");
+  a.href = "#";
+  a.textContent = text;
+  a.onclick = e => { e.preventDefault(); openFix(fix); };
+  return a;
+}
+
+function testingNote(fix, className) {
+  if (!fix.querySelector(".fix-tag.testing")) return [];
+  const note = document.createElement("span");
+  note.className = className;
+  note.textContent = T("needs testing");
+  return [" ", note];
+}
+
+function setupNews() {
+  const cards = $("highlights"), more = $("update-list");
+  if (!cards || !more) return;
+  const fixes = [...document.querySelectorAll("#view-fixes .fix:not(.roadmap)")]
+    .filter(fix => !fix.querySelector(".fix-tag.broken") && !isNaN(fixDay(fix)));
+  if (!fixes.length) return;
+  const newest = Math.max(...fixes.map(fixDay));
+  const recent = fixes.filter(fix => fixDay(fix) > newest - NEWS_DAYS * 864e5);
+  const top = recent.filter(fix => fix.dataset.highlight).slice(0, NEWS_CARDS);
+  cards.style.setProperty("--cols", Math.max(1, top.length - 1));
+  top.forEach(fix => {
     const li = document.createElement("li");
-    li.textContent = fix.dataset.summary || p.textContent.replace(/^[^:]+:\s*/, "");
-    if (tag.classList.contains("testing")) {
-      const note = document.createElement("span");
-      note.className = "update-testing";
-      note.textContent = "needs testing";
-      li.append(" ", note);
-    }
-    list.append(li);
+    li.className = "highlight";
+    const meta = document.createElement("p");
+    meta.className = "highlight-meta";
+    const time = document.createElement("time");
+    time.textContent = localDay(fixDay(fix));
+    meta.append(time, ...testingNote(fix, "highlight-testing"));
+    const title = document.createElement("h3");
+    title.className = "highlight-title";
+    title.append(fixLink(fix, fix.dataset.highlight));
+    const text = document.createElement("p");
+    text.className = "highlight-text";
+    text.textContent = fixSummary(fix);
+    li.append(meta, title, text);
+    cards.append(li);
   });
-  $("update-count").textContent = list.children.length;
-  box.hidden = !list.children.length;
+  cards.hidden = !top.length;
+  const rest = recent.filter(fix => !top.includes(fix));
+  rest.forEach(fix => {
+    const li = document.createElement("li");
+    li.append(fixLink(fix, fixSummary(fix)), ...testingNote(fix, "update-testing"));
+    more.append(li);
+  });
+  const since = localDay(Math.min(...recent.map(fixDay)));
+  $("update-more").textContent = rest.length === 1 ? T("Also new since {0}: one more fix", since)
+    : T("Also new since {0}: {1} more fixes and additions", since, rest.length);
+  $("update-news").hidden = !rest.length;
 }
 
 function setupFeedback() {
@@ -1228,8 +1270,7 @@ function showView(name) {
 
 async function init() {
   renderInstall();
-  setupLatestFixes();
-  setupUpdateNews();
+  setupNews();
   setupCarousels();
   setupFeedback();
   setupGallery();

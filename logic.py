@@ -12,7 +12,7 @@ PROGRESSION = {
     "Item_GlassTruth": "Lens",
     "Item_Hammer": "Hammer",
     "Item_Range_Bow": "Bow",
-    "Item_Hookshot": "Hookshot",
+    "Item_Hookshot": "HookshotItem",
     "Item_Longshot": "Longshot",
     "Item_HeavyBoot": "IronBoots",
     "Item_HoverBoot": "HoverBoots",
@@ -43,7 +43,10 @@ PROGRESSION = {
 EVENTS = {
     "Ocarina": "FairyOcarina | OcarinaOfTime",
     "StonesAtMoat": "C_Field & DekuTreeBeaten & DodongosBeaten & JabuBeaten",
-    "adult": "C_Field & (OpenDoorOfTime | (StonesAtMoat & Ocarina))",
+    # The Door of Time opens to the Song of Time once the moat scene has played. Until December 20, 2026 the scene
+    # always taught the song, so this was StonesAtMoat & Ocarina; it still is wherever the song stays there.
+    "adult": "C_Field & (OpenDoorOfTime | (StonesAtMoat & Time))",
+    # Dampé's race gave the Hookshot to every adult Link. HOOKSHOT_EVENTS takes over where it can be anywhere.
     "Hookshot": "adult",
     "GateOpen": "ZeldasLetter | OpenKakarikoGate",
     "Dive": "SilverScale | GoldScale",
@@ -468,11 +471,56 @@ SAFE_DUNGEON_ITEMS = {
     "IceCavern": "IronBoots",
 }
 
+# From December 20, 2026 the Hookshot is in the item pool (see Settings.pool_before_fix). Until then Dampé's race gave it
+# to every adult Link, so no rule had to ask for it. These do, wherever the game's hookshot targets or the original
+# game's layout need it; where it wasn't clear, they ask for it anyway. The Longshot counts as a Hookshot.
+HOOKSHOT_EVENTS = {
+    "Hookshot": "adult & (HookshotItem | Longshot)",
+    # The bridge from Goron City's side of the crater to the Fire Temple is broken: the Hookshot or the Hover Boots get
+    # across, and the Bolero of Fire lands past it.
+    "A_DMCCentral": "Tunic_Goron & ((adult & Bolero) | ((A_DMCLower | A_DMCUpper) & (Hookshot | HoverBoots)))",
+}
+# The tree branch up to the Forest Temple's door, and the Water Temple all over.
+HOOKSHOT_ENTRIES = {"ForestTemple": "Hookshot", "WaterTemple": "Hookshot"}
+# Past the Shadow Temple's wind, the Spirit Temple's last door, and the Training Ground's hookshot rooms.
+HOOKSHOT_DONE = {"ShadowTemple": "Hookshot", "SpiritTemple": "Hookshot", "GerudoTrainingGround": "Hookshot"}
+HOOKSHOT_ROOMS = {
+    *(("FireTemple", r) for r in (2, 5, 8)),
+    *(("ShadowTemple", r) for r in (12, 13, 14, 15, 16, 17, 19, 20, 21, 24, 30, 31)),
+    *(("SpiritTemple", r) for r in (14, 29)),
+    *(("GerudoTrainingGround", r) for r in (2, 3, 6, 7, 9, 10)),
+    *(("InsideGanonCastle", r) for r in (3, 8, 10, 14, 16)),
+}
+HOOKSHOT_ROOM_RULES = {("GerudoTrainingGround", 5): "Longshot | (HoverBoots & Hookshot)"}
+HOOKSHOT_CHECKS = {
+    "DodongoCavern:06011": "(DCChild & Boomerang) | (DCAdult & Hookshot)",
+    "SpiritTemple:28435": "SpiritAdult & Lullaby & (Hookshot | HoverBoots)",
+    "SpiritTemple:41804": "SpiritAdult & Hookshot",
+    "SpiritTemple:34931": "(SpiritAdult & Hookshot) | (SpiritChild & Boomerang)",
+    "SpiritTemple:74946": "(SpiritAdult & Hookshot) | (SpiritChild & Boomerang)",
+    "SpiritTemple:95114": "SpiritAdult & Time & (Hookshot | Bow)",
+    "HyruleField:60331": "A_LH & IronBoots & Hookshot",
+    "DesertColossus:17210": "A_Colossus & Hookshot",
+    "GerudoValley:61465": "A_GF & Hookshot",
+    "GerudoValley:53934": "A_GF & Hookshot",
+    "GerudoFortress:52038": "A_GF & GerudoCard & Hookshot",
+    "ZoraFountain:03742": "(C_ZF & Boomerang) | (A_ZF & SilverGauntlets & (BombBag | Hammer) & Hookshot)",
+}
+HOOKSHOT_TRIALS = {"Spirit": "Hookshot", "Light": "Hookshot"}
+# A Gold Skulltula's token stays where it dies: on a wall adult Link reaches it with the Hookshot.
+HOOKSHOT_SKULLTULA_KINDS = {"wall"}
+MIXED_DUNGEONS = {"DodongoCavern", "SpiritTemple"}
+
 EXCLUDED_EVENTS = ("MiniGame_",)
 EXCLUDED_AREAS = {"DreamWorld"}
-EXCLUDED_ITEMS = {"Item_Dungeon_SmallKey", "Item_Dungeon_BossKey", "Obj_MiniGame_SmallKey",
-                  "Item_ScrubBusinessSeed"}
+# Dampé's race prizes for the first race and the timed one. The race picks which chest comes up, so the rupee chests
+# that stand in for them on later runs stay as they are.
+DAMPE_PRIZES = {"16041366920820397198", "5534919361313859554"}
+EXCLUDED_ITEMS = {"Item_Dungeon_SmallKey", "Item_Dungeon_BossKey", "Obj_MiniGame_SmallKey"}
+# Only in seeds made before December 20, 2026 (Settings.pool_before_fix).
+OLD_EXCLUDED_ITEMS = {"Item_ScrubBusinessSeed"}
 EXCLUDED_ACTORS = ("Obj_HrlCity_Shop_TBox", "Obj_Dungeon_SmallKey", "Shop_Mask_", "Item_OrnamentalBottle_Milk")
+FLOOR_KEY = "Obj_Dungeon_SmallKey"
 TREASURE_PRIZE = "16881481538337649070"
 
 _DATA = json.loads((Path(__file__).resolve().parent / "data" / "logic_data.json").read_text())
@@ -545,18 +593,25 @@ def _any(*parts):
     return " | ".join(f"({p})" for p in parts)
 
 
-def configure(overrides=None, bridge="vanilla", trials=6, small_keys=None, boss_keys=None):
+def dungeon_entry(area, hookshot=False):
+    return _all(DUNGEONS[area][1], HOOKSHOT_ENTRIES.get(area) if hookshot else None)
+
+
+def configure(overrides=None, bridge="vanilla", trials=6, small_keys=None, boss_keys=None, hookshot=False):
+    """hookshot: the Hookshot is in the item pool, so the rules that need it ask for it (see HOOKSHOT_EVENTS)."""
     global _EVENT_RULES
     SMALL_KEYS.clear()
     SMALL_KEYS.update(small_keys or {})
     events = dict(BASE_EVENTS)
-    for area, (event, entry, done) in DUNGEONS.items():
+    if hookshot:
+        events.update(HOOKSHOT_EVENTS)
+    for area, (event, _, done) in DUNGEONS.items():
         needs = SMALL_KEYS.get(area, []) + ([boss_keys[area]] if boss_keys and area in boss_keys else [])
-        events[event] = _all(entry, done, *needs)
+        events[event] = _all(dungeon_entry(area, hookshot), done, HOOKSHOT_DONE.get(area) if hookshot else None, *needs)
     events.update(overrides or {})
     if isinstance(trials, int):
         trials = list(TRIAL_RULES)[:max(0, min(6, trials))]
-    tower = [TRIAL_RULES[t] for t in trials]
+    tower = [_all(TRIAL_RULES[t], HOOKSHOT_TRIALS.get(t) if hookshot else None) for t in trials]
     events["GanonBridge"] = BRIDGE_RULES.get(bridge, BRIDGE_RULES["vanilla"])
     events["GanonTower"] = _all("GanonBridge", *(["LightArrows & Bow & Magic"] + tower if tower else []))
     ganon_needs = SMALL_KEYS.get("InsideGanonCastle", []) + (
@@ -606,26 +661,35 @@ def ages(loc):
     return child, adult
 
 
-def location_rule(loc, level="safe", old_crater=False, old_spots=False, old_ledges=False, old_roof=False):
+def location_rule(loc, level="safe", old_crater=False, old_spots=False, old_ledges=False, old_roof=False,
+                  hookshot=False):
     """What it takes to reach a spot. The old_ switches are for seeds made before those rules were corrected: the
     right rules move their items, so the mod wouldn't match the player's save anymore. A spot the game holds more than
-    once, like a shop's shelf, is in reach as soon as one of its copies is."""
+    once, like a shop's shelf, is in reach as soon as one of its copies is. hookshot: see configure."""
     if level == "none":
         return rule("true")
-    texts = [_dungeon_rule(d, level) if d["area"] in DUNGEONS
-             else _overworld_rule(d, old_crater, old_spots, old_ledges, old_roof)
+    texts = [_dungeon_rule(d, level, hookshot) if d["area"] in DUNGEONS
+             else _overworld_rule(d, old_crater, old_spots, old_ledges, old_roof, hookshot)
              for d in [loc, *loc.get("copies", [])]]
     return rule(texts[0] if len(texts) == 1 else _any(*dict.fromkeys(texts)))
 
 
-def _dungeon_rule(loc, level):
+def _dungeon_rule(loc, level, hookshot=False):
     area = loc["area"]
-    beaten, entry, _ = DUNGEONS[area]
+    beaten = DUNGEONS[area][0]
     if loc.get("actor") == "Obj_Heart_Container":
         return beaten
-    parts = [entry, ROOM_RULES.get((area, loc["room"])), DUNGEON_CHECKS.get(check_key(loc))]
-    if loc["kind"] == "skulltula" and check_key(loc) not in DUNGEON_CHECKS:
-        parts.append("Boomerang" if area in CHILD_DUNGEONS else "true")
+    key, room = check_key(loc), (area, loc["room"])
+    room_rule = HOOKSHOT_ROOM_RULES.get(room, ROOM_RULES.get(room)) if hookshot else ROOM_RULES.get(room)
+    check = HOOKSHOT_CHECKS.get(key, DUNGEON_CHECKS.get(key)) if hookshot else DUNGEON_CHECKS.get(key)
+    parts = [dungeon_entry(area, hookshot), room_rule, check]
+    if hookshot and room in HOOKSHOT_ROOMS:
+        parts.append("Hookshot")
+    if loc["kind"] == "skulltula" and key not in DUNGEON_CHECKS:
+        if area in CHILD_DUNGEONS:
+            parts.append("Boomerang")
+        elif hookshot:
+            parts.append("Hookshot | Boomerang" if area in MIXED_DUNGEONS else "Hookshot")
     if level == "safe" and area in SAFE_DUNGEON_ITEMS and loc["room"] not in (0, None):
         main = SAFE_DUNGEON_ITEMS[area]
         if PROGRESSION.get(loc["item"]) != main and loc["item"] not in ("Item_Dungeon_Map", "Item_Dungeon_Compass"):
@@ -634,9 +698,11 @@ def _dungeon_rule(loc, level):
     return _all(*parts)
 
 
-def _overworld_rule(loc, old_crater=False, old_spots=False, old_ledges=False, old_roof=False):
+def _overworld_rule(loc, old_crater=False, old_spots=False, old_ledges=False, old_roof=False, hookshot=False):
     key = check_key(loc)
     area = AREAS.get(loc["area"]) if old_crater else SPOT_AREAS.get(key) or AREAS.get(loc["area"])
+    if hookshot and key in HOOKSHOT_CHECKS:
+        return HOOKSHOT_CHECKS[key]
     if not (old_crater or old_spots or old_ledges or old_roof) and key in ROOF_CHECKS:
         return ROOF_CHECKS[key]
     if not (old_crater or old_spots or old_ledges):
@@ -660,10 +726,13 @@ def _overworld_rule(loc, old_crater=False, old_spots=False, old_ledges=False, ol
         extra_c += [cover[0], inside[0]]
         extra_a += [cover[1], inside[1]]
     if loc["kind"] == "skulltula":
-        kind = SKULLTULA_RULES[SKULLTULA_KINDS.get(loc["hash"], "wall")]
+        name = SKULLTULA_KINDS.get(loc["hash"], "wall")
+        kind = SKULLTULA_RULES[name]
         extra_c.append(kind[0])
         if kind[1] == "false":
             adult = None
+        elif hookshot and name in HOOKSHOT_SKULLTULA_KINDS:
+            extra_a.append("Hookshot")
     if loc["kind"] == "shop" and loc["area"] in SHOP_RULES:
         return SHOP_RULES[loc["area"]]
     need = OBJECT_RULES.get(loc.get("actor"))
@@ -673,12 +742,14 @@ def _overworld_rule(loc, old_crater=False, old_spots=False, old_ledges=False, ol
     return _any(_all(child, *extra_c) if child else None, _all(adult, *extra_a) if adult else None)
 
 
-def is_shuffled(loc, keys=False):
-    if loc["hash"] == TREASURE_PRIZE:
+def is_shuffled(loc, keys=False, old_pool=True):
+    """keys: the spot holds a key that Keysanity shuffles. old_pool: see Settings.pool_before_fix."""
+    if loc["hash"] == TREASURE_PRIZE or (not old_pool and loc["hash"] in DAMPE_PRIZES):
         return True
-    if loc["area"] in EXCLUDED_AREAS or (loc["item"] in EXCLUDED_ITEMS and not keys):
+    excluded = EXCLUDED_ITEMS | OLD_EXCLUDED_ITEMS if old_pool else EXCLUDED_ITEMS
+    if loc["area"] in EXCLUDED_AREAS or (loc["item"] in excluded and not keys):
         return False
-    if loc["actor"].startswith(EXCLUDED_ACTORS):
+    if loc["actor"].startswith(EXCLUDED_ACTORS) and not (keys and loc["actor"] == FLOOR_KEY):
         return False
     if loc["event"] and loc["event"].startswith(EXCLUDED_EVENTS):
         return False

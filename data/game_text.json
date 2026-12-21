@@ -226,7 +226,10 @@
   "reward from Princess Zelda (Light Arrows)": "Belohnung von Prinzessin Zelda (Lichtpfeile)",
   "reward from Biggoron (Trading Quest)": "Belohnung von Biggoron (Tauschabenteuer)",
   "reward from Castle Town Shooting Gallery (Expert)": "Preis der Schießbude in Hyrule-Stadt (Profi)",
-  "reward from Kakariko Shooting Gallery (Expert)": "Preis der Schießbude in Kakariko (Profi)"
+  "reward from Kakariko Shooting Gallery (Expert)": "Preis der Schießbude in Kakariko (Profi)",
+  "Progressive Hookshot": "Wurfhaken-Upgrade",
+  "prize for the first race with Dampé": "Preis für das erste Wettrennen mit Boris",
+  "prize for racing Dampé in under a minute": "Preis für ein Wettrennen mit Boris unter einer Minute"
  },
  "es": {
   "New Randomizer Game": "Nueva partida Randomizer",
@@ -455,7 +458,10 @@
   "reward from Princess Zelda (Light Arrows)": "como regalo de la princesa Zelda (flechas de luz)",
   "reward from Biggoron (Trading Quest)": "como recompensa de Biggoron (cadena de intercambios)",
   "reward from Castle Town Shooting Gallery (Expert)": "como premio del tiro al blanco de la ciudadela (modo experto)",
-  "reward from Kakariko Shooting Gallery (Expert)": "como premio del tiro al blanco de Kakariko (modo experto)"
+  "reward from Kakariko Shooting Gallery (Expert)": "como premio del tiro al blanco de Kakariko (modo experto)",
+  "Progressive Hookshot": "Gancho progresivo",
+  "prize for the first race with Dampé": "como premio de la primera carrera con Dampé",
+  "prize for racing Dampé in under a minute": "como premio por correr con Dampé en menos de un minuto"
  },
  "fr": {
   "New Randomizer Game": "Nouvelle partie (Randomizer)",
@@ -684,7 +690,10 @@
   "reward from Princess Zelda (Light Arrows)": "récompense de la princesse Zelda (Flèche de lumière)",
   "reward from Biggoron (Trading Quest)": "récompense de Biggoron (quête des échanges)",
   "reward from Castle Town Shooting Gallery (Expert)": "récompense du stand de tir de la citadelle (version difficile)",
-  "reward from Kakariko Shooting Gallery (Expert)": "récompense du stand de tir de Cocorico (version difficile)"
+  "reward from Kakariko Shooting Gallery (Expert)": "récompense du stand de tir de Cocorico (version difficile)",
+  "Progressive Hookshot": "Grappin progressif",
+  "prize for the first race with Dampé": "récompense de la première course avec Igor",
+  "prize for racing Dampé in under a minute": "récompense d'une course avec Igor en moins d'une minute"
  },
  "it": {
   "New Randomizer Game": "Nuova partita (Randomizer)",
@@ -913,7 +922,10 @@
   "reward from Princess Zelda (Light Arrows)": "premio della principessa Zelda (Freccia di luce)",
   "reward from Biggoron (Trading Quest)": "premio di Grande Goron (catena di scambi)",
   "reward from Castle Town Shooting Gallery (Expert)": "premio della sala del tirassegno del borgo (modalità per esperti)",
-  "reward from Kakariko Shooting Gallery (Expert)": "premio della sala del tirassegno di Calbarico (modalità per esperti)"
+  "reward from Kakariko Shooting Gallery (Expert)": "premio della sala del tirassegno di Calbarico (modalità per esperti)",
+  "Progressive Hookshot": "Arpione progressivo",
+  "prize for the first race with Dampé": "premio della prima gara con Danpei",
+  "prize for racing Dampé in under a minute": "premio per una gara con Danpei in meno di un minuto"
  },
  "ja": {
   "New Randomizer Game": "ランダマイザーをはじめから",
@@ -1142,7 +1154,10 @@
   "reward from Princess Zelda (Light Arrows)": "ゼルダ姫の贈り物（光の矢）",
   "reward from Biggoron (Trading Quest)": "ダイゴロンのお礼（届け物）",
   "reward from Castle Town Shooting Gallery (Expert)": "城下町の的当て屋の景品（上級）",
-  "reward from Kakariko Shooting Gallery (Expert)": "カカリコ村の的当て屋の景品（上級）"
+  "reward from Kakariko Shooting Gallery (Expert)": "カカリコ村の的当て屋の景品（上級）",
+  "Progressive Hookshot": "パワーアップフックショット",
+  "prize for the first race with Dampé": "ダンペイとの最初の競走の景品",
+  "prize for racing Dampé in under a minute": "ダンペイとの競走で1分を切った景品"
  },
  "ko": {
   "New Randomizer Game": "랜덤마이저 처음부터",
@@ -1371,7 +1386,10 @@
   "reward from Princess Zelda (Light Arrows)": "젤다 공주의 선물(빛의 화살)",
   "reward from Biggoron (Trading Quest)": "빅고론의 보상(물건 교환)",
   "reward from Castle Town Shooting Gallery (Expert)": "성 시내 활사격장 경품(상급)",
-  "reward from Kakariko Shooting Gallery (Expert)": "카카리코 마을 활사격장 경품(상급)"
+  "reward from Kakariko Shooting Gallery (Expert)": "카카리코 마을 활사격장 경품(상급)",
+  "Progressive Hookshot": "업그레이드 후크샷",
+  "prize for the first race with Dampé": "단페이와의 첫 경주 경품",
+  "prize for racing Dampé in under a minute": "단페이와의 경주를 1분 안에 끝낸 경품"
  },
  "nl": {
   "New Randomizer Game": "Nieuw randomizer-spel",
@@ -1600,7 +1618,10 @@
   "reward from Princess Zelda (Light Arrows)": "beloning van prinses Zelda (Lichtpijlen)",
   "reward from Biggoron (Trading Quest)": "beloning van Biggoron (ruilavontuur)",
   "reward from Castle Town Shooting Gallery (Expert)": "prijs bij de schietbaan in het kasteeldorp (expert)",
-  "reward from Kakariko Shooting Gallery (Expert)": "prijs bij de schietbaan in Kakariko (expert)"
+  "reward from Kakariko Shooting Gallery (Expert)": "prijs bij de schietbaan in Kakariko (expert)",
+  "Progressive Hookshot": "Grijphaak-upgrade",
+  "prize for the first race with Dampé": "prijs voor de eerste race met Dampé",
+  "prize for racing Dampé in under a minute": "prijs voor een race met Dampé in minder dan een minuut"
  },
  "pl": {
   "New Randomizer Game": "Nowy randomizer",
@@ -1829,7 +1850,10 @@
   "reward from Princess Zelda (Light Arrows)": "w nagrodę od księżniczki Zeldy (Świetlista strzała)",
   "reward from Biggoron (Trading Quest)": "w nagrodę od Wielgorona za serię wymian",
   "reward from Castle Town Shooting Gallery (Expert)": "w nagrodę na strzelnicy w Podzamczu (tryb mistrzowski)",
-  "reward from Kakariko Shooting Gallery (Expert)": "w nagrodę na strzelnicy w Kakariko (tryb mistrzowski)"
+  "reward from Kakariko Shooting Gallery (Expert)": "w nagrodę na strzelnicy w Kakariko (tryb mistrzowski)",
+  "Progressive Hookshot": "Ulepszenie hakownicy",
+  "prize for the first race with Dampé": "w nagrodę za pierwszy wyścig z Dampém",
+  "prize for racing Dampé in under a minute": "w nagrodę za wyścig z Dampém poniżej minuty"
  },
  "pt": {
   "New Randomizer Game": "Novo jogo Randomizer",
@@ -2058,7 +2082,10 @@
   "reward from Princess Zelda (Light Arrows)": "como presente da princesa Zelda (flechas de luz)",
   "reward from Biggoron (Trading Quest)": "como recompensa do Biggoron (cadeia de trocas)",
   "reward from Castle Town Shooting Gallery (Expert)": "como prêmio do Estande de Tiro do Burgo (modo avançado)",
-  "reward from Kakariko Shooting Gallery (Expert)": "como prêmio do Estande de Tiro de Kakariko (modo avançado)"
+  "reward from Kakariko Shooting Gallery (Expert)": "como prêmio do Estande de Tiro de Kakariko (modo avançado)",
+  "Progressive Hookshot": "Gancho progressivo",
+  "prize for the first race with Dampé": "como prêmio da primeira corrida com o Dampé",
+  "prize for racing Dampé in under a minute": "como prêmio por correr com o Dampé em menos de um minuto"
  },
  "ru": {
   "New Randomizer Game": "Новый рандомайзер",
@@ -2287,7 +2314,10 @@
   "reward from Princess Zelda (Light Arrows)": "в награду от принцессы Зельды (Стрелы света)",
   "reward from Biggoron (Trading Quest)": "в награду от Биггорона за цепочку обменов",
   "reward from Castle Town Shooting Gallery (Expert)": "в награду в тире посада (игра для профи)",
-  "reward from Kakariko Shooting Gallery (Expert)": "в награду в тире Какарико (игра для профи)"
+  "reward from Kakariko Shooting Gallery (Expert)": "в награду в тире Какарико (игра для профи)",
+  "Progressive Hookshot": "Улучшение крюкострела",
+  "prize for the first race with Dampé": "в награду за первую гонку с Дампеем",
+  "prize for racing Dampé in under a minute": "в награду за гонку с Дампеем быстрее минуты"
  },
  "zh-hans": {
   "New Randomizer Game": "从头开始（随机版）",
@@ -2516,7 +2546,10 @@
   "reward from Princess Zelda (Light Arrows)": "塞尔达公主的礼物（光箭）",
   "reward from Biggoron (Trading Quest)": "大鼓隆的奖励（物物交换之旅）",
   "reward from Castle Town Shooting Gallery (Expert)": "城邑射击场的奖励（高难度）",
-  "reward from Kakariko Shooting Gallery (Expert)": "卡卡利科村射击场的奖励（高难度）"
+  "reward from Kakariko Shooting Gallery (Expert)": "卡卡利科村射击场的奖励（高难度）",
+  "Progressive Hookshot": "钩索升级",
+  "prize for the first race with Dampé": "与丹培第一次赛跑的奖励",
+  "prize for racing Dampé in under a minute": "与丹培赛跑一分钟内跑完的奖励"
  },
  "zh-hant": {
   "New Randomizer Game": "從頭開始（隨機版）",
@@ -2745,7 +2778,10 @@
   "reward from Princess Zelda (Light Arrows)": "薩爾達公主的禮物（光箭）",
   "reward from Biggoron (Trading Quest)": "大鼓隆的獎勵（以物易物之旅）",
   "reward from Castle Town Shooting Gallery (Expert)": "城邑射擊場的獎勵（高難度）",
-  "reward from Kakariko Shooting Gallery (Expert)": "卡卡利科村射擊場的獎勵（高難度）"
+  "reward from Kakariko Shooting Gallery (Expert)": "卡卡利科村射擊場的獎勵（高難度）",
+  "Progressive Hookshot": "鉤索升級",
+  "prize for the first race with Dampé": "與丹培第一次賽跑的獎勵",
+  "prize for racing Dampé in under a minute": "與丹培賽跑一分鐘內跑完的獎勵"
  },
  "es@EUes": {
   "You found the map for this dungeon!": "¡Has encontrado el mapa de esta mazmorra!",

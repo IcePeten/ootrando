@@ -40,7 +40,8 @@ PROGRESSIVE = [
                            ("Item_Scale_Gold", ["GoldScale", "ProgScale2"])]),
     ("Progressive Ocarina", [("Item_Ocarina_Fairy", ["FairyOcarina", "ProgOcarina1"]),
                              ("Item_Ocarina_Time", ["OcarinaOfTime", "ProgOcarina2"])]),
-    ("Hookshot", [("Item_Hookshot", ["Hookshot"]), ("Item_Longshot", ["Longshot"])]),
+    # Named "Hookshot" since before it could move: the Save Fixer catches trackers up by these names.
+    ("Hookshot", [("Item_Hookshot", ["HookshotItem", "ProgHookshot1"]), ("Item_Longshot", ["Longshot", "ProgHookshot2"])]),
     ("Magic", [("Item_FairyBless_MP", ["MagicMeter"]), ("Item_FairyBless_MPDouble", ["MagicMeter"])]),
     ("Progressive Wallet", [("Item_Wallet_Medium", ["ProgWallet1"]), ("Item_Wallet_Large", ["ProgWallet2"])]),
     ("Giant's Knife / Biggoron's Sword", [("Weapon_Sword_Giant", ["GiantsKnife"], "Giant's Knife"),
@@ -84,7 +85,7 @@ SONGS = [
 SONG_EVENTS = {code for _, code, _, _ in SONGS}
 ITEM_ROWS = [
     ["KokiriSword", "MasterSword", "GiantsKnife", "DekuShield", "HylianShield", "MirrorShield"],
-    ["ProgSlingshot1", "ProgBow1", "ProgBombs1", "Boomerang", "Hookshot", "Hammer"],
+    ["ProgSlingshot1", "ProgBow1", "ProgBombs1", "Boomerang", "ProgHookshot1", "Hammer"],
     ["Lens", "DinsFire", "MagicMeter", "FireArrows", "LightArrows", "ProgStrength1"],
     ["ProgScale1", "IronBoots", "HoverBoots", "GoronTunic", "ZoraTunic", "ProgOcarina1"],
     ["BottleItem", "RutosLetter", "ProgWallet1", "WeirdEgg", "ZeldasLetter", "GerudoCard"],

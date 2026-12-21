@@ -201,7 +201,7 @@ class Settings:
     skip_intro: bool = True
     hints: str = "balanced"
     tokens: str = "off"
-    scrubs: bool = False
+    scrubs: bool = True
     starting_items: list = field(default_factory=list)
     skip_zelda: bool = False
     skip_area_intros: bool = True
@@ -246,6 +246,7 @@ class Settings:
     old_spots: bool = False  # only in rescue links: the spots and rules from before December 16, 2026
     old_ledges: bool = False  # only in rescue links: the rules from before logic.LEDGE_AREAS and LEDGE_CHECKS
     old_roof: bool = False  # only in rescue links: the rules from before logic.ROOF_CHECKS
+    old_pool: bool = False  # only in rescue links: the item pool from before December 20, 2026, see pool_before_fix
     mod_name: str = "OoT Randomizer"
     navi_controller: bool = False
     cosmetics: dict = field(default_factory=dict)
@@ -253,6 +254,12 @@ class Settings:
     @property
     def spots_before_fix(self):
         return self.old_spots or self.old_crater
+
+    @property
+    def pool_before_fix(self):
+        """Seeds made before December 20, 2026 kept the Hookshot in Dampé's race, the Song of Time at the castle moat, the
+        floor keys and the Business Scrub Seeds where they lie. Moving them moves every other item too."""
+        return self.old_pool or self.old_roof or self.old_ledges or self.spots_before_fix
 
     @property
     def met_zelda(self):
@@ -317,9 +324,9 @@ CODE_WORDS = ["Deku Stick", "Deku Nut", "Slingshot", "Boomerang", "Bomb", "Bombc
 COSMETIC_SETTINGS = ("cosmetics", "mod_name", "navi_controller")
 # A rescued seed keeps the code it was made with. Falling hearts moves no items, and adding it to the code would have
 # changed every earlier seed's code, which rescue links check before they rebuild a mod.
-NOT_IN_CODE = (*COSMETIC_SETTINGS, "old_crater", "old_spots", "old_ledges", "old_roof", "falling_hearts")
+NOT_IN_CODE = (*COSMETIC_SETTINGS, "old_crater", "old_spots", "old_ledges", "old_roof", "old_pool", "falling_hearts")
 INTERNAL_SETTINGS = ("seed", "cosmetics", "mod_name", "lost_spots", "spot_flags", "navi_controller", "safe_breakables",
-                     "old_crater", "old_spots", "old_ledges", "old_roof")
+                     "old_crater", "old_spots", "old_ledges", "old_roof", "old_pool")
 
 
 def verification_code(result):
@@ -477,18 +484,22 @@ def _one_spot(dicts):
 def build_locations(settings):
     out = []
     old = settings.spots_before_fix
+    old_pool = settings.pool_before_fix
     key_hashes = {d["hash"] for d in key_spots(settings)}
     blockers = {str(h) for hashes in FOUNTAIN_BLOCKERS.values() for h in hashes} \
         if settings.open_fairy_fountains else set()
-    kept = [d for d in load_locations() if logic.is_shuffled(d, d["hash"] in key_hashes)
+    kept = [d for d in load_locations() if logic.is_shuffled(d, d["hash"] in key_hashes, old_pool)
             and str(d["hash"]) not in blockers and str(d["hash"]) not in ROCK_YARD]
     if not old:
         kept = _one_spot([d for d in kept if logic.check_key(d) not in logic.GONE_SPOTS])
     for d in _merge_age_twins(kept) if settings.merge_age_twins else kept:
         if d["kind"] == "floor":
-            if d["actor"] not in FLOOR_ACTORS:
+            if d["actor"] == logic.FLOOR_KEY:
+                d = {**d, "item": keys.SMALL_KEY}
+            elif d["actor"] not in FLOOR_ACTORS:
                 continue
-            d = {**d, "item": FLOOR_ACTORS[d["actor"]]}
+            else:
+                d = {**d, "item": FLOOR_ACTORS[d["actor"]]}
         accepts = ACCEPTS[d["kind"]]
         anything = FLOOR_KINDS + BREAK_KINDS + (("skulltula",) if settings.big_anywhere else ())
         if accepts == "floor" and settings.small_anything and d["kind"] in anything:
@@ -496,7 +507,8 @@ def build_locations(settings):
         safe = settings.safe_breakables and d["kind"] in BREAK_KINDS
         if settings.big_anywhere:
             safe = safe and d["actor"].startswith(BREAKABLE_DROP_ONLY)
-        rule = logic.location_rule(d, settings.logic, settings.old_crater, old, settings.old_ledges, settings.old_roof)
+        rule = logic.location_rule(d, settings.logic, settings.old_crater, old, settings.old_ledges, settings.old_roof,
+                                   not old_pool)
         loc = Location(d, rule, accepts, safe=safe)
         loc.lift_guard = not settings.big_anywhere
         loc.takes_standins = accepts == "floor_any" and not safe and _takes_standins(settings, d)
@@ -505,7 +517,7 @@ def build_locations(settings):
                 continue
             loc.fixed, loc.item = True, d["item"]
         out.append(loc)
-    for npc in NPC_GIFTS + (songs.gift_npcs() if settings.songs_anywhere else []):
+    for npc in NPC_GIFTS + (songs.gift_npcs(not old_pool) if settings.songs_anywhere else []):
         if settings.met_zelda and npc["id"] in CASTLE_GIFTS:
             continue
         d = {"kind": "npc", "area": npc["area"], "item": npc["item"], "npc": npc, "variants": [], "room": None}
@@ -710,19 +722,20 @@ def generate(settings, attempts=200):
     for item in key_items:
         logic.PROGRESSION[item] = keys.token(item)
     small_keys, boss_keys = keys.rules(key_items)
+    new_pool = not settings.pool_before_fix
     if settings.songs_anywhere:
-        logic.PROGRESSION.update(songs.tokens())
+        logic.PROGRESSION.update(songs.tokens(new_pool))
     for _ in range(attempts):
         if settings.songs_anywhere:
             song_map = {}
-            overrides = {event: "false" for event in songs.tokens().values()}
+            overrides = {event: "false" for event in songs.tokens(new_pool).values()}
         else:
             song_map = songs.shuffle(rng) if settings.shuffle_songs else {}
             overrides = songs.event_rules(song_map)
         if settings.spots_before_fix:
             overrides.update(logic.OLD_EVENTS)
         trials = [t for t in TRIALS if t not in cleared_trials(settings)]
-        logic.configure(overrides, settings.bridge, trials, small_keys, boss_keys)
+        logic.configure(overrides, settings.bridge, trials, small_keys, boss_keys, hookshot=new_pool)
         locations = build_locations(settings)
         place_dungeon_items(rng, locations)
         pool = [l.data["item"] for l in locations if not l.fixed and l.data["item"] not in DUNGEON_ITEMS
@@ -735,7 +748,8 @@ def generate(settings, attempts=200):
         if settings.ammo_needs_holder:
             pool = [rng.choice(CHEST_JUNK) if i.startswith(WORLD_AMMO) else i for i in pool]
         if settings.progressive_items:
-            pool = make_progressive(locations, pool, () if settings.shuffle_ocarinas else ("Ocarina",))
+            pool = make_progressive(locations, pool, (() if settings.shuffle_ocarinas else ("Ocarina",))
+                                    + (() if new_pool else ("Hookshot",)))
         rng.shuffle(pool)
         start = settings.start_state()
         if fill(rng, locations, pool, settings.traps, start, settings.rupoors or settings.big_anywhere,
@@ -833,6 +847,49 @@ def water_story_forward_only(game, builder):
         f.write(out)
         builder.put(path, out.getvalue())
     add_bool_exps(builder, exps)
+
+
+DAMPE_FLOW = "MiniGame_DampeRace"
+DAMPE_PRIZE_FLAG = "Rando_DampeRace_FirstPrize"
+# Marks the first prize chest as opened: it runs right after that chest opens, whatever it held.
+DAMPE_PRIZE_OPENED = "Event201"
+DAMPE_ITEM_QUERIES = {"EventQueryIsExistInPouch": "Actor", "EventQueryCheckIsGet": "ActorName"}
+DAMPE_ITEMS = ("Item_Hookshot", "Item_Longshot")
+DAMPE_ASKS = 11
+
+
+def dampe_prizes_anywhere(game, builder):
+    """Dampé's race knows its first prize is won because you have the Hookshot (or the Longshot): from then on it races
+    you for the second prize and counts your wins. Its prizes can be anything and the Hookshot can be anywhere, so it
+    asks a flag instead, which opening the first prize chest sets. A first prize chest that still holds the Hookshot
+    sets both at once, as before."""
+    path = f"Event/EventFlow/{DAMPE_FLOW}.bfevfl.zs"
+    f = evfl.EventFlow()
+    f.read(builder.current(path))
+    fc = f.flowchart
+    data = keys._data_actor(game, fc)
+    is_bool = keys._find_query(data, "EventQueryIsGameDataBool")
+    asked = 0
+    for ev in fc.events:
+        d = ev.data
+        if not isinstance(d, SwitchEvent) or d.params is None:
+            continue
+        field = DAMPE_ITEM_QUERIES.get(d.actor_query.v.v)
+        if field is None or str(d.params.data.get(field)) not in DAMPE_ITEMS:
+            continue
+        d.actor = make_rindex(data)
+        d.actor_query = make_rindex(is_bool)
+        params = Container()
+        params.data.update({"GameDataName": DAMPE_PRIZE_FLAG, "Index": -1})
+        d.params = params
+        asked += 1
+    if asked != DAMPE_ASKS:
+        raise LookupError(f"{DAMPE_FLOW} asks about the Hookshot {asked} times, not {DAMPE_ASKS}")
+    keys.set_flag_before(game, fc, DAMPE_PRIZE_OPENED, DAMPE_PRIZE_FLAG)
+    out = io.BytesIO()
+    f.write(out)
+    builder.put(path, out.getvalue())
+    add_flags(builder, [DAMPE_PRIZE_FLAG])
 
 
 def adjust_pool(rng, pool, mode):
@@ -1867,8 +1924,9 @@ def build_mod(game, result, progress=None):
     # In every mod, also without markers: it changes nothing the game draws itself, and then a mod unzipped over an
     # older one never leaves an old copy behind.
     builder.outside.update(codepatch.files())
+    new_pool = not settings.pool_before_fix
     if settings.songs_anywhere:
-        pickups.LOOK_OVERRIDES.update({song: songs.NOTE_INFO for song in songs.items()})
+        pickups.LOOK_OVERRIDES.update({song: songs.NOTE_INFO for song in songs.items(new_pool)})
         pickups.LOOK_MODELS.update(songs.note_looks())
         NPC_ACTORS.update(songs.marker_actors())
     step("Placing items in the world")
@@ -1957,8 +2015,10 @@ def build_mod(game, result, progress=None):
             if kind == "chest" and int(actor["Hash"]) != int(loc.data["hash"]):
                 _same_chest(actor, loc.data["hash"])
             linked_hash = int(actor["Hash"])
+            # Dampé's race opens its prize chests with the big chest scene, whatever they hold.
+            model = settings.chest_size if loc.data["hash"] not in logic.DAMPE_PRIZES else "vanilla"
             if kind == "chest" and progressive.is_prog(loc.item):
-                actor["Gyaml"] = chest_model(actor.get("Gyaml", ""), loc.item, settings.chest_size)
+                actor["Gyaml"] = chest_model(actor.get("Gyaml", ""), loc.item, model)
                 hash_ = int(actor["Hash"])
                 marked = hash_ if settings.map_markers else None
                 event = progressive.chest_event(progressive.chain_of(loc.item), marked)
@@ -1972,7 +2032,7 @@ def build_mod(game, result, progress=None):
                 dyn.pop("Drop__CheckActor", None)
                 dyn.pop("Drop__DropActor_Substitute", None)
             elif kind == "chest":
-                actor["Gyaml"] = chest_model(actor.get("Gyaml", ""), loc.item, settings.chest_size)
+                actor["Gyaml"] = chest_model(actor.get("Gyaml", ""), loc.item, model)
                 drop, key_event = (keys.chest(loc.item, loc.data["area"], actor["Gyaml"]) if keys.is_key(loc.item)
                                    else (shown(loc.item), None))
                 if dyn.get("Drop__DropActor") != drop and ITEM_GET_EVENT.search(dyn.get("GetEventName", "")):
@@ -2175,6 +2235,8 @@ def build_mod(game, result, progress=None):
             builder.put(path, data)
 
     step("Rewriting NPC gifts, hints and text")
+    if settings.songs_anywhere and new_pool:
+        songs.add_time_gift(game, builder)
     flows = {}
     expert_flags = set()
     # Every gift sets its own flag, map marker or not: the map hides a marker with it, and the tracker reads it from
@@ -2218,7 +2280,7 @@ def build_mod(game, result, progress=None):
         f.write(out)
         builder.put(path, out.getvalue())
     if settings.songs_anywhere:
-        songs.strip_lessons(game, builder)
+        songs.strip_lessons(game, builder, new_pool)
     saria = next((loc.item for loc in result.locations
                   if loc.data["kind"] == "npc" and loc.data["npc"]["id"] == "SariaOcarina"), None)
     add_flags(builder, [skips.SKIP_FLAG], default=True)
@@ -2227,6 +2289,8 @@ def build_mod(game, result, progress=None):
     saria_waits_for_deku(game, builder, settings.skip_saria_gift and saria is not None)
     saria_follows_letter(game, builder)
     water_story_forward_only(game, builder)
+    if new_pool:
+        dampe_prizes_anywhere(game, builder)
     story.build(game, builder, settings)
     if settings.skulltulas_anytime:
         skulltulas_anytime(game, builder)

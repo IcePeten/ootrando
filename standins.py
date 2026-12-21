@@ -19,7 +19,7 @@ GIVEN = ("Item_Wallet_", "Item_StickBag_", "Item_NutBag_", "Item_BulletBag_", "I
 LOOKS = {
     "Strength": "Item_Gauntlet_Goron", "Scale": "Item_Scale_Silver", "Bombs": "Item_BombBag_Small",
     "Bow": "Item_Range_Bow", "Slingshot": "Item_Range_SlingShot", "Wallet": "Item_Wallet_Medium",
-    "Ocarina": "Item_Ocarina_Fairy",
+    "Ocarina": "Item_Ocarina_Fairy", "Hookshot": "Item_Hookshot",
 }
 DISPLAYED = {"Item_Ocarina_Fairy"}
 POUCH_ROW = {"PouchCategory": "KeyItem", "PouchTabCategory": "KeyItem", "PouchSpecialDeal": "NotPushToPouch",

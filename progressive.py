@@ -16,11 +16,13 @@ CHAINS = {
     "Slingshot": ["Item_Range_SlingShot", "Item_BulletBag_Medium", "Item_BulletBag_Large"],
     "Wallet": ["Item_Wallet_Medium", "Item_Wallet_Large"],
     "Ocarina": ["Item_Ocarina_Fairy", "Item_Ocarina_Time"],
+    # Only in seeds where the Hookshot is in the item pool (randomizer.generate leaves it out otherwise).
+    "Hookshot": ["Item_Hookshot", "Item_Longshot"],
 }
 NAMES = {
     "Strength": "Progressive Strength", "Scale": "Progressive Scale",
     "Bombs": "Progressive Bomb Bag", "Bow": "Progressive Bow", "Slingshot": "Progressive Slingshot",
-    "Wallet": "Progressive Wallet", "Ocarina": "Progressive Ocarina",
+    "Wallet": "Progressive Wallet", "Ocarina": "Progressive Ocarina", "Hookshot": "Progressive Hookshot",
 }
 LOGIC_TIERS = {
     "Strength": ["GoronBracelet", "SilverGauntlets", "GoldGauntlets"],
@@ -30,6 +32,7 @@ LOGIC_TIERS = {
     "Slingshot": ["Slingshot"],
     "Wallet": [],
     "Ocarina": ["FairyOcarina", "OcarinaOfTime"],
+    "Hookshot": ["HookshotItem", "Longshot"],
 }
 DROPS = {"Bombs": "Item_BombBundle_Small"}
 CHAIN_OF = {item: chain for chain, items in CHAINS.items() for item in items}

@@ -178,7 +178,7 @@
   async function fromNumber(seed) {
     const { found, old } = await lookUp(seed);
     if (!found.length && old) {
-      throw new Error(T("Seed {0} was made before December 18, 2026, and the randomizer has placed items differently since, so this page can't make its log again. Send me your seed with Send feedback on the randomizer page, and I'll make you its spoiler log.", seed));
+      throw new Error(T("Seed {0} was made before the randomizer last changed where it places items, so this page can't make its log again. Send me your seed with Send feedback on the randomizer page, and I'll make you its spoiler log.", seed));
     }
     if (!found.length) {
       throw new Error(T("ootrando.com has no record of seed {0}. Check the number, or put in the settings string as well.", seed));

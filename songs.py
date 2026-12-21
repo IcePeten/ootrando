@@ -33,14 +33,25 @@ SPOTS = {
     "Shine": {"song": "Item_Melody_LightPrelude", "type": 11, "event": "PreludeOfLight",
               "rule": "adult & ForestMedallion", "where": "Sheik in the Temple of Time"},
 }
+# Songs Anywhere only, in seeds from December 20, 2026 on (Settings.pool_before_fix). The moat scene teaches it in the
+# middle of a lesson that plays the whole song through, so the shuffle that trades lessons between spots leaves it be.
+TIME = "Time"
+TIME_SONG = "Item_Melody_TimeSong"
+TIME_SPOT = {"song": TIME_SONG, "type": 4, "event": "SongOfTime", "rule": "StonesAtMoat",
+             "where": "Zelda at the castle moat"}
+TIME_FLOW = "Dm_MelodyGet_Time"
+TIME_GIFT = "Rando_TimeSong_Gift"
+# The moat scene's last part before the Door of Time quest moves on: the gift goes between them.
+TIME_BEFORE, TIME_AFTER = "Event136", "Event159"
 SONG_NAMES = {
     "Item_Melody_SariaSong": "Saria's Song", "Item_Melody_EponaSong": "Epona's Song",
     "Item_Melody_StormSong": "Song of Storms", "Item_Melody_SunSong": "Sun's Song",
     "Item_Melody_ForestMinuet": "Minuet of Forest", "Item_Melody_FireBolero": "Bolero of Fire",
     "Item_Melody_WaterSerenade": "Serenade of Water", "Item_Melody_ShadowNocturne": "Nocturne of Shadow",
     "Item_Melody_SpiritRequiem": "Requiem of Spirit", "Item_Melody_LightPrelude": "Prelude of Light",
+    TIME_SONG: "Song of Time",
 }
-BY_SONG = {spot["song"]: spot for spot in SPOTS.values()}
+BY_SONG = {spot["song"]: spot for spot in [*SPOTS.values(), TIME_SPOT]}
 GIFTS = {
     "Saria": ("SacredForestMeadow", "Dm_MelodyGet_Saria", "Event109", "SacredForestMeadow_Field_MelodyGet_Saria"),
     "Epona": ("LonLonRanch", "Dm_MelodyGet_Epona", "Event11", None),
@@ -67,24 +78,26 @@ NOTE_COLORS = {
     "Item_Melody_ForestMinuet": (0x28, 0xA8, 0x38), "Item_Melody_FireBolero": (0xD0, 0x28, 0x18),
     "Item_Melody_WaterSerenade": (0x20, 0x60, 0xE0), "Item_Melody_ShadowNocturne": (0x80, 0x30, 0xC0),
     "Item_Melody_SpiritRequiem": (0xF0, 0x80, 0x20), "Item_Melody_LightPrelude": (0xF8, 0xD8, 0x30),
+    TIME_SONG: (0x58, 0xB8, 0xF0),
 }
 HALF4 = 0x1505
 
 
-def items():
-    return [spot["song"] for spot in SPOTS.values()]
+def items(time=False):
+    return [spot["song"] for spot in SPOTS.values()] + ([TIME_SONG] if time else [])
 
 
 def note_model(song):
-    return f"Item_Ocarina_Song{items().index(song)}"
+    # The name has to be as long as the model it's made from (Item_Ocarina_Fairy), so one character tells them apart.
+    return f"Item_Ocarina_Song{'A' if song == TIME_SONG else items().index(song)}"
 
 
 def note_texture(song):
-    return f"{NOTE_TEXTURE[:-2]}{items().index(song) + 2:02d}"
+    return f"{NOTE_TEXTURE[:-2]}{items(True).index(song) + 2:02d}"
 
 
 def note_looks():
-    return {song: {"fmdb": note_model(song), "scale": NOTE_SCALE} for song in items()}
+    return {song: {"fmdb": note_model(song), "scale": NOTE_SCALE} for song in items(True)}
 
 
 def notes(game, builder, wanted):
@@ -154,17 +167,51 @@ def _scale(d, k):
             struct.pack_into("<4f", d, at, *(v * k for v in struct.unpack_from("<4f", d, at)))
 
 
-def tokens():
-    return {spot["song"]: spot["event"] for spot in SPOTS.values()}
+def _anywhere(time):
+    spots = {spot: (SPOTS[spot], gift) for spot, gift in GIFTS.items()}
+    if time:
+        spots[TIME] = (TIME_SPOT, ("HyruleField", TIME_FLOW, TIME_GIFT, None))
+    return spots
 
 
-def gift_npcs():
+def tokens(time=False):
+    """time: the Song of Time is one of the songs that can be anywhere (see TIME)."""
+    return {spot["song"]: spot["event"] for spot, _ in _anywhere(time).values()}
+
+
+def gift_npcs(time=False):
     out = []
-    for spot, (area, flow, event, _) in GIFTS.items():
-        out.append({"id": f"Song{spot}", "name": f"Song from {SPOTS[spot]['where']}", "area": area,
-                    "item": SPOTS[spot]["song"], "flow": flow, "events": {event: ["ActorName"]},
-                    "rule": SPOTS[spot]["rule"], "accepts": "pouch"})
+    for name, (spot, (area, flow, event, _)) in _anywhere(time).items():
+        out.append({"id": f"Song{name}", "name": f"Song from {spot['where']}", "area": area,
+                    "item": spot["song"], "flow": flow, "events": {event: ["ActorName"]},
+                    "rule": spot["rule"], "accepts": "pouch"})
     return out
+
+
+def add_time_gift(game, builder):
+    """The moat scene only teaches the Song of Time through its lesson, which strip_lessons takes out. This gives the
+    spot's item at the end of the scene the way the other song scenes give theirs, so the NPC gift rewrite can name it."""
+    import keys
+    import skips
+    path = f"Event/EventFlow/{TIME_FLOW}.bfevfl.zs"
+    f = evfl.EventFlow()
+    f.read(builder.current(path))
+    fc = f.flowchart
+    events = {ev.name: ev for ev in fc.events}
+    before = events[TIME_BEFORE]
+    if before.data.nxt.v is not events[TIME_AFTER]:
+        raise LookupError(f"{TIME_FLOW}: {TIME_BEFORE} no longer leads to {TIME_AFTER}")
+    gift = keys._sub("GetPouchContent", "GetPouchContentByActorName", events[TIME_AFTER])
+    params = Container()
+    params.data.update({"ActorName": TIME_SONG})
+    gift.data.params = params
+    gift.name = TIME_GIFT
+    fc.events.append(gift)
+    before.data.nxt = make_index(gift)
+    skips._list_subflow(builder, TIME_FLOW, skips._register_subflow(fc, gift), "GetPouchContent")
+    out = io.BytesIO()
+    f.write(out)
+    builder.put(path, out.getvalue())
 
 
 def marker_actors():
@@ -181,9 +228,9 @@ def _is_lesson(ev):
     return False
 
 
-def strip_lessons(game, builder):
+def strip_lessons(game, builder, time=False):
     import skips
-    for spot in SPOTS:
+    for spot in [*SPOTS, *([TIME] if time else [])]:
         for path in game.glob(f"Event/EventFlow/Dm_MelodyGet_{spot}*.bfevfl.zs"):
             f = evfl.EventFlow()
             f.read(builder.current(path))

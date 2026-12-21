@@ -94,7 +94,7 @@ def settings_from(options):
         skip_intro=bool(options.get("skip_intro", True)),
         hints=pick(options, "hints", ("balanced", *hints.LEVELS, "off")),
         tokens=pick(options, "tokens", randomizer.TOKEN_MODES),
-        scrubs=bool(options.get("scrubs", False)),
+        scrubs=bool(options.get("scrubs", True)),
         rupoors=bool(options.get("rupoors", True)),
         shuffle_hearts=bool(options.get("shuffle_hearts", True)),
         # In the list's own order, not the order they were ticked, so the same picks always make the same seed.
@@ -142,6 +142,7 @@ def settings_from(options):
         old_spots=options.get("old_spots") is True,
         old_ledges=options.get("old_ledges") is True,
         old_roof=options.get("old_roof") is True,
+        old_pool=options.get("old_pool") is True,
         cosmetics={k: v for k, v in (options.get("cosmetics") or {}).items()
                    if k in cosmetics.SLOTS or (k in models.SLOTS and v in models.CHOICES)},
     )

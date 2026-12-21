@@ -68,6 +68,7 @@ ITEM_NAMES = {
     "Item_Sword_Biggoron": "Biggoron's Sword", "Item_Mask_Truth": "Mask of Truth", "Item_AgonyStone": "Stone of Agony",
     "Item_Bottle_Milk": "Bottle of Lon Lon Milk", "Item_Scale_Silver": "Silver Scale",
     "Item_Scale_Gold": "Golden Scale", "Item_Ocarina_Fairy": "Fairy Ocarina", "Item_Token_Gerudo": "Gerudo Card",
+    "Item_ScrubBusinessSeed": "Business Scrub Seed",
 }
 
 
@@ -160,7 +161,10 @@ SPOT = {
     "breakable": "inside a {thing}", "shop": "for sale in a shop", "skulltula": "on a Gold Skulltula",
     "scrub": "sold by a Business Scrub", "heart": "on the ground where a heart was", "rock": "under a {thing}",
 }
-NAMED = {"16881481538337649070": "reward from Treasure Chest Game"}
+NAMED = {"16881481538337649070": "reward from Treasure Chest Game",
+         # Dampé's race: the first race's chest, then the one for finishing in under a minute
+         "16041366920820397198": "prize for the first race with Dampé",
+         "5534919361313859554": "prize for racing Dampé in under a minute"}
 THINGS = {"Obj_Pot": "pot", "Obj_BrokenBox": "crate", "Obj_LiftRock": "liftable rock", "Obj_BrokenRock": "cracked rock",
           "Beehive": "beehive", "Grass": "patch of grass"}
 

@@ -63,7 +63,8 @@ def build():
     raw = randomizer.load_locations()
     for loc in raw:
         checks.setdefault(str(loc["hash"]), []).extend(_flags(loc))
-    gifts = npcs.NPC_GIFTS + npcs.EXPERT_GIFTS + songs.gift_npcs()
+    # With the Song of Time's spot at the moat (seeds from December 20, 2026 on), which older seeds simply don't have.
+    gifts = npcs.NPC_GIFTS + npcs.EXPERT_GIFTS + songs.gift_npcs(True)
     for npc in gifts:
         checks[npc["id"]] = [_h(randomizer.npc_flag(npc))] + ([_h(npc["expert"]["flag"])] if "expert" in npc else [])
         if npc["id"] in GIFT_SCENES:
