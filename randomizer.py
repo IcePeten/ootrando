@@ -17,6 +17,7 @@ from evfl.container import Container
 from evfl.event import ActionEvent, Event, SwitchEvent
 from evfl.util import make_index, make_rindex
 import hints
+import howto
 import mmh3
 
 import byml
@@ -2349,7 +2350,8 @@ def build_mod(game, result, progress=None):
     if settings.help_button:
         known_bools = {int(e["Hash"]) for e in builder.placement(GAMEDATA)["Data"]["Bool"]}
         needed = required_locations(result) if settings.logic != "none" else None
-        help_plan = stuckhelp.Plan(result, needed, known_bools)
+        guide = howto.Guide(result, needed) if settings.logic != "none" else None
+        help_plan = stuckhelp.Plan(result, needed, known_bools, guide)
 
     def texts_for(tr):
         """Every message the randomizer writes, in one archive's language."""

@@ -5,8 +5,9 @@ beating the seed that the player doesn't have yet and where it is, in the order 
 what the seed needs (its Way of the Hero) when the logic is on. "Pick an item" opens a menu of every item the logic
 uses, sorted into Items, Gear and Songs, two to a page (a question offers at most four answers: "Next page", two
 items, "Go back"). Picking one says where each copy of it was placed. Either way, the player can then take it right
-there, unless they already have it. After a gift it asks them to report what kept them from getting it. Keys, and
-items only a shop or a chest can hand out, are left out.
+there, unless they already have it, or ask for "More help": what it takes to get there and how (see howto). After a
+gift it asks them to report what kept them from getting it. Keys, and items only a shop or a chest can hand out, are
+left out.
 
 The button runs a copy of the game's own path from the pause menu to an event (MenuToEvent, which plays Navi's hint
 when you equip the Hylian Shield), asking for the Rando_Help event, whose flowchart is Rando_Help.bfevfl. The spot the
@@ -24,6 +25,7 @@ from evfl.event import Event, SubFlowEvent, SwitchEvent
 from evfl.util import make_index, make_rindex
 
 import hints
+import howto
 import keys
 import logic
 import places
@@ -62,24 +64,27 @@ NAVI_FLAG = "UI_IsNeedCheckPlayNaviHintShieldHylian"
 # (ChoiceDefaultNo 0, the only value the game uses); Item Help asks for the last one where a stray press would spoil
 # or give something, which does no harm if the game reads ChoiceDefaultNo some other way. A page's first answer turns
 # the page, so pressing A again and again only leafs through the pages.
-NEVER, NEXT, NOT_NOW, TAKE_IT, PICK, NEXT_PAGE, GO_BACK = 1, 2, 3, 4, 5, 9, 10
+NEVER, NEXT, NOT_NOW, TAKE_IT, PICK, NEXT_PAGE, GO_BACK, MORE = 1, 2, 3, 4, 5, 9, 10, 14
 KINDS = {"items": 6, "gear": 7, "songs": 8}
 CHOICES = {NEVER: "Never mind.", NEXT: "The next item I need.", NOT_NOW: "Not now.", TAKE_IT: "Take it.",
            PICK: "Pick an item.", KINDS["items"]: "Items", KINDS["gear"]: "Gear", KINDS["songs"]: "Songs",
-           NEXT_PAGE: "Next page", GO_BACK: "Go back"}
+           NEXT_PAGE: "Next page", GO_BACK: "Go back", MORE: howto.MORE}
 FIRST_ENTRY = 100  # the menu's n-th item is answer 100 + n, its name in label "0100" + n
 PER_PAGE = 2  # with "Next page" first and "Go back" last
 ONE_PAGE = 3  # a kind with this many items or fewer gets one page, without "Next page"
+SPOTS_PER_TALK = 6  # of an item with more copies than any seed has had yet
 ASK = "Rando_Help_Ask"
 KIND = "Rando_Help_Kind"
 PAGE = "Rando_Help_Page{0}_{1}"
+# A message about an item ends in a page of its own with "Do you want to take it now?" and the answers, as the game's
+# own longer questions do. One talk for it all keeps the flowchart small: every talk costs over a kilobyte.
 WHERE = "Rando_Help_Where{0}_{1}"
-HAVE = "Rando_Help_Have"
-HAVE_ALL = "Rando_Help_HaveAll"
-TAKE = "Rando_Help_Take"
+WHERE_HAVE = "Rando_Help_WhereHave{0}"  # the same with "You already have this item." and no question
+WHERE_HOW = "Rando_Help_WhereHow{0}_{1}"  # "More help." for one copy of the item
 REPORT = "Rando_Help_Report"
 NONE = "Rando_Help_None"
 ITEM = "Rando_Help_Item{0}"
+ITEM_HOW = "Rando_Help_ItemHow{0}"  # its "More help."
 ASK_TEXT = ("Item Help tells you where items are, so it's a spoiler. It can also give you an item. What do you want "
             "to see?")
 KIND_TEXT = "Which kind of item?"
@@ -148,7 +153,9 @@ def catalog():
     out[ITEM_TEXT] = ("Item Help's answer. {0} is an item's name, {1} an area's name, {2} a list of details such as "
                       "'in a chest, near the Kokiri Shop, as child'.")
     out[ITEM_TEXT_PLAIN] = "Item Help's answer. {0} is an item's name, {1} an area's name."
-    out[TAKE_TEXT] = "Item Help asks whether to give you that item. It shows the answers 'Take it.' and 'Not now.'"
+    out[TAKE_TEXT] = ("Item Help asks whether to give you that item. It shows the answers 'Take it.', 'More help.' and "
+                      "'Not now.'")
+    out.update(howto.catalog())
     out[REPORT_TEXT] = "Shown after Item Help gives you an item. {0} is the seed's number."
     out[NONE_TEXT] = "Shown when you already have every item Item Help could name. {0} is the seed's number."
     return out
@@ -251,12 +258,24 @@ def pages(entries):
 
 
 class Plan:
-    """What Item Help offers in one seed: steps for "The next item I need", entries for the menu."""
+    """What Item Help offers in one seed: steps for "The next item I need", entries for the menu. guide (a howto.Guide)
+    explains the way to each spot for "More help."; without one (No Logic seeds have no known way), that answer is left
+    out."""
 
-    def __init__(self, result, required, known_bools):
+    def __init__(self, result, required, known_bools, guide=None):
         every = steps(result, None, known_bools)
         self.steps = steps(result, required, known_bools) if required else every
         self.entries = menu(every)
+        self._ways = {id(l): guide.steps(l) for l, _, _ in every} if guide else {}
+
+    def way(self, l):
+        """How to get to a spot, as howto.pages takes it, or None."""
+        return self._ways.get(id(l))
+
+
+def _talks(entry):
+    """A menu item's copies, split over as many talks as it takes to name them all."""
+    return [entry.spots[i:i + SPOTS_PER_TALK] for i in range(0, len(entry.spots), SPOTS_PER_TALK)]
 
 
 def _item_text(l, tr):
@@ -304,17 +323,32 @@ def texts(plan, seed, tr):
         total = len(kind_pages)
         for i in range(1, total + 1):
             out[PAGE.format(i, total)] = say(PAGE_TEXT, i, total) if total > 1 else say(PAGE_TEXT_ONE)
-    out[HAVE] = say(HAVE_TEXT)
-    out[HAVE_ALL] = say(HAVE_ALL_TEXT)
-    out[TAKE] = say(TAKE_TEXT)
+    take = say(TAKE_TEXT)
+
+    def how(l, first=()):
+        """More help: the way to a spot, after the pages in first, then the question again."""
+        room = howto.MOST_PAGES - len(first) - 1
+        return howto.Paged([*first, *howto.pages(plan.way(l), tr, room), take])
+
     out[REPORT] = say(REPORT_TEXT, seed)
     out[NONE] = say(NONE_TEXT, seed)
     for n, (l, _, _) in enumerate(plan.steps):
-        out[ITEM.format(n)] = _item_text(l, tr)
+        out[ITEM.format(n)] = howto.Paged([*howto.split(_item_text(l, tr)), take])
+        if plan.way(l):
+            out[ITEM_HOW.format(n)] = how(l)
     for n, e in enumerate(plan.entries):
         out[f"{FIRST_ENTRY + n:04d}"] = _name(e, tr)
+        wheres = [howto.split(_where(l, tr, k == 0)) for k, l in enumerate(e.spots)]
         for k, l in enumerate(e.spots):
-            out[WHERE.format(n, k)] = _where(l, tr, k == 0)
+            if plan.way(l):  # with several copies, each one's place comes first
+                out[WHERE_HOW.format(n, k)] = how(l, wheres[k] if len(wheres) > 1 else ())
+        talks = [sum(wheres[i:i + SPOTS_PER_TALK], []) for i in range(0, len(wheres), SPOTS_PER_TALK)]
+        for i, these in enumerate(talks[:-1]):
+            out[WHERE.format(n, i)] = howto.Paged(these)
+        out[WHERE.format(n, len(talks) - 1)] = howto.Paged([*talks[-1], take])
+        if e.check:
+            have = say(HAVE_ALL_TEXT if e.gift[0] == "chain" else HAVE_TEXT)
+            out[WHERE_HAVE.format(n)] = howto.Paged([*talks[-1], have])
     return out
 
 
@@ -401,7 +435,7 @@ def flow(game, plan):
         ev.data.params.data["ActorName"] = item
         return add(ev)
 
-    gifts, offers = {}, {}
+    gifts = {}
 
     def give(what):
         if what not in gifts:
@@ -427,15 +461,15 @@ def flow(game, plan):
             taken[what] = land(give(what))
         return taken[what]
 
-    def offer(what, back=None):
-        """Do you want to take it now? "Not now." goes back (None: ends Item Help)."""
-        if back is None and what in offers:
-            return offers[what]
-        ask, switch = question(TAKE, [TAKE_IT, NOT_NOW], default=1)
+    def offer(label, what, more=None, back=None):
+        """A message that ends in "Do you want to take it now?". "More help." goes to more (None: that answer is left
+        out), "Not now." goes back (None: ends Item Help)."""
+        choices = [TAKE_IT] + ([MORE] if more else []) + [NOT_NOW]
+        ask, switch = question(label, choices, default=len(choices) - 1)
         answer(switch, 0, take(what))
-        answer(switch, 1, back)
-        if back is None:
-            offers[what] = ask
+        if more:
+            answer(switch, 1, more)
+        answer(switch, len(choices) - 1, back)
         return ask
 
     def owned(check, yes, no):
@@ -449,11 +483,12 @@ def flow(game, plan):
     # The next item I need: each step is skipped when the player has it.
     check = talk(NONE)
     for n in reversed(range(len(plan.steps))):
-        _, step_check, what = plan.steps[n]
-        check = owned(step_check, check, talk(ITEM.format(n), offer(what)))
+        l, step_check, what = plan.steps[n]
+        more = offer(ITEM_HOW.format(n), what) if plan.way(l) else None
+        check = owned(step_check, check, offer(ITEM.format(n), what, more))
 
     # Pick an item: Items, Gear or Songs, then pages. "Go back" goes up a question; after an item's spots, "Not now."
-    # and "You already have it" go back to its page.
+    # and "You already have it" go back to its page. "More help." explains one copy at a time.
     kind_pages = pages(plan.entries)
     top_choices = [NEXT, PICK, NEVER] if kind_pages else [NEXT, NEVER]
     first, top = question(ASK, top_choices, default=len(top_choices) - 1)
@@ -470,11 +505,15 @@ def flow(game, plan):
                 if turns:
                     answer(switch, 0, made[(j + 1) % len(made)][0])  # the last page turns to the first
                 for k, (n, e) in enumerate(these[j]):
-                    after = offer(e.gift, page_talk)
-                    if e.check:
-                        after = owned(e.check, talk(HAVE_ALL if e.gift[0] == "chain" else HAVE, page_talk), after)
+                    more, last = None, len(_talks(e)) - 1
                     for spot in reversed(range(len(e.spots))):
-                        after = talk(WHERE.format(n, spot), after)
+                        if plan.way(e.spots[spot]):
+                            more = offer(WHERE_HOW.format(n, spot), e.gift, more, page_talk)
+                    after = offer(WHERE.format(n, last), e.gift, more, page_talk)
+                    if e.check:
+                        after = owned(e.check, talk(WHERE_HAVE.format(n), page_talk), after)
+                    for i in reversed(range(last)):
+                        after = talk(WHERE.format(n, i), after)
                     answer(switch, k + turns, after)
                 answer(switch, len(these[j]) + turns, kinds)
             answer(kinds_switch, i, made[0][0])

@@ -25,6 +25,7 @@ sys.path.insert(0, str(ROOT / "vendor"))
 sys.path.insert(0, str(ROOT))
 
 import evfl
+import zstandard
 from evfl.event import ForkEvent, SubFlowEvent
 
 import build_site
@@ -38,8 +39,11 @@ import mod_files
 import options as opts
 import progressive
 import randomizer
+import sarc
 import selftest
 import story
+import stuckhelp
+from msbt import Msbt
 
 # What a formula's step does with its number, when that number is a flag's name.
 NAMES_A_FLAG = (0, 1, 8, 10, 11, 12, 15, 18, 19)
@@ -303,6 +307,25 @@ def return_problems(plain, result):
     return out
 
 
+def help_problems(g, builder, result):
+    """Every message and answer Item Help's flowchart names is in the mod's text."""
+    if not result.settings.help_button:
+        return []
+    have = {}
+    for path in randomizer.text_archives(g):
+        m = Msbt(bytes(sarc.Sarc(bytes(builder.plain[path])).get_file(keys.MSBT).data))
+        have[path] = set(m.labels)
+    named = set()
+    unpack = zstandard.ZstdDecompressor(dict_data=g.dictionary_for(stuckhelp.FLOW)).decompressobj()
+    for ev in flowchart(unpack.decompress(builder.files[stuckhelp.FLOW])).events:
+        params = getattr(ev.data, "params", None)
+        if params and "MessageId" in params.data:
+            named.add(params.data["MessageId"].rpartition(":")[2])
+            named |= {f"{params.data[f'ChoiceLabel{k}']:04d}" for k in range(1, 5) if params.data[f"ChoiceLabel{k}"]}
+    return [f"Item Help's message {label} isn't in {path}" for path, labels in have.items()
+            for label in sorted(named - labels)]
+
+
 def folder_problems(g):
     needed = set(json.loads((ROOT / "data" / "romfs_needed.json").read_text())["files"])
     dirs = {*build_site.FOLDER_DIRS}
@@ -344,6 +367,7 @@ def main():
             wrong += event_problems(g, builder.plain) + guard_problems(builder.plain) + pedestal_problems(builder.plain)
             wrong += fairy_problems(g, result, builder.plain)
             wrong += opened_problems(g, builder) + return_problems(builder.plain, result)
+            wrong += help_problems(g, builder, result)
             if n == 0 and hints.stones(g) != hints.stones(None):
                 # The Spoiler Log page places hints from the saved list: it must be the game's.
                 wrong.append("data/gossip_stones.json doesn't match the game's Gossip Stones: run py hints.py")

@@ -664,7 +664,13 @@
   "Dodongo's Cavern can't trap you anymore": "多東哥洞窟不會再把你卡住",
   "Reported by Sammi: a Gold Skulltula stays gone once you've taken what it held, and what's under a cracked rock can't get lost anymore.": "Sammi 回報：拿走黃金骷髏蜘蛛帶的東西之後，牠就不會再出現，裂縫石頭下面的東西也不會再弄丟。",
   "Gold Skulltulas stay gone": "黃金骷髏蜘蛛不會再回來",
-  "Reported by carlos: the running man is in Hyrule Field whenever you're a child, so you can always sell him the Bunny Hood.": "carlos 回報：只要你是小孩，跑步的男子就會在海拉魯平原，所以你隨時都能把兔子頭箍賣給他。"
+  "Reported by carlos: the running man is in Hyrule Field whenever you're a child, so you can always sell him the Bunny Hood.": "carlos 回報：只要你是小孩，跑步的男子就會在海拉魯平原，所以你隨時都能把兔子頭箍賣給他。",
+  "Item Help tells you how to get there": "道具求助會告訴你怎麼去",
+  "Item Help in the System menu has a new answer, More help. It tells you what you need to reach an item and how to get there. No items move.": "系統選單裡的「道具求助」多了一個新選項「更多說明」。它會告訴你拿到某件道具需要什麼，以及怎麼去那裡。道具位置不會改變。",
+  "Reported by <b>Trip</b>, seed 864543510": "<b>Trip</b> 回報，種子 864543510",
+  "<b>Issue:</b> Trip had the Silver Scale, but rocks blocked the way into Zora's River, so it looked like the seed couldn't be finished. There was another way in: a tunnel at the bottom of the pond in the Lost Woods. Item Help could tell you where an item was, but not how to get to it.": "<b>問題：</b>Trip 有銀色鱗片，但岩石擋住了進入卓拉河的路，看起來這個種子沒辦法通關。其實還有另一條路：迷途森林水池底部的一條通道。道具求助能告訴你道具在哪裡，卻沒辦法告訴你怎麼過去。",
+  "<b>Fix:</b> When Item Help tells you about an item, you can now choose <b>More help.</b> It lists the items you need, says whether to go as a child or as an adult, and explains the steps that are easy to miss, like that tunnel. If the item was placed in more than one spot, choosing it again explains the next one. Seeds with No Logic don't have it, because they have no guaranteed route. <b>No items move.</b> Make your seed again with the same seed and settings string, and if the verification code matches your spoiler log, swap in the new mod and keep your save. Thanks, Trip!": "<b>修正：</b>道具求助告訴你某件道具的位置時，現在可以選<b>更多說明</b>。它會列出你需要的道具，告訴你該以小孩還是大人的身分去，並說明那些容易漏掉的步驟，比如那條通道。如果這件道具被放在不只一個地方，再選一次就會說明下一個地方。無邏輯的種子沒有這個選項，因為它們不保證有可行路線。<b>道具位置不會改變。</b>請用同樣的種子和設定代碼重新產生種子，如果驗證碼和你劇透日誌裡的一樣，就把模組換成新的，存檔繼續用。謝謝你，Trip！",
+  "Stuck and not sure where to go next? Press <b>+</b>, open the <b>System</b> tab, and choose <b>Item Help</b>. It tells you where the next item you need is, or any item you pick, and how to get there. It can also give it to you on the spot.": "卡住了，不知道接下來要去哪？按 <b>+</b>，打開<b>系統</b>分頁，選<b>道具求助</b>。它會告訴你下一件需要的道具在哪裡，或是你選的任何道具在哪裡，以及怎麼去。它還能當場把道具給你。"
  },
  "ui": {
   "Unknown error": "未知的錯誤",
@@ -1313,6 +1319,7 @@
   "Also new since {0}: one more fix": "{0}以來的其他更新：還有 1 項修正",
   "Also new since {0}: {1} more fixes and additions": "{0}以來的其他更新：還有 {1} 項修正與新增",
   "Adds Item Help to the System menu, under Unstuck. It tells you where the next item you need is, or any item you pick, and can give it to you. It's a spoiler, so it asks first.": "在系統選單的「脫困」下面加入「道具求助」。它會告訴你下一件需要的道具在哪裡，或是你選的任何道具在哪裡，還能把它給你。這算劇透，所以會先問你。",
-  "Adding Item Help to the System menu": "正在把道具求助加到系統選單"
+  "Adding Item Help to the System menu": "正在把道具求助加到系統選單",
+  "Adds Item Help to the System menu, under Unstuck. It tells you where the next item you need is, or any item you pick, and how to get there. It can also give it to you. It's a spoiler, so it asks first.": "在系統選單的「脫困」下面加入「道具求助」。它會告訴你下一件需要的道具在哪裡，或是你選的任何道具在哪裡，以及怎麼去。它還能把道具給你。這算劇透，所以會先問你。"
  }
 }

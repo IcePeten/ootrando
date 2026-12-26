@@ -19,13 +19,16 @@ import random
 import subprocess
 import sys
 import traceback
+import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "vendor"))
 sys.path.insert(0, str(ROOT))
 
+import gametext
 import hints
+import howto
 import logic
 import options as opts
 import randomizer
@@ -120,7 +123,28 @@ def check(o):
     if ", ".join(code) not in log:
         problems.append("spoiler log lacks the verification code")
     json.dumps(opts.summary(result))
+    problems += help_problems(result)
     return problems, code, table, log
+
+
+def help_problems(result):
+    """Item Help's "More help." explains every spot of the playthrough, in messages the game can show."""
+    if result.settings.logic == "none":
+        return []
+    out = []
+    guide = howto.Guide(result, randomizer.required_locations(result))
+    langs = sorted(lang for lang in gametext.tables() if "@" not in lang)
+    other = gametext.Text(langs[zlib.crc32(str(result.settings.seed).encode()) % len(langs)])
+    for l in (l for sphere in result.spheres for l in sphere):
+        steps = guide.steps(l)
+        if not steps:
+            out.append(f"More help can't explain {l.name}")
+            continue
+        for tr in (None, other):
+            pages = howto.pages(steps, tr)
+            if not 0 < len(pages) < howto.MOST_PAGES or any(p.count("\n") >= howto.LINES or "{" in p for p in pages):
+                out.append(f"More help's text for {l.name} doesn't fit ({tr.lang if tr else 'en'})")
+    return out
 
 
 def fingerprint(count=8):
