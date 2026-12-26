@@ -10,12 +10,12 @@ header('Cache-Control: no-store');
 header('X-Robots-Tag: noindex');
 header('X-Content-Type-Options: nosniff');
 
-// When items last moved in existing seeds: the item pool update (Hookshot, Song of Time, Dampé's prizes, floor keys,
-// scrub seeds), live on Dec 20, 2026 (set a little after the deploy finished, so no seed from the old code counts as
+// When items last moved in existing seeds: the corrected Dodongo's Cavern rules and the cracked rocks that only hold
+// small things, live on Dec 26, 2026 (set a little after the deploy finished, so no seed from the old code counts as
 // new). A seed logged without its verification code that was made before this would get a log that doesn't match the
 // game, so such seeds are only counted, never handed back. Move this forward whenever a change moves items in existing
 // seeds. Seeds logged with their code don't need it: the page checks the code itself.
-const ITEMS_LAST_MOVED = '2026-12-20T23:00:00-05:00';
+const ITEMS_LAST_MOVED = '2026-12-26T13:15:00-05:00';
 const MOST = 8;
 
 function reply($status, $body = null) {

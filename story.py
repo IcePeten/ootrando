@@ -108,6 +108,15 @@ MASK_QUEST, MASK_QUEST_DONE, MASK_TALK = "SubEvent_MaskSalesman", "Event46", "Ta
 OWL = "Npc_Kaepora_DeathMountainTrail"
 OWL_PERCH = "Banc/DeathMountainTrail/DeathMountainTrail_Child_Static.bcett.byml.zs"
 OWL_ASKS, OWL_WANTED = "Event4", "IsGet.Item_DinFire"
+RUNNER_LOGIC = "Logic/HyruleField_Child_Prefab_592d.logic.module.ainb"
+STEP_CHECK = "HoldChallengeCurrentStepCheckOrder"
+
+CAVERN_BOULDER = "Obj_DeathMtTrail_BrokenRock_A_01"
+CRACKED_ROCK = "Obj_BrokenRock_A_01"
+BREAKABLE_PARTS = ("LifeRef", "GameParameterTableRef")
+BREAKABLE_FILES = ("Component/LifeParam/", "Life/", "GameParameter/")
+BOULDER_HEAP = 32 * 1024  # more than an ordinary cracked rock has over this one, for the life it never had
+
 FIELD_SKY = "WorldMgr/WorldParam/HyruleField_Child.game__wm__WorldParam.bgyml"
 FIELD_SKY_FLAG = "HyruleField_ChangeENV"
 
@@ -405,6 +414,71 @@ def _field_sky(builder):
     param["ConditionEnvTimePalette"] = []  # as GrumblingGanonCastle's has it
 
 
+def _runner_stays(builder):
+    """The running man is in Hyrule Field whenever you're a child. The game only has him there between the third
+    Spiritual Stone and the Ocarina of Time, and a seed can go past that without ever stopping in it, so nobody was
+    there to buy the Bunny Hood. (carlos, December 26, 2026)
+
+    His logic asks for a step that is at or after "Step03", and not after "Step04". It now asks for one that is before
+    "Step04" or after "Step03", which every step is."""
+    a = AINB.from_binary(bytes(builder.current(RUNNER_LOGIC)))
+    steps = {p.default_value: n for n in a.nodes if n.name == STEP_CHECK
+             for p in n.params.string_inputs if p.name == "ChallengeStepName"}
+    either = [n for n in a.nodes if n.name == "OperateORFixInputTrue"]
+    both = [n for n in a.nodes if n.name == "OperateAND"]
+    if set(steps) != {"Step03", "Step04"} or len(either) != 1 or len(both) != 1:
+        raise LookupError("the running man's logic isn't as expected")
+
+    def sources(node):
+        found = next(p for p in node.params.bool_inputs if p.name == "BoolMulti").source
+        if len(found) != 2:
+            raise LookupError("the running man's logic isn't as expected")
+        return found
+    for source, (step, answer) in zip(sources(either[0]), (("Step04", "IsBefore"), ("Step03", "IsAfter"))):
+        outputs = steps[step].params.bool_outputs
+        source.src_node_index = steps[step].index
+        source.src_output_index = next(i for i, p in enumerate(outputs) if p.name == answer)
+        outputs[source.src_output_index].is_output = True
+    first, second = sources(both[0])
+    if first.src_node_index != either[0].index:
+        first, second = second, first
+    second.src_node_index, second.src_output_index = first.src_node_index, first.src_output_index
+    builder.put(RUNNER_LOGIC, bytes(a.to_binary()))
+
+
+def _bombs_open_cavern(game, builder):
+    """Bombs break the boulder in front of Dodongo's Cavern, like any cracked rock.
+
+    The game gives this one no life, so nothing hurts it: only the bomb flower on the ledge above opens the way, in a
+    scene of its own, and that takes the Goron's Bracelet. The logic counts on your bombs too, as in the first game. The
+    rock's death already moves the story on, whatever broke it, and the scene doesn't play after that. (carlos,
+    December 26, 2026)"""
+    rock = pickups._pack_files(game, builder, CRACKED_ROCK)
+    rock_actor = byml.loads(rock[f"Actor/{CRACKED_ROCK}.engine__actor__ActorParam.bgyml"])[0]
+    source = pickups._pack_sarc(game, builder, CAVERN_BOULDER)
+    files = {f.name: bytes(f.data) for f in source.get_files()}
+    path = f"Actor/{CAVERN_BOULDER}.engine__actor__ActorParam.bgyml"
+    actor, version, endian = pickups._load(files[path])
+    writer = sarc.SarcWriter.from_sarc(source)
+    for key in BREAKABLE_PARTS:
+        part = pickups._inherited(rock, game, rock_actor, key, "Components")
+        if key in actor["Components"] or not part:
+            raise LookupError(f"the boulder at Dodongo's Cavern isn't as expected: {key}")
+        actor["Components"][key] = part
+    for name, data in rock.items():
+        if name.startswith(BREAKABLE_FILES):
+            writer.files.setdefault(name, data)
+    writer.files[path] = byml.dumps(actor, version, endian)
+    pickups._size_like(game, builder, path, writer.files[path], path, files)
+    _, packed = writer.write()
+    builder.put(pickups._pack_path(CAVERN_BOULDER), bytes(packed))
+    rows = {(key, r["__RowId"]): r for key in ("ActorInfo", "GameActorInfo")
+            for r in builder.placement(pickups.TABLES[key]) if r["__RowId"] in (CAVERN_BOULDER, CRACKED_ROCK)}
+    info = rows["ActorInfo", CAVERN_BOULDER]
+    info["InstanceHeapSize"] = type(info["InstanceHeapSize"])(info["InstanceHeapSize"] + BOULDER_HEAP)
+    rows["GameActorInfo", CAVERN_BOULDER]["MaxLife"] = rows["GameActorInfo", CRACKED_ROCK]["MaxLife"]
+
+
 def build(game, builder, settings):
     """Makes all of the changes in the mod. Their formulas go in with the save's other flags at the end."""
     import randomizer
@@ -427,6 +501,8 @@ def build(game, builder, settings):
         _masks_done(flows)
     flows.save()
     _field_sky(builder)
+    _bombs_open_cavern(game, builder)
+    _runner_stays(builder)
     _guards_stay(builder, exps)
     _bolero(builder)
     _pedestal_stays(builder, exps)

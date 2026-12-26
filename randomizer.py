@@ -249,6 +249,7 @@ class Settings:
     old_ledges: bool = False  # only in rescue links: the rules from before logic.LEDGE_AREAS and LEDGE_CHECKS
     old_roof: bool = False  # only in rescue links: the rules from before logic.ROOF_CHECKS
     old_pool: bool = False  # only in rescue links: the item pool from before December 20, 2026, see pool_before_fix
+    old_cavern: bool = False  # only in rescue links: the rules from before December 26, 2026, see cavern_before_fix
     mod_name: str = "OoT Randomizer"
     navi_controller: bool = False
     cosmetics: dict = field(default_factory=dict)
@@ -262,6 +263,12 @@ class Settings:
         """Seeds made before December 20, 2026 kept the Hookshot in Dampé's race, the Song of Time at the castle moat, the
         floor keys and the Business Scrub Seeds where they lie. Moving them moves every other item too."""
         return self.old_pool or self.old_roof or self.old_ledges or self.spots_before_fix
+
+    @property
+    def cavern_before_fix(self):
+        """Seeds made before December 26, 2026 used logic.OLD_CAVERN_ROOMS and OLD_CAVERN_CHECKS, and could hide anything
+        under logic.WIRED_ROCKS."""
+        return self.old_cavern or self.pool_before_fix
 
     @property
     def met_zelda(self):
@@ -291,6 +298,7 @@ class Location:
     safe: bool = False
     lift_guard: bool = False
     takes_standins: bool = False
+    junk_only: bool = False
 
     @property
     def floor_item(self):
@@ -326,10 +334,10 @@ CODE_WORDS = ["Deku Stick", "Deku Nut", "Slingshot", "Boomerang", "Bomb", "Bombc
 COSMETIC_SETTINGS = ("cosmetics", "mod_name", "navi_controller")
 # A rescued seed keeps the code it was made with. Falling hearts and Item Help move no items, and adding them to the code
 # would have changed every earlier seed's code, which rescue links check before they rebuild a mod.
-NOT_IN_CODE = (*COSMETIC_SETTINGS, "old_crater", "old_spots", "old_ledges", "old_roof", "old_pool", "falling_hearts",
-               "help_button")
+NOT_IN_CODE = (*COSMETIC_SETTINGS, "old_crater", "old_spots", "old_ledges", "old_roof", "old_pool", "old_cavern",
+               "falling_hearts", "help_button")
 INTERNAL_SETTINGS = ("seed", "cosmetics", "mod_name", "lost_spots", "spot_flags", "navi_controller", "safe_breakables",
-                     "old_crater", "old_spots", "old_ledges", "old_roof", "old_pool")
+                     "old_crater", "old_spots", "old_ledges", "old_roof", "old_pool", "old_cavern")
 
 
 def verification_code(result):
@@ -511,10 +519,11 @@ def build_locations(settings):
         if settings.big_anywhere:
             safe = safe and d["actor"].startswith(BREAKABLE_DROP_ONLY)
         rule = logic.location_rule(d, settings.logic, settings.old_crater, old, settings.old_ledges, settings.old_roof,
-                                   not old_pool)
+                                   not old_pool, settings.cavern_before_fix)
         loc = Location(d, rule, accepts, safe=safe)
         loc.lift_guard = not settings.big_anywhere
-        loc.takes_standins = accepts == "floor_any" and not safe and _takes_standins(settings, d)
+        loc.junk_only = not settings.cavern_before_fix and logic.check_key(d) in logic.WIRED_ROCKS
+        loc.takes_standins = accepts == "floor_any" and not safe and not loc.junk_only and _takes_standins(settings, d)
         if not enabled(settings, d):
             if d["item"] not in logic.PROGRESSION:
                 continue
@@ -617,6 +626,8 @@ def compatible(loc, item):
     if item == loc.data.get("item") and not loc.takes_standins:
         return True
     if loc.safe and not recoverable(item):
+        return False
+    if loc.junk_only and (item in TRACKED or not recoverable(item)):
         return False
     if loc.accepts in ("floor", "floor_any") and loc.data.get("hash") in UNDERWATER:
         return item.startswith("Obj_") and item not in HEART_ITEMS
@@ -738,7 +749,8 @@ def generate(settings, attempts=200):
         if settings.spots_before_fix:
             overrides.update(logic.OLD_EVENTS)
         trials = [t for t in TRIALS if t not in cleared_trials(settings)]
-        logic.configure(overrides, settings.bridge, trials, small_keys, boss_keys, hookshot=new_pool)
+        logic.configure(overrides, settings.bridge, trials, small_keys, boss_keys, hookshot=new_pool,
+                        old_cavern=settings.cavern_before_fix)
         locations = build_locations(settings)
         place_dungeon_items(rng, locations)
         pool = [l.data["item"] for l in locations if not l.fixed and l.data["item"] not in DUNGEON_ITEMS
@@ -1825,6 +1837,21 @@ def _keep_until_taken(actor, item, spots, flags, floor_items, source=None, key=N
     actor["Presence"] = {"FlagName": flag, "IsCheckLazy": False, "IsNegation": True}
 
 
+def _spider_until_taken(actor, loc, spots, flags, floor_items, standin, exps):
+    """The game brings a Gold Skulltula back until its token is taken, and with anything else inside it came back for good.
+    So each one gets a flag that its item sets. A spider in a bean patch is only there once its soil has bugs, and now
+    also only while it still holds something."""
+    soil = actor.pop("Presence", None)
+    _keep_until_taken(actor, loc.item, spots, flags, floor_items, standin, loc.data["hash"])
+    if soil:
+        taken = actor["Presence"]["FlagName"]
+        name = f"Rando_SoilSpider_{int(loc.data['hash']):016X}_Exp"
+        exps[name] = [[BOOL_EXP_PUSH, mmh3.hash(soil["FlagName"], signed=False)],
+                      *([[BOOL_EXP_NOT]] if soil.get("IsNegation") else []),
+                      [BOOL_EXP_PUSH, mmh3.hash(taken, signed=False)], [BOOL_EXP_NOT], [BOOL_EXP_AND]]
+        actor["Presence"] = {**soil, "FlagName": name, "IsNegation": False}
+
+
 def _unlink(root, hashes):
     for actor in root.get("Actors", []):
         links = actor.get("Links")
@@ -1944,6 +1971,7 @@ def build_mod(game, result, progress=None):
     taken = {}
     spots = {}
     taken_flags = set()
+    soil_exps = {}
     got_flags = set()
     floor_items = set()
     scrub_items = set()
@@ -2055,8 +2083,8 @@ def build_mod(game, result, progress=None):
                 dyn.pop("Drop__DropActor_Substitute", None)
             elif kind == "skulltula":
                 if _spots(settings, "skull") and loc.item != TOKEN \
-                        and (loc.item in repeated or not recoverable(loc.item)) and "Presence" not in actor:
-                    _keep_until_taken(actor, loc.item, spots, taken_flags, floor_items, standin(loc), loc.data["hash"])
+                        and (loc.item in TRACKED or loc.item in pickups.SPOT_JUNK or not recoverable(loc.item)):
+                    _spider_until_taken(actor, loc, spots, taken_flags, floor_items, standin(loc), soil_exps)
                 elif standins.is_standin(loc.item):
                     dyn["Drop__DropActor"] = standin(loc)
                 elif pickups.is_pickup(loc.item):
@@ -2101,7 +2129,15 @@ def build_mod(game, result, progress=None):
                     else:
                         for i, v in enumerate(GOLD_TINT):
                             dyn[f"GameModelController_GeneralInstanceParam{i}"] = v
-                if keep and actor["Gyaml"] not in pickups.NO_TAKEN:
+                if keep and actor["Gyaml"] in pickups.NO_TAKEN:
+                    if _spots(settings, "pots") and not path.endswith("_Static.bcett.byml.zs"):  # see logic.WIRED_ROCKS
+                        # Always comes back, until the item sets the spot's flag. The new number brings it back in a save
+                        # where it's already gone, too.
+                        source = actor["Gyaml"]
+                        actor["Gyaml"] = pickups.respawn_name(game, source)
+                        respawns[actor["Gyaml"]] = source
+                        _rehash(actor, gilded)
+                elif keep:
                     source = actor["Gyaml"]
                     actor["Gyaml"] = pickups.taken_name(source)
                     taken[actor["Gyaml"]] = source
@@ -2145,7 +2181,8 @@ def build_mod(game, result, progress=None):
                     and loc.data["area"] in BOSS_OUT:
                 actor["Presence"] = {"FlagName": f"HavePlayedEvent.Dm_{BOSS_OUT[loc.data['area']]}_BossOut",
                                      "IsCheckLazy": False, "IsNegation": False}
-            if settings.map_markers and _marked(loc, settings.seed):
+            if settings.map_markers and _marked(loc, settings.seed) \
+                    and not (kind == "skulltula" and loc.item in pickups.SPOT_JUNK):
                 map_icons.append((path, actor, loc))
             if settings.spot_flags and ungated and "Presence" in actor and (kind in BREAK_KINDS or kind == "floor"):
                 gated |= {linked_hash, int(actor["Hash"])}
@@ -2191,6 +2228,7 @@ def build_mod(game, result, progress=None):
     pickups.bombs_without_bracelet(game, builder)
     if taken_flags:
         add_flags(builder, taken_flags)
+        add_bool_exps(builder, soil_exps)
     pickups.shop_stock(game, builder, shelf_items)
     gate_shop_ammo(builder, game)
     if settings.shop_bombs_with_bag:

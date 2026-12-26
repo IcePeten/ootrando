@@ -344,6 +344,7 @@ PROCEDURES_SUFFIX = "_game__death__DeathReasonProcedures.pp__CombinationDataTabl
 DEFAULT_PROCEDURES = PROCEDURES_DIR + "Default" + PROCEDURES_SUFFIX
 CELL_TYPE = "game__death__DeathReasonProceduresCell"
 TAKEN_DEATH = "Component/DeathParam/Rando_KeepUntilTaken.game__component__DeathParam.bgyml"
+# Their "come back until taken" copy crashed Death Mountain Trail while it loaded. The copy that always comes back is fine.
 NO_TAKEN = {"Obj_BrokenRock_A_01", "Obj_BrokenRock_A_02"}
 
 
@@ -456,6 +457,12 @@ def _size_like(game, builder, path, data, like, files):
     entry = builder.restbl.get(like)
     overhead = entry - len(original) if entry and original is not None else DEFAULT_OVERHEAD
     builder.restbl.set(path, len(data) + max(overhead, DEFAULT_OVERHEAD // 4))
+
+
+# What an enemy drops besides the shuffled items, that a spot's own copy can stand in for: they all share the logic of a
+# dropped rupee, which every shuffled item's floor copy is made from too. A Rupoor works by its name, so it can't.
+SPOT_JUNK = {"Obj_Heart", "Obj_MagicJar_Small", "Obj_MagicJar_Large",
+             *(f"Obj_Rupee_{color}" for color in ("Green", "Blue", "Red", "Purple", "Gold"))}
 
 
 def spot_name(hash_):

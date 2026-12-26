@@ -48,7 +48,8 @@ DAMAGED = [
 ]
 
 
-OLD_SEEDS = ("old_crater", "old_spots", "old_ledges", "old_roof", "old_pool")  # how rescue links make an older seed again
+# How rescue links make an older seed again.
+OLD_SEEDS = ("old_crater", "old_spots", "old_ledges", "old_roof", "old_pool", "old_cavern")
 TOGGLES = sorted(k for k, v in opts.defaults().items() if isinstance(v, bool) and k not in OLD_SEEDS)
 
 
@@ -132,6 +133,13 @@ def fingerprint(count=8):
     return h.hexdigest()[:16]
 
 
+def part():
+    """--part=2/4 checks only every fourth one, starting at the second, so four windows can share the work."""
+    text = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--part=")), "1/1")
+    which, of = (int(x) for x in text.split("/"))
+    return lambda n: n % of == which - 1
+
+
 def main():
     hints.stones = fake_stones
     if "--fingerprint" in sys.argv:
@@ -140,8 +148,11 @@ def main():
     count = int(next((a for a in sys.argv[1:] if a.isdigit()), 60))
     rng = random.Random(20261208)
     failures = []
+    mine = part()
     for n in range(count):
         o = random_options(rng)
+        if not mine(n):
+            continue
         try:
             problems, _, _, _ = check(o)
         except Exception:

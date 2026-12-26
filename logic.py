@@ -143,6 +143,11 @@ EVENTS = {
     "DekuTreeAccess": "OpenDeku | (KokiriSword & DekuShield)",
     "DCChild": "C_DMT & (BombBag | GoronBracelet)",
     "DCAdult": "A_DMT & (BombBag | Hammer | GoronBracelet)",
+    # Past the first Lizalfos fight. The way up is a door that opens once three torches burn at the same time, then the
+    # stairs that fall when their bomb flowers go off. Both stay open, so one age can open them for the other.
+    "DCUpper": "(BombBag | GoronBracelet) & ((DCChild & ChildWeapon & ChildFire) | (DCAdult & AdultFire))",
+    # Past the eyes that hold back the fire further up. They only wait a few seconds, so whoever shoots goes through.
+    "DCEyes": "DCUpper & ((DCChild & ChildWeapon & Slingshot) | (DCAdult & Bow))",
     "SpiritChild": "C_Colossus & (Boomerang | Slingshot) & BombBag",
     "SpiritAdult": "A_Colossus & SilverGauntlets",
 }
@@ -151,7 +156,7 @@ DUNGEONS = {
     "InsideTheDekuTree": ("DekuTreeBeaten", "DekuTreeAccess",
                           "ChildFire & Slingshot & DekuShield & ChildWeapon"),
     "DodongoCavern": ("DodongosBeaten", "DCChild | DCAdult",
-                      "BombBag & ((DCChild & ChildWeapon) | DCAdult)"),
+                      "BombBag & DCUpper"),
     "InsideJabuJabuBelly": ("JabuBeaten", "C_ZF & Bottle & (Slingshot | Boomerang | BombBag)",
                             "Boomerang & ChildWeapon"),
     "ForestTemple": ("ForestMedallion", "A_SFM", "GoronBracelet & Bow"),
@@ -171,7 +176,9 @@ DUNGEONS = {
 ROOM_RULES = {
     ("InsideTheDekuTree", 2): "DekuShield",
     **{("InsideTheDekuTree", r): "ChildFire & Slingshot" for r in (5, 6, 7, 8, 9, 10, 11)},
-    **{("DodongoCavern", r): "BombBag | GoronBracelet" for r in (3, 5, 10, 13, 16, 18, 20, 22)},
+    **{("DodongoCavern", r): "BombBag | GoronBracelet" for r in (3, 5)},
+    **{("DodongoCavern", r): "DCUpper" for r in (10, 11, 13, 18, 20, 22)},
+    ("DodongoCavern", 16): "DCEyes",
     **{("InsideJabuJabuBelly", r): "Boomerang" for r in (3, 5, 12, 13, 14, 15)},
     ("BottomOfTheWell", 1): "LensUse",
     ("BottomOfTheWell", 2): "ChildFire",
@@ -236,12 +243,18 @@ DUNGEON_CHECKS = {
     "InsideTheDekuTree:51747": "DekuShield & ChildWeapon",
     "DodongoCavern:66065": "(DCChild & BombBag) | (DCAdult & (BombBag | Hammer))",
     "DodongoCavern:75927": "(DCChild & ChildWeapon) | DCAdult",
+    "DodongoCavern:62270": "(DCChild & ChildWeapon) | DCAdult",
+    "DodongoCavern:16382": "(DCChild & ChildWeapon) | DCAdult",
+    "DodongoCavern:56886": "DCUpper & ((DCChild & BombBag) | (DCAdult & (BombBag | Hammer)))",
+    "DodongoCavern:71603": "(DCChild & BombBag) | (DCAdult & (BombBag | Hammer))",
+    "DodongoCavern:44121": "DCEyes",
+    "DodongoCavern:93025": "DCEyes",
     "DodongoCavern:48957": "DCAdult & Longshot",
     "DodongoCavern:84829": "(DCChild & ChildAttack) | DCAdult",
     "DodongoCavern:06011": "(DCChild & Boomerang) | DCAdult",
-    "DodongoCavern:94851": "(DCChild & ChildAttack) | DCAdult",
-    "DodongoCavern:43497": "(DCChild & BombBag & Boomerang) | (DCAdult & (BombBag | Hammer))",
-    "DodongoCavern:61389": "BombBag & ((DCChild & ChildWeapon) | DCAdult)",
+    "DodongoCavern:94851": "(DCChild & BombBag) | (DCAdult & (BombBag | Hammer))",
+    "DodongoCavern:43497": "BombBag & ((DCChild & Boomerang) | DCAdult)",
+    "DodongoCavern:61389": "BombBag",
     "InsideJabuJabuBelly:32711": "ChildWeapon",
     "ForestTemple:85827": "GoronBracelet & Bow",
     "ForestTemple:40670": "GoronBracelet & Bow",
@@ -263,6 +276,34 @@ DUNGEON_CHECKS = {
     "BottomOfTheWell:97760": "Lullaby",
     "GerudoTrainingGround:25188": "true",
     "InsideGanonCastle:76550": "GanonTower",
+}
+
+# Dodongo's Cavern in seeds made before December 26, 2026 (Settings.cavern_before_fix). These rules forgot the torches
+# and the eyes on the way up, so an item could wait behind the very item it takes to get there (carlos).
+OLD_CAVERN_DONE = "BombBag & ((DCChild & ChildWeapon) | DCAdult)"
+OLD_CAVERN_ROOMS = {("DodongoCavern", r): "BombBag | GoronBracelet" for r in (3, 5, 10, 13, 16, 18, 20, 22)}
+OLD_CAVERN_CHECKS = {
+    "DodongoCavern:66065": "(DCChild & BombBag) | (DCAdult & (BombBag | Hammer))",
+    "DodongoCavern:75927": "(DCChild & ChildWeapon) | DCAdult",
+    "DodongoCavern:48957": "DCAdult & Longshot",
+    "DodongoCavern:84829": "(DCChild & ChildAttack) | DCAdult",
+    "DodongoCavern:06011": "(DCChild & Boomerang) | DCAdult",
+    "DodongoCavern:94851": "(DCChild & ChildAttack) | DCAdult",
+    "DodongoCavern:43497": "(DCChild & BombBag & Boomerang) | (DCAdult & (BombBag | Hammer))",
+    "DodongoCavern:61389": "BombBag & ((DCChild & ChildWeapon) | DCAdult)",
+}
+
+# Cracked rocks the area's own logic watches: some cover a hole, others set something off once they break. A copy that
+# comes back can't take their place, so what was inside is gone if you leave it. From December 26, 2026 (see
+# Settings.cavern_before_fix) they only hold things nobody will miss.
+WIRED_ROCKS = {
+    *(f"BottomOfTheWell:{h}" for h in ("00352", "13404", "53824", "60693", "61374", "88124", "91587", "96486")),
+    *(f"DeathMountainCrater:{h}" for h in ("20106", "34715", "48969")),
+    *(f"DeathMountainTrail:{h}" for h in ("48861", "64267", "68148")),
+    *(f"FireTemple:{h}" for h in ("37506", "94248", "96849")),
+    *(f"GerudoValley:{h}" for h in ("23141", "28789", "48394")),
+    "HyruleField:65995", "LostWood:17518", "LostWood:97501",
+    *(f"ZoraRiver:{h}" for h in ("00955", "66026", "93756")),
 }
 
 AREAS = {
@@ -597,8 +638,10 @@ def dungeon_entry(area, hookshot=False):
     return _all(DUNGEONS[area][1], HOOKSHOT_ENTRIES.get(area) if hookshot else None)
 
 
-def configure(overrides=None, bridge="vanilla", trials=6, small_keys=None, boss_keys=None, hookshot=False):
-    """hookshot: the Hookshot is in the item pool, so the rules that need it ask for it (see HOOKSHOT_EVENTS)."""
+def configure(overrides=None, bridge="vanilla", trials=6, small_keys=None, boss_keys=None, hookshot=False,
+              old_cavern=False):
+    """hookshot: the Hookshot is in the item pool, so the rules that need it ask for it (see HOOKSHOT_EVENTS).
+    old_cavern: see OLD_CAVERN_ROOMS."""
     global _EVENT_RULES
     SMALL_KEYS.clear()
     SMALL_KEYS.update(small_keys or {})
@@ -607,6 +650,8 @@ def configure(overrides=None, bridge="vanilla", trials=6, small_keys=None, boss_
         events.update(HOOKSHOT_EVENTS)
     for area, (event, _, done) in DUNGEONS.items():
         needs = SMALL_KEYS.get(area, []) + ([boss_keys[area]] if boss_keys and area in boss_keys else [])
+        if old_cavern and area == "DodongoCavern":
+            done = OLD_CAVERN_DONE
         events[event] = _all(dungeon_entry(area, hookshot), done, HOOKSHOT_DONE.get(area) if hookshot else None, *needs)
     events.update(overrides or {})
     if isinstance(trials, int):
@@ -662,30 +707,32 @@ def ages(loc):
 
 
 def location_rule(loc, level="safe", old_crater=False, old_spots=False, old_ledges=False, old_roof=False,
-                  hookshot=False):
+                  hookshot=False, old_cavern=False):
     """What it takes to reach a spot. The old_ switches are for seeds made before those rules were corrected: the
     right rules move their items, so the mod wouldn't match the player's save anymore. A spot the game holds more than
     once, like a shop's shelf, is in reach as soon as one of its copies is. hookshot: see configure."""
     if level == "none":
         return rule("true")
-    texts = [_dungeon_rule(d, level, hookshot) if d["area"] in DUNGEONS
+    texts = [_dungeon_rule(d, level, hookshot, old_cavern) if d["area"] in DUNGEONS
              else _overworld_rule(d, old_crater, old_spots, old_ledges, old_roof, hookshot)
              for d in [loc, *loc.get("copies", [])]]
     return rule(texts[0] if len(texts) == 1 else _any(*dict.fromkeys(texts)))
 
 
-def _dungeon_rule(loc, level, hookshot=False):
+def _dungeon_rule(loc, level, hookshot=False, old_cavern=False):
     area = loc["area"]
     beaten = DUNGEONS[area][0]
     if loc.get("actor") == "Obj_Heart_Container":
         return beaten
     key, room = check_key(loc), (area, loc["room"])
-    room_rule = HOOKSHOT_ROOM_RULES.get(room, ROOM_RULES.get(room)) if hookshot else ROOM_RULES.get(room)
-    check = HOOKSHOT_CHECKS.get(key, DUNGEON_CHECKS.get(key)) if hookshot else DUNGEON_CHECKS.get(key)
+    old_cavern = old_cavern and area == "DodongoCavern"
+    room_rules, checks = (OLD_CAVERN_ROOMS, OLD_CAVERN_CHECKS) if old_cavern else (ROOM_RULES, DUNGEON_CHECKS)
+    room_rule = HOOKSHOT_ROOM_RULES.get(room, room_rules.get(room)) if hookshot else room_rules.get(room)
+    check = HOOKSHOT_CHECKS.get(key, checks.get(key)) if hookshot else checks.get(key)
     parts = [dungeon_entry(area, hookshot), room_rule, check]
     if hookshot and room in HOOKSHOT_ROOMS:
         parts.append("Hookshot")
-    if loc["kind"] == "skulltula" and key not in DUNGEON_CHECKS:
+    if loc["kind"] == "skulltula" and key not in checks:
         if area in CHILD_DUNGEONS:
             parts.append("Boomerang")
         elif hookshot:

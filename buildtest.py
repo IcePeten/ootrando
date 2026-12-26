@@ -2,6 +2,7 @@
 
     py buildtest.py         3 mods (a few minutes)
     py buildtest.py 10      more mods
+    py buildtest.py 10 --part=1/4   a quarter of them, to run the four parts side by side
 
 selftest.py checks where items go. This one checks what ends up in the mod: that every shelf sells what the spoiler log
 says, that every formula asks about flags that exist and is well formed, that every GameData value has a type the
@@ -9,7 +10,8 @@ game reads there, that no map has more markers than it can show and the mod carr
 that every event lists the flows it calls (the game freezes when
 one is missing), that nobody walks away from an invisible wall only they can open, that adult Link can always go back to his
 childhood, that every Great Fairy wakes without Din's Fire, asks for no more than the first wallet holds and gives the
-item of the spot at her fountain, that the website's folder route asks for every game file the mod is made from, and that the mod puts back
+item of the spot at her fountain, that bombs open Dodongo's Cavern, that the running man is there, that a Gold Skulltula
+or a cracked rock goes away with its item and not before, that the website's folder route asks for every game file the mod is made from, and that the mod puts back
 every file an older seed could have left behind (mod_files.py). Mods after the first get random cosmetics and models.
 Exits with 1 if anything is wrong."""
 import json
@@ -249,6 +251,58 @@ def pedestal_problems(plain):
     return out
 
 
+def opened_problems(g, builder):
+    """Bombs hurt the boulder in front of Dodongo's Cavern, and the running man doesn't wait for a step of the story."""
+    import pickups
+    from ainb import AINB
+    out = []
+    files = pickups._pack_files(g, builder, story.CAVERN_BOULDER)
+    comps = byml.loads(files[f"Actor/{story.CAVERN_BOULDER}.engine__actor__ActorParam.bgyml"])[0]["Components"]
+    row = next(r for r in byml.loads(bytes(builder.plain[pickups.TABLES["GameActorInfo"]]))[0]
+               if r["__RowId"] == story.CAVERN_BOULDER)
+    if not row.get("MaxLife") or any(pickups._work_to_file(comps.get(k, "")) not in files for k in story.BREAKABLE_PARTS):
+        out.append("bombs don't hurt the boulder in front of Dodongo's Cavern")
+    nodes = AINB.from_binary(bytes(builder.plain[story.RUNNER_LOGIC])).nodes
+    both = next(n for n in nodes if n.name == "OperateAND").params.bool_inputs
+    if len({(s.src_node_index, s.src_output_index) for p in both if p.name == "BoolMulti" for s in p.source}) != 1:
+        out.append("the running man still waits for the Spiritual Stones")
+    return out
+
+
+def return_problems(plain, result):
+    """What's inside a Gold Skulltula or a cracked rock can't be lost: it comes back until its item is taken."""
+    import logic
+    import pickups
+    if not result.settings.spot_flags:
+        return []
+    known = {int(e["Hash"]) for rows in byml.loads(bytes(plain[randomizer.GAMEDATA]))[0]["Data"].values() for e in rows}
+    placed = {}
+    for p in plain:
+        if p.endswith(".bcett.byml.zs"):
+            for a in byml.loads(bytes(plain[p]))[0].get("Actors", []):
+                drop = str((a.get("Dynamic") or {}).get("Drop__DropActor", ""))
+                if drop.startswith(pickups.SPOT_PREFIX):
+                    placed.setdefault(int(drop[len(pickups.SPOT_PREFIX):], 16), []).append((p, a))
+    out = []
+    for loc in result.locations:
+        if loc.fixed or loc.data["kind"] == "npc":
+            continue
+        key = logic.check_key(loc.data)
+        found = placed.get(int(loc.data["hash"]), [])
+        if loc.data["kind"] == "skulltula" and loc.item != randomizer.TOKEN and not loc.item.startswith("Enemy_") \
+                and loc.item != pickups.RUPOOR:
+            if not found or any(story.h(str((a.get("Presence") or {}).get("FlagName"))) not in known for _, a in found):
+                out.append(f"the Gold Skulltula at {key} doesn't go away with its {loc.item}")
+        for p, a in found:
+            if "_BrokenRock_A_0" in a["Gyaml"] and "_Static" not in p \
+                    and (not a["Gyaml"].startswith("Obj_Rando_") or "Presence" not in a):
+                out.append(f"the cracked rock at {key} can lose its {loc.item}")
+        if key in logic.WIRED_ROCKS and not result.settings.cavern_before_fix \
+                and (loc.item in randomizer.TRACKED or not randomizer.recoverable(loc.item)):
+            out.append(f"the cracked rock at {key} can lose its {loc.item}")
+    return out
+
+
 def folder_problems(g):
     needed = set(json.loads((ROOT / "data" / "romfs_needed.json").read_text())["files"])
     dirs = {*build_site.FOLDER_DIRS}
@@ -271,11 +325,14 @@ def main():
     rng = random.Random(20261216)
     g = Recorder()
     failures = 0
+    mine = selftest.part()
     for n in range(count):
         o = opts.defaults() if n == 0 else selftest.random_options(rng)
         o["seed"] = o.get("seed") or "1"
         if n:
             o["cosmetics"] = mod_files.random_looks(rng)
+        if not mine(n):
+            continue
         try:
             result = randomizer.generate(opts.settings_from(o))
             builder = randomizer.build_mod(g, result, lambda text: None)
@@ -286,6 +343,7 @@ def main():
             wrong += type_problems(g, builder.plain) + shape_problems(g, builder.plain) + marker_problems(builder)
             wrong += event_problems(g, builder.plain) + guard_problems(builder.plain) + pedestal_problems(builder.plain)
             wrong += fairy_problems(g, result, builder.plain)
+            wrong += opened_problems(g, builder) + return_problems(builder.plain, result)
             if n == 0 and hints.stones(g) != hints.stones(None):
                 # The Spoiler Log page places hints from the saved list: it must be the game's.
                 wrong.append("data/gossip_stones.json doesn't match the game's Gossip Stones: run py hints.py")

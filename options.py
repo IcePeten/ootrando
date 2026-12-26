@@ -144,6 +144,7 @@ def settings_from(options):
         old_ledges=options.get("old_ledges") is True,
         old_roof=options.get("old_roof") is True,
         old_pool=options.get("old_pool") is True,
+        old_cavern=options.get("old_cavern") is True,
         cosmetics={k: v for k, v in (options.get("cosmetics") or {}).items()
                    if k in cosmetics.SLOTS or (k in models.SLOTS and v in models.CHOICES)},
     )

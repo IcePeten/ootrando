@@ -8,6 +8,7 @@ values to write are saved in web/rescue/<random number>.json. After the next dep
 --number <n> writes a link you already gave out again, under the same number.
 --add, with --number, puts this seed on that link next to the seeds already there, for a player with more than one. The
 page picks the one their save is from. A seed only the mod is wrong for can leave out --give, and its save is left as it is.
+--old-cavern is for seeds made before the Dodongo's Cavern rules were corrected, on December 26, 2026.
 --old-pool is for seeds made before the Hookshot, the Song of Time, the floor keys and the Business Scrub Seeds joined the
 item pool, on December 20, 2026.
 --old-roof is for seeds made before the roof of Impa's house got its rule, on December 17, 2026.
@@ -33,7 +34,7 @@ LINK = "https://ootrando.com/rescue.html#{0}"
 AMMO = {"Item_Bomb": "bombs", "Item_DekuStick": "Deku Sticks", "Item_DekuNut": "Deku Nuts", "Item_DekuSeed": "Deku Seeds",
         "Item_Arrow_Normal": "arrows"}
 PROOF = 24
-OLD_SWITCHES = ("old_crater", "old_spots", "old_ledges", "old_roof", "old_pool")
+OLD_SWITCHES = ("old_crater", "old_spots", "old_ledges", "old_roof", "old_pool", "old_cavern")
 
 
 def _h(name):
@@ -87,10 +88,14 @@ def judge_by_today(result):
     puts in its shops: every copy of a shelf sells what the one with the lowest hash holds."""
     import logic
     import randomizer
-    logic.set_events({name: logic.BASE_EVENTS[name] for name in logic.OLD_EVENTS})
+    old_pool = result.settings.pool_before_fix
+    if old_pool:
+        logic.set_events({name: logic.BASE_EVENTS[name] for name in logic.OLD_EVENTS})
+    beaten, _, done = logic.DUNGEONS["DodongoCavern"]
+    logic.set_events({beaten: f"({logic.dungeon_entry('DodongoCavern')}) & {done}"})
     spots = {l.data["hash"]: l for l in result.locations if l.data["kind"] != "npc"}
     for l in spots.values():
-        l.rule = logic.location_rule(l.data, result.settings.logic)
+        l.rule = logic.location_rule(l.data, result.settings.logic, hookshot=not old_pool)
         if logic.check_key(l.data) in logic.GONE_SPOTS:
             l.item = None
     for group in randomizer.ONE_SPOT:
@@ -136,7 +141,7 @@ def make(options, seed, gives, empties, why=""):
         plan["adds"] = {str(h): n for h, n in adds.items()}
 
     start = result.settings.start_state() | {t for g in gifts for t in g["logic"]}
-    if result.settings.pool_before_fix:
+    if result.settings.cavern_before_fix:
         judge_by_today(result)
     for l in spots:
         l.item = None
@@ -172,6 +177,7 @@ def main():
     p.add_argument("--old-ledges", action="store_true")
     p.add_argument("--old-roof", action="store_true")
     p.add_argument("--old-pool", action="store_true")
+    p.add_argument("--old-cavern", action="store_true")
     a = p.parse_args()
     if a.add and not a.number:
         p.error("--add needs --number, the link to add this seed to")
