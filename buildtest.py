@@ -11,11 +11,12 @@ that every event lists the flows it calls (the game freezes when
 one is missing), that nobody walks away from an invisible wall only they can open, that adult Link can always go back to his
 childhood, that every Great Fairy wakes without Din's Fire, asks for no more than the first wallet holds and gives the
 item of the spot at her fountain, that bombs open Dodongo's Cavern, that the running man is there, that a Gold Skulltula
-or a cracked rock goes away with its item and not before, that the website's folder route asks for every game file the mod is made from, and that the mod puts back
+or a cracked rock goes away with its item and not before, that nothing leaves an invisible wall behind, that the website's folder route asks for every game file the mod is made from, and that the mod puts back
 every file an older seed could have left behind (mod_files.py). Mods after the first get random cosmetics and models.
 Exits with 1 if anything is wrong."""
 import json
 import random
+import struct
 import sys
 import traceback
 from pathlib import Path
@@ -307,6 +308,30 @@ def return_problems(plain, result):
     return out
 
 
+def wall_problems(g, plain):
+    """Every object with a shape in its area's baked collision is still there under its own number. The game takes the
+    shape away with the object it belongs to, so without one it stays as an invisible wall.
+
+    A row of the collision's list: the object's number, its SRTHash, 12 empty bytes, its first and last shape (-1: none)."""
+    out, baked = [], {}
+    for p in sorted(plain):
+        if not p.endswith(".bcett.byml.zs"):
+            continue
+        _, area, name = p.split("/")
+        world = name.split(".")[0].rsplit("_", 1)[0]  # GoronCity_Child_Dynamic: GoronCity_Child
+        now = {int(a["Hash"]) for a in byml.loads(bytes(plain[p]))[0].get("Actors", [])}
+        gone = [a for a in byml.loads(g.read(p))[0].get("Actors", []) if int(a["Hash"]) not in now]
+        if gone and world not in baked:
+            baked[world] = [bytes(g.read(f)) for f in g.glob(f"Phive/StaticCompoundBody/{area}/{world}_X*.bphsc.zs")]
+        for a in gone:
+            row = struct.pack("<QI12x", int(a["Hash"]), int(a.get("SRTHash", 0)))
+            for data in baked[world]:
+                at = data.find(row)
+                if at >= 0 and struct.unpack_from("<i", data, at + len(row))[0] >= 0:
+                    out.append(f"{a['Gyaml']} {int(a['Hash'])} in {name} leaves an invisible wall")
+    return out
+
+
 def help_problems(g, builder, result):
     """Every message and answer Item Help's flowchart names is in the mod's text."""
     if not result.settings.help_button:
@@ -367,6 +392,7 @@ def main():
             wrong += event_problems(g, builder.plain) + guard_problems(builder.plain) + pedestal_problems(builder.plain)
             wrong += fairy_problems(g, result, builder.plain)
             wrong += opened_problems(g, builder) + return_problems(builder.plain, result)
+            wrong += wall_problems(g, builder.plain)
             wrong += help_problems(g, builder, result)
             if n == 0 and hints.stones(g) != hints.stones(None):
                 # The Spoiler Log page places hints from the saved list: it must be the game's.

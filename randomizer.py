@@ -2132,12 +2132,12 @@ def build_mod(game, result, progress=None):
                             dyn[f"GameModelController_GeneralInstanceParam{i}"] = v
                 if keep and actor["Gyaml"] in pickups.NO_TAKEN:
                     if _spots(settings, "pots") and not path.endswith("_Static.bcett.byml.zs"):  # see logic.WIRED_ROCKS
-                        # Always comes back, until the item sets the spot's flag. The new number brings it back in a save
-                        # where it's already gone, too.
+                        # Always comes back, until the item sets the spot's flag. It keeps its number: the area's baked
+                        # collision knows the rock by it, and under a new one an invisible wall stayed where the rock
+                        # had been (BZ, December 27, 2026).
                         source = actor["Gyaml"]
                         actor["Gyaml"] = pickups.respawn_name(game, source)
                         respawns[actor["Gyaml"]] = source
-                        _rehash(actor, gilded)
                 elif keep:
                     source = actor["Gyaml"]
                     actor["Gyaml"] = pickups.taken_name(source)
