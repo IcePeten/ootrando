@@ -11,7 +11,9 @@ that every event lists the flows it calls (the game freezes when
 one is missing), that nobody walks away from an invisible wall only they can open, that adult Link can always go back to his
 childhood, that every Great Fairy wakes without Din's Fire, asks for no more than the first wallet holds and gives the
 item of the spot at her fountain, that bombs open Dodongo's Cavern, that the running man is there, that a Gold Skulltula
-or a cracked rock goes away with its item and not before, that nothing leaves an invisible wall behind, that the website's folder route asks for every game file the mod is made from, and that the mod puts back
+or a cracked rock goes away with its item and not before, that the night's Gold Skulltulas are out by day too when they
+should be, that shops sell bombs to anyone with a bomb bag and the Kokiri shop opens whatever shield you wear, that
+nothing leaves an invisible wall behind, that the website's folder route asks for every game file the mod is made from, and that the mod puts back
 every file an older seed could have left behind (mod_files.py). Mods after the first get random cosmetics and models.
 Exits with 1 if anything is wrong."""
 import json
@@ -97,6 +99,8 @@ def calls(fc, entry, done=None):
 
 
 def shelf_problems(g, plain, result):
+    if result.settings.spots_before_fix:
+        return []  # a rescue link's rebuild from before December 16 keeps the shops as they were, wrong shelves and all
     sells = {int(h): l.item for l in result.locations if l.data["kind"] == "shop" and not l.fixed
              for h in l.data.get("hashes", [l.data["hash"]])}
     found = {int(a["Hash"]): a["Gyaml"] for p in plain if p.endswith(".bcett.byml.zs")
@@ -274,6 +278,51 @@ def opened_problems(g, builder):
     return out
 
 
+def night_problems(plain, result):
+    """With Gold Skulltulas Any Time on, no spider crawls away at dawn and nothing deletes one by day."""
+    from ainb import AINB
+    if not result.settings.skulltulas_anytime:
+        return []
+    out = [f"a Gold Skulltula in {p} still leaves at dawn" for p in plain if p.endswith(".bcett.byml.zs")
+           and any(randomizer.NIGHT_SKULLTULA in (a.get("Dynamic") or {}) for a in byml.loads(bytes(plain[p]))[0].get("Actors", []))]
+    spider = next(n for n in AINB.from_binary(bytes(plain[randomizer.NIGHT_LOGIC])).nodes if n.name == randomizer.SPIDER_NODE)
+    delete = next(p for p in spider.params.bool_inputs if p.name == "Logic_Delete")
+    if isinstance(delete.source, list) or delete.source.src_node_index != -1 or delete.default_value \
+            or not delete.source.flags.is_use_default() or spider.queries or spider.generic_plugs:
+        out.append("the night Gold Skulltulas are still deleted by day")
+    return out
+
+
+def shop_problems(plain, result):
+    """With Shop Bombs With the Bag on, only the bag decides if a shop sells bombs. And the Kokiri shopkeeper opens his
+    shop to anyone who has a Deku Shield, on their back or not, and replaces a lost one."""
+    out = []
+    if result.settings.shop_bombs_with_bag:
+        events = {ev.name: ev.data for ev in flowchart(plain[f"Event/EventFlow/{story.SHOP_FLOW}.bfevfl.zs"]).events}
+        if any(str(events[e].params.data["GameDataName"]) != story.HAS_BOMB_BAG for e in story.BOMB_CHECKS):
+            out.append("shops still keep their bombs until the Goron's Ruby")
+    fc = flowchart(plain[f"Event/EventFlow/{story.KEEPER}.bfevfl.zs"])
+    check = next(ev for ev in fc.events if ev.name == story.KEEPER_CHECK).data
+    entry = next(e.name for e in fc.entry_points if e.main_event.v.name == story.KEEPER_CHECK)
+    after = next(ev for ev in fc.events if getattr(ev.data, "entry_point_name", None) == entry).data.cases
+
+    def reached(start):
+        seen, stack = {}, [start]
+        while stack:
+            ev = stack.pop()
+            if ev.name not in seen:
+                seen[ev.name] = ev
+                stack += following(ev)
+                if type(ev.data).__name__ == "ReturnEvent" and ev.data.value in after:
+                    stack.append(after[ev.data.value].v)
+        return [getattr(ev.data, "entry_point_name", None) for ev in seen.values()]
+    asks = check.actor_query.v.v == progressive.POUCH_QUERY and str(check.params.data["Actor"]) == story.DEKU_SHIELD
+    if not asks or "Choices" not in reached(check.cases[0].v) or "GetInEvent_Mask" in reached(check.cases[0].v) \
+            or "GetInEvent_Mask" not in reached(check.cases[1].v):
+        out.append("the Kokiri shopkeeper keeps his shop shut unless a Deku Shield is on your back")
+    return out
+
+
 def return_problems(plain, result):
     """What's inside a Gold Skulltula or a cracked rock can't be lost: it comes back until its item is taken."""
     import logic
@@ -392,6 +441,7 @@ def main():
             wrong += event_problems(g, builder.plain) + guard_problems(builder.plain) + pedestal_problems(builder.plain)
             wrong += fairy_problems(g, result, builder.plain)
             wrong += opened_problems(g, builder) + return_problems(builder.plain, result)
+            wrong += night_problems(builder.plain, result) + shop_problems(builder.plain, result)
             wrong += wall_problems(g, builder.plain)
             wrong += help_problems(g, builder, result)
             if n == 0 and hints.stones(g) != hints.stones(None):

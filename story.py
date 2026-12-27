@@ -117,6 +117,11 @@ BREAKABLE_PARTS = ("LifeRef", "GameParameterTableRef")
 BREAKABLE_FILES = ("Component/LifeParam/", "Life/", "GameParameter/")
 BOULDER_HEAP = 32 * 1024  # more than an ordinary cracked rock has over this one, for the life it never had
 
+SHOP_FLOW, BOMBS_WAIT = "DisplayShop", "Get_StoneOfFire_IsCompleted_Exp"
+BOMB_CHECKS = ("Event327", "Event372")  # whether you can pick bombs, and what the shopkeeper says when you can't
+KEEPER, KEEPER_CHECK = "Npc_Kokiri_001_Shop_Child", "Event45"
+IS_WORN, DEKU_SHIELD = "EventQueryPlayerIsEquipWeapon", "Weapon_Shield_Deku"
+
 FIELD_SKY = "WorldMgr/WorldParam/HyruleField_Child.game__wm__WorldParam.bgyml"
 FIELD_SKY_FLAG = "HyruleField_ChangeENV"
 
@@ -402,6 +407,28 @@ def _masks_done(flows):
     entry.main_event = make_index(finish)
 
 
+def _bombs_with_bag(flows):
+    """Shops sell bombs once you have a bomb bag. The shelf already waited for the bag (pickups.shop_bombs_need_bag), but
+    picking the bombs still asked for the Goron's Ruby, so every shop kept them until then. (BZ, December 27, 2026)"""
+    for event in BOMB_CHECKS:
+        if str(flows.event(SHOP_FLOW, event).data.params.data.get("GameDataName")) != BOMBS_WAIT:
+            raise LookupError(f"{SHOP_FLOW} {event} doesn't ask for the Goron's Ruby anymore")
+        _ask(flows, SHOP_FLOW, event, IS_EXP, HAS_BOMB_BAG)
+
+
+def _keeper_sells(flows):
+    """Between meeting the Deku Tree and finishing his story, the Kokiri shopkeeper replaces a lost Deku Shield, and ends
+    the talk there. He takes any other shield on your back, or none, for a lost one. With the forest open that time can
+    last most of a seed, so his shop stayed shut and the shields kept coming. Now he looks in your pouch: he sells if you
+    have a Deku Shield, and still gives you one if you don't. (BZ, December 27, 2026)"""
+    check = flows.event(KEEPER, KEEPER_CHECK)
+    d = check.data
+    if not (isinstance(d, SwitchEvent) and d.actor_query.v.v == IS_WORN
+            and str(d.params.data["ArmorName"]) == DEKU_SHIELD and set(d.cases) == {0, 1}):
+        raise LookupError("the Kokiri shopkeeper doesn't look at your shield anymore")
+    check.data = progressive._has(flows[KEEPER], flows.game, DEKU_SHIELD, d.cases[0].v, d.cases[1].v).data
+
+
 def _field_sky(builder):
     """While one flag is on, child Hyrule Field uses its first-morning sky, whose sun is held low whatever the clock says.
     Saria's goodbye turns it on and the owl's first scene in the field turns it off. Skip Child Zelda takes that scene
@@ -495,6 +522,9 @@ def build(game, builder, settings):
     _chores(flows, exps)
     _childs_own_sword(flows)
     _owl_flies(flows, builder)
+    _keeper_sells(flows)
+    if settings.shop_bombs_with_bag:
+        _bombs_with_bag(flows)
     if settings.door_of_time == "open":
         _open_door(flows, builder)
     if settings.mask_quest:

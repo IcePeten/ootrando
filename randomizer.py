@@ -13,6 +13,7 @@ import types
 from dataclasses import asdict, dataclass, field
 
 import evfl
+from ainb import AINB
 from evfl.container import Container
 from evfl.event import ActionEvent, Event, SwitchEvent
 from evfl.util import make_index, make_rindex
@@ -447,6 +448,8 @@ FOUNTAIN_BLOCKERS = {
     "ZoraFountain": [15706960959866666216],
 }
 NIGHT_SKULLTULA = "Enemy_Skulltula_Gold_Nocturnal"
+NIGHT_LOGIC = "Logic/Gimmick_Nighttime_Skulltula_Gold_Appear_05a9.logic.module.ainb"
+SPIDER_NODE = "ActorLogicEnemySkulltulaGold"
 GATE_SHUTTER = "Obj_Kakariko_SwitchShutter_A_01"
 GATE_OPEN_FLAG = "Npc_Hylia_Soldier_003_GateOpen"
 GATE_STEM = "KakarikoVillage_Child_Static"
@@ -1263,6 +1266,11 @@ def open_time_door(builder):
 
 
 def skulltulas_anytime(game, builder):
+    """The Gold Skulltulas that only come out at night are out by day too.
+
+    Two things keep them to the night. Their own setting makes them crawl away at dawn. And the logic all 24 of them
+    share deletes them until nightfall when you come into an area by day. Only the first used to go, so by day you only
+    saw the ones you had stayed the night with. (BZ, December 27, 2026)"""
     for path in game.glob("Banc/*/*.bcett.byml.zs"):
         if NIGHT_SKULLTULA.encode() not in game.read(path):
             continue
@@ -1270,6 +1278,16 @@ def skulltulas_anytime(game, builder):
             dyn = actor.get("Dynamic")
             if dyn and dyn.pop(NIGHT_SKULLTULA, None) is not None and not dyn:
                 actor.pop("Dynamic")
+    a = AINB.from_binary(bytes(builder.current(NIGHT_LOGIC)))
+    spider = next(n for n in a.nodes if n.name == SPIDER_NODE)
+    inputs = {p.name: p for p in spider.params.bool_inputs}
+    if [q.name for q in spider.generic_plugs] != ["Logic_Delete"] or inputs["Logic_Delete"].default_value:
+        raise LookupError("the night Gold Skulltulas' logic isn't as expected")
+    # Nothing deletes it now, as with the spiders that are always out.
+    inputs["Logic_Delete"].source = copy.deepcopy(inputs["RespawnTrigger"].source)
+    spider.queries.clear()
+    spider.generic_plugs.clear()
+    builder.put(NIGHT_LOGIC, bytes(a.to_binary()))
 
 
 def open_fountains(game, builder):
