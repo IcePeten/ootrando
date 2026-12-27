@@ -381,6 +381,41 @@ def wall_problems(g, plain):
     return out
 
 
+def pot_problems(g, plain, result):
+    """Dungeon Pot Traps puts each of its traps in the pot it's meant for, and leaves every other pot outside the item
+    pool as the game has it. A pot it uses is never one with ammo, magic or a fairy, nor one a puzzle knows."""
+    out, traps = [], randomizer.pot_traps(result.settings)
+    if traps if result.settings.pot_traps == "off" else not traps and result.settings.pot_traps != "5":  # 5% can miss
+        out.append(f"Dungeon Pot Traps is {result.settings.pot_traps} and makes {len(traps)} traps")
+    pool = {int(h) for d in randomizer.load_locations() if d["kind"] != "npc" for h in d.get("hashes", [d["hash"]])}
+    if pool & {h for pots in randomizer.TRAP_POTS.values() for h in pots["dry"] + pots["wet"]}:
+        out.append("a pot in data/trap_pots.json is an item spot too: run py research/trap_pots.py")
+    drops = lambda a: {k: v for k, v in (a.get("Dynamic") or {}).items() if k.startswith("Drop")}
+    placed = {}
+    for p in g.glob("Banc/*/*.bcett.byml.zs"):
+        if p not in plain:
+            continue
+        root = byml.loads(g.read(p))[0]
+        before = {int(a["Hash"]): a for a in root.get("Actors", []) if a["Gyaml"].startswith("Obj_Pot")}
+        if not before:
+            continue
+        puzzles = {int(r.get("Reference", 0)) for group in root.get("AiGroups", []) for r in group.get("References", [])}
+        for a in byml.loads(bytes(plain[p]))[0]["Actors"]:
+            key = int(a["Hash"])
+            if key not in before or key in pool:
+                continue
+            old, now = drops(before[key]), drops(a)
+            if key in traps:
+                placed[key] = now
+                if key in puzzles or old not in ({}, {"Drop__DropTable": "DropTable_Obj_Heart"}):
+                    out.append(f"the pot {key} in {p} shouldn't take a trap")
+            elif now != old:
+                out.append(f"the pot {key} in {p} holds {now} instead of {old}")
+    out += [f"the pot {key} holds {placed.get(key)} instead of {trap}" for key, trap in traps.items()
+            if placed.get(key) != {"Drop__DropActor": trap}]
+    return out
+
+
 def help_problems(g, builder, result):
     """Every message and answer Item Help's flowchart names is in the mod's text."""
     if not result.settings.help_button:
@@ -442,7 +477,7 @@ def main():
             wrong += fairy_problems(g, result, builder.plain)
             wrong += opened_problems(g, builder) + return_problems(builder.plain, result)
             wrong += night_problems(builder.plain, result) + shop_problems(builder.plain, result)
-            wrong += wall_problems(g, builder.plain)
+            wrong += wall_problems(g, builder.plain) + pot_problems(g, builder.plain, result)
             wrong += help_problems(g, builder, result)
             if n == 0 and hints.stones(g) != hints.stones(None):
                 # The Spoiler Log page places hints from the saved list: it must be the game's.

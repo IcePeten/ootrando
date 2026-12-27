@@ -52,6 +52,8 @@ FAILURES = collections.Counter()
 FLAGGED = set(json.loads((ROOT / "data" / "isget.json").read_text()))
 UNDERWATER = set(json.loads((ROOT / "data" / "underwater.json").read_text()))
 GATED = set(json.loads((ROOT / "data" / "gated.json").read_text()))
+# The dungeon pots outside the item pool that are empty or hold a heart, by placement file: see research/trap_pots.py.
+TRAP_POTS = json.loads((ROOT / "data" / "trap_pots.json").read_text())
 # Spots the game's files hold more than once, the one that names it first. A shop sells the same goods in all of its
 # versions, some shops share their goods as child and adult, and some places have their own copy of a thing for after a
 # point in the story.
@@ -236,6 +238,7 @@ class Settings:
     mask_quest: bool = False
     shuffle_songs: bool = False
     traps: str = "5"
+    pot_traps: str = "off"  # traps in the dungeon pots that aren't in the item pool, see pot_traps()
     rupoors: bool = True
     ammo_needs_holder: bool = True
     skulltulas_anytime: bool = True
@@ -334,10 +337,11 @@ CODE_WORDS = ["Deku Stick", "Deku Nut", "Slingshot", "Boomerang", "Bomb", "Bombc
               "Din's Fire", "Farore's Wind", "Nayru's Love", "Fire Arrow", "Ice Arrow", "Light Arrow",
               "Heart Container", "Skulltula Token", "Magic Bean"]
 COSMETIC_SETTINGS = ("cosmetics", "mod_name", "navi_controller")
-# A rescued seed keeps the code it was made with. Falling hearts and Item Help move no items, and adding them to the code
-# would have changed every earlier seed's code, which rescue links check before they rebuild a mod.
+# A rescued seed keeps the code it was made with. Falling hearts, Item Help and the extra pot traps move no items, and
+# adding them to the code would have changed every earlier seed's code, which rescue links check before they rebuild a
+# mod. It also lets you turn them on in the middle of a game and still see that the items are where they were.
 NOT_IN_CODE = (*COSMETIC_SETTINGS, "old_crater", "old_spots", "old_ledges", "old_roof", "old_pool", "old_cavern",
-               "falling_hearts", "help_button")
+               "falling_hearts", "help_button", "pot_traps")
 INTERNAL_SETTINGS = ("seed", "cosmetics", "mod_name", "lost_spots", "spot_flags", "navi_controller", "safe_breakables",
                      "old_crater", "old_spots", "old_ledges", "old_roof", "old_pool", "old_cavern")
 
@@ -1056,6 +1060,32 @@ def fill(rng, locations, pool, trap_setting="off", start=frozenset(), rupoors=Fa
             FAILURES[f"unfilled {slot.accepts}"] += 1
             return False
     return True
+
+
+def pot_traps(settings):
+    """The dungeon pots outside the item pool that hold a trap, as {the pot's number: the trap}.
+
+    Every pot rolls its own dice, so this moves no items, and a higher setting only adds traps to a seed."""
+    rate = TRAP_RATES.get(settings.pot_traps, 0.0)
+    traps = {}
+    for pots in TRAP_POTS.values():
+        for hash_ in pots["dry"] + pots["wet"]:
+            rng = random.Random(f"pot trap {settings.seed}-{hash_}")
+            if rng.random() < rate:
+                traps[hash_] = rng.choice(TRAPS) if hash_ in pots["dry"] else pickups.RUPOOR  # no enemies in the water
+    return traps
+
+
+def set_pot_traps(builder, traps):
+    for name, pots in TRAP_POTS.items():
+        if traps.keys().isdisjoint(pots["dry"] + pots["wet"]):
+            continue
+        for actor in builder.placement(f"Banc/{name.rsplit('_', 1)[0]}/{name}.bcett.byml.zs")["Actors"]:
+            trap = traps.get(int(actor["Hash"]))
+            if trap:
+                dyn = actor.setdefault("Dynamic", {})
+                dyn.pop("Drop__DropTable", None)
+                dyn["Drop__DropActor"] = trap
 
 
 def is_special(loc, seed):
@@ -2240,7 +2270,9 @@ def build_mod(game, result, progress=None):
     if settings.songs_anywhere:
         songs.notes(game, builder, floor_items | displays)
     standins.build(game, builder, made_standins)
-    rupoors = any(l.item == pickups.RUPOOR for l in result.locations)
+    more_traps = pot_traps(settings)
+    set_pot_traps(builder, more_traps)
+    rupoors = pickups.RUPOOR in more_traps.values() or any(l.item == pickups.RUPOOR for l in result.locations)
     if rupoors:
         pickups.rupoor(game, builder)
     pickups.spot_clones(game, builder, spots, flag_ai=_spots(settings, "ai"), falling_hearts=settings.falling_hearts)
@@ -2474,7 +2506,9 @@ def spoiler(result):
               f"  Door of Time: {s.door_of_time}, Kakariko gate: {s.kakariko_gate}, Zora's Fountain: {s.zora_fountain}",
               f"  Gerudo Fortress: {s.gerudo_fortress}, Rainbow Bridge: {s.bridge}",
               f"  Ganon's trials still to do: {', '.join(remaining) if remaining else 'none'}",
-              f"  Small keys: {s.small_keys}, boss keys: {s.boss_keys}, Ganon's boss key: {s.ganon_boss_key}", ""]
+              f"  Small keys: {s.small_keys}, boss keys: {s.boss_keys}, Ganon's boss key: {s.ganon_boss_key}"]
+    lines += [f"  Extra dungeon pots with a trap: {len(pot_traps(s))}"] if s.pot_traps != "off" else []
+    lines.append("")
     if result.songs:
         lines.append("Songs:")
         for spot, song in result.songs.items():

@@ -138,6 +138,7 @@ def settings_from(options):
         falling_hearts=bool(options.get("falling_hearts", False)),
         help_button=bool(options.get("help_button", True)),
         traps=pick(options, "traps", ("5", *randomizer.TRAP_RATES)),
+        pot_traps=pick(options, "pot_traps", tuple(randomizer.TRAP_RATES)),
         logic=pick(options, "logic", ("relaxed", "safe", "none")),
         old_crater=options.get("old_crater") is True,
         old_spots=options.get("old_spots") is True,
@@ -157,7 +158,7 @@ def summary(result):
     moved = sum(1 for l in result.locations if l.item != l.data["item"])
     hidden = sum(1 for l in result.locations if l.data["kind"] in randomizer.BREAK_KINDS and not l.fixed
                  and randomizer.is_special(l, seed))
-    traps = sum(1 for l in result.locations if l.item in randomizer.TRAPS)
+    traps = sum(1 for l in result.locations if l.item in randomizer.TRAPS) + len(randomizer.pot_traps(result.settings))
     code = randomizer.verification_code(result)
     return {"ok": True, "seed": seed, "locations": len(result.locations), "moved": moved,
             "hidden": hidden if result.settings.color_breakables else 0, "traps": traps,

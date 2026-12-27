@@ -42,12 +42,13 @@ CHOICES = {
     "small_keys": ["vanilla", "anywhere", "keysy"], "boss_keys": ["vanilla", "dungeon", "anywhere", "start"],
     "traps": ["off", "5", "10", "20", "30", "40", "50"], "item_pool": ["balanced", "plentiful", "scarce"],
     "chest_size": ["match", "small", "vanilla"], "hints": ["balanced", "strong", "very_strong", "off"],
+    "pot_traps": ["off", "5", "10", "20", "30", "40", "50"],
 }
 DAMAGED = [
     {"trials": "abc", "starting_items": None, "logic": ["x"], "hints": [1], "seed": "12"},
     {"open_forest": ["x"], "cosmetics": "red", "traps": {"a": 1}, "seed": "²³"},
     {"starting_items": [1, None, {"a": 1}, "hammer"], "trials": 99, "seed": "１２３"},
-    {"bridge": None, "small_keys": 5, "boss_keys": [], "item_pool": "huge", "seed": None},
+    {"bridge": None, "pot_traps": 50, "small_keys": 5, "boss_keys": [], "item_pool": "huge", "seed": None},
 ]
 
 
@@ -57,12 +58,13 @@ TOGGLES = sorted(k for k, v in opts.defaults().items() if isinstance(v, bool) an
 
 
 def random_options(rng):
-    o = {k: rng.choice(v) for k, v in CHOICES.items()}
+    o = {k: rng.choice(v) for k, v in CHOICES.items() if k != "pot_traps"}
     o.update({k: rng.random() < 0.5 for k in TOGGLES})
     o["shuffle_chests"] = True  # with chests off a few rare combos can't place everything; the site says so
     o["starting_items"] = [k for k in starting.ITEMS if rng.random() < 0.15]
     o.update({k: rng.random() < 0.05 for k in OLD_SEEDS})
     o["seed"] = str(rng.randrange(10**9))
+    o["pot_traps"] = random.Random(o["seed"]).choice(CHOICES["pot_traps"])  # apart, so the other picks stay the same
     return o
 
 
