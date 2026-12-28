@@ -1886,6 +1886,11 @@ def _keep_until_taken(actor, item, spots, flags, floor_items, source=None, key=N
     actor["Presence"] = {"FlagName": flag, "IsCheckLazy": False, "IsNegation": True}
 
 
+def spider_leaves_with(item):
+    """A Gold Skulltula goes away for good once this item is taken. An enemy or a Rupoor can't do that."""
+    return item in TRACKED or item in pickups.SPOT_JUNK or not recoverable(item)
+
+
 def _spider_until_taken(actor, loc, spots, flags, floor_items, standin, exps):
     """The game brings a Gold Skulltula back until its token is taken, and with anything else inside it came back for good.
     So each one gets a flag that its item sets. A spider in a bean patch is only there once its soil has bugs, and now
@@ -2131,8 +2136,7 @@ def build_mod(game, result, progress=None):
                 dyn.pop("Drop__CheckActor", None)
                 dyn.pop("Drop__DropActor_Substitute", None)
             elif kind == "skulltula":
-                if _spots(settings, "skull") and loc.item != TOKEN \
-                        and (loc.item in TRACKED or loc.item in pickups.SPOT_JUNK or not recoverable(loc.item)):
+                if _spots(settings, "skull") and loc.item != TOKEN and spider_leaves_with(loc.item):
                     _spider_until_taken(actor, loc, spots, taken_flags, floor_items, standin(loc), soil_exps)
                 elif standins.is_standin(loc.item):
                     dyn["Drop__DropActor"] = standin(loc)

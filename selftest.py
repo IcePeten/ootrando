@@ -91,6 +91,9 @@ def spot_problems(result):
         problems.append("a spot the game holds twice counts as two")
     if any(logic.check_key(d) in logic.GONE_SPOTS for d in spots):
         problems.append("a spot that goes away is in the seed")
+    problems += [f"a Gold Skulltula would come back after you take its {item}" for item in
+                 sorted({l.item for l in result.locations if l.data["kind"] == "skulltula"} - set(randomizer.TRAPS))
+                 if not randomizer.spider_leaves_with(item)]
     gifts = {l.data["npc"]["id"] for l in result.locations if l.data["kind"] == "npc"}
     if result.settings.skip_zelda and gifts & set(randomizer.CASTLE_GIFTS):
         problems.append("the castle's gifts are in a seed that skips the castle")

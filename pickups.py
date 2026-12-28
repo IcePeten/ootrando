@@ -461,7 +461,7 @@ def _size_like(game, builder, path, data, like, files):
 
 # What an enemy drops besides the shuffled items, that a spot's own copy can stand in for: they all share the logic of a
 # dropped rupee, which every shuffled item's floor copy is made from too. A Rupoor works by its name, so it can't.
-SPOT_JUNK = {"Obj_Heart", "Obj_MagicJar_Small", "Obj_MagicJar_Large",
+SPOT_JUNK = {"Obj_Heart", "Obj_MagicJar_Small", "Obj_MagicJar_Large", "Obj_ArrowBundle_Small",
              *(f"Obj_Rupee_{color}" for color in ("Green", "Blue", "Red", "Purple", "Gold"))}
 
 
